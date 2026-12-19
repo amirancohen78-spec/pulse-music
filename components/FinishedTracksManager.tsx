@@ -49,29 +49,44 @@ export default function FinishedTracksManager({
     if (!file || !title.trim()) return;
     setUploading(true);
 
-    const ext = file.name.split(".").pop() || "mp3";
-    const filePath = `${artistId}/finished_${Date.now()}.${ext}`;
+    try {
+      const ext = file.name.split(".").pop() || "mp3";
+      const filePath = `${artistId}/finished_${Date.now()}.${ext}`;
 
-    const { error: uploadErr } = await supabase.storage
-      .from("sketches")
-      .upload(filePath, file);
+      const { error: uploadErr } = await supabase.storage
+        .from("sketches")
+        .upload(filePath, file);
 
-    if (!uploadErr) {
+      if (uploadErr) {
+        alert("שגיאה בהעלאת קובץ השמע: " + uploadErr.message);
+        setUploading(false);
+        return;
+      }
+
       const { data: urlData } = supabase.storage
         .from("sketches")
         .getPublicUrl(filePath);
 
-      await supabase.from("artist_tracks").insert({
+      const { error: dbErr } = await supabase.from("artist_tracks").insert({
         artist_id: artistId,
         title: title.trim(),
         audio_url: urlData.publicUrl,
       });
 
+      if (dbErr) {
+        alert("שגיאה בשמירת השיר במסד הנתונים: " + dbErr.message);
+        setUploading(false);
+        return;
+      }
+
       setTitle("");
       setFile(null);
       await loadTracks();
+    } catch (err: unknown) {
+      alert("תקלה: " + (err instanceof Error ? err.message : "שגיאה לא ידועה"));
+    } finally {
+      setUploading(false);
     }
-    setUploading(false);
   };
 
   const handleDelete = async (id: string) => {
