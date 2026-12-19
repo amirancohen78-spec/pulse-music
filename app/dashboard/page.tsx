@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import CampaignTable, { CampaignStats } from "@/components/CampaignTable";
+import MarketingTools from "@/components/MarketingTools";
 import PulseCard from "@/components/PulseCard";
 import ProfileSettingsForm from "@/components/ProfileSettingsForm";
 import { INBOUND_SOURCES, OUTBOUND_PLATFORMS } from "@/lib/platforms";
@@ -419,6 +420,16 @@ export default function DashboardPage() {
         </form>
 
         <CampaignTable artistSlug={artist.artist_slug} campaigns={campaigns} />
+        <MarketingTools
+          artistSlug={artist.artist_slug}
+          campaigns={campaigns}
+          fanLeads={fanLeads}
+        />
+        <MarketingTools
+          artistSlug={artist.artist_slug}
+          campaigns={campaigns}
+          fanLeads={fanLeads}
+        />
 
         <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
           <div className="flex items-center gap-2 mb-3">

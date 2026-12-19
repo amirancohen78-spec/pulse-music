@@ -106,6 +106,12 @@ export default function AiStudioAnalyzer({
       }
 
       setAnalysis(data.analysis);
+      await supabase.from("ai_analyses").insert({
+        artist_id: artistId,
+        song_name: file.name,
+        audio_url: audioUrl,
+        analysis_data: data.analysis,
+      });
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "אירעה שגיאה");
     } finally {
