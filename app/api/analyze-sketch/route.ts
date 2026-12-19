@@ -43,7 +43,7 @@ export async function POST(request: Request) {
 4. marketingPlan: בנה תוכנית שיווק מעשית להצלחת השיר (קונספט ויזואלי, 3 רעיונות לסרטוני TikTok/Reels/Shorts, ואסטרטגיית טרום-השקה Pre-Save מול יום היציאה).`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       contents: [
         {
           inlineData: {
