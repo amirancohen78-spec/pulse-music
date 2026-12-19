@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import {
   Music,
   ExternalLink,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   Sparkles,
   Headphones,
+  Download,
 } from "lucide-react";
 import HookPlayer from "./HookPlayer";
 import AiStudioAnalyzer from "./AiStudioAnalyzer";
@@ -29,6 +31,12 @@ export interface ArtistData {
   release_mode: "pre_save" | "live";
 }
 
+interface FinishedTrack {
+  id: string;
+  title: string;
+  audio_url: string;
+}
+
 interface ArtistHubProps {
   artist: ArtistData;
   campaignCode?: string;
@@ -36,6 +44,8 @@ interface ArtistHubProps {
 
 export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
   const [activeTab, setActiveTab] = useState<"fan" | "creator">("fan");
+  const [isOwner, setIsOwner] = useState(false);
+  const [finishedTracks, setFinishedTracks] = useState<FinishedTrack[]>([]);
   const [fanContact, setFanContact] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [submittingFan, setSubmittingFan] = useState(false);
@@ -62,6 +72,24 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campaignCode, artist.id]);
 
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) setIsOwner(Boolean(data.session));
+    });
+    supabase
+      .from("artist_tracks")
+      .select("id, title, audio_url")
+      .eq("artist_id", artist.id)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (active) setFinishedTracks((data as FinishedTrack[]) || []);
+      });
+    return () => {
+      active = false;
+    };
+  }, [artist.id]);
+
   const handleFanSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fanContact.trim() || submittingFan) return;
@@ -82,7 +110,6 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
       className="min-h-screen bg-gradient-to-b from-zinc-900 via-zinc-950 to-black text-white flex flex-col items-center px-4 py-8"
       dir="rtl"
     >
-      {/* מתג מעבר עליון בין מעריצים ליוצרים */}
       <div className="w-full max-w-md mb-8 p-1 rounded-2xl bg-zinc-900 border border-zinc-800 grid grid-cols-2 gap-1.5">
         <button
           type="button"
@@ -112,7 +139,6 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
       </div>
 
       {activeTab === "creator" ? (
-        /* קטגוריית היוצרים: כותב מילים / מלחין / מפיק ומעבד */
         <div className="w-full max-w-4xl">
           <AiStudioAnalyzer
             artistId={artist.id}
@@ -122,7 +148,6 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
           />
         </div>
       ) : (
-        /* קטגוריית המעריצים: השיר החדש, פלטפורמות והרשמה לעדכונים */
         <div className="w-full max-w-md flex flex-col items-center text-center space-y-6">
           <div className="relative w-44 h-44 rounded-3xl overflow-hidden shadow-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
             {artist.cover_url ? (
@@ -185,6 +210,46 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
               <p className="text-sm text-zinc-400">
                 השאירו מייל או ווטסאפ וקבלו קישור אישי ברגע שהשיר עולה לאוויר.
               </p>
+            </div>
+          )}
+          {finishedTracks.length > 0 && (
+            <div className="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800 p-4 text-right space-y-3">
+              <h2 className="font-bold text-sm text-emerald-400 flex items-center gap-1.5">
+                <Music className="w-4 h-4" />
+                <span>שירים גמורים להאזנה</span>
+              </h2>
+              <div className="space-y-3">
+                {finishedTracks.map((track) => (
+                  <div
+                    key={track.id}
+                    className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-sm text-white truncate">
+                        {track.title}
+                      </span>
+                      {isOwner && (
+                        <a
+                          href={track.audio_url}
+                          download={`${track.title}.mp3`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>הורדה (אמן)</span>
+                        </a>
+                      )}
+                    </div>
+                    <audio
+                      controls
+                      controlsList="nodownload"
+                      src={track.audio_url}
+                      className="w-full h-9"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

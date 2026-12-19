@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
+import FinishedTracksManager from "@/components/FinishedTracksManager";
 
 interface Artist {
   id: string;
@@ -425,6 +426,7 @@ export default function DashboardPage() {
           campaigns={campaigns}
           fanLeads={fanLeads}
         />
+        <FinishedTracksManager artistId={artist.id} />
 
         <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
           <div className="flex items-center gap-2 mb-3">
