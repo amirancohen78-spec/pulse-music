@@ -1,8 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Music, ExternalLink, Bell, CheckCircle2 } from "lucide-react";
+import {
+  Music,
+  ExternalLink,
+  Bell,
+  CheckCircle2,
+  Sparkles,
+  Headphones,
+} from "lucide-react";
 import HookPlayer from "./HookPlayer";
+import AiStudioAnalyzer from "./AiStudioAnalyzer";
 import { OUTBOUND_PLATFORMS, TrackEventType } from "@/lib/platforms";
 
 export interface ArtistData {
@@ -27,6 +35,7 @@ interface ArtistHubProps {
 }
 
 export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
+  const [activeTab, setActiveTab] = useState<"fan" | "creator">("fan");
   const [fanContact, setFanContact] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [submittingFan, setSubmittingFan] = useState(false);
@@ -68,106 +77,144 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
   const activePlatforms = OUTBOUND_PLATFORMS.filter((platform) =>
     Boolean(artist[platform.key as keyof ArtistData]),
   );
-
   return (
-    <main className="min-h-screen bg-gradient-to-b from-zinc-900 via-zinc-950 to-black text-white flex flex-col items-center px-4 py-10">
-      <div className="w-full max-w-md flex flex-col items-center text-center space-y-6">
-        {/* עטיפת השיר / תמונת אמן */}
-        <div className="relative w-44 h-44 rounded-3xl overflow-hidden shadow-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
-          {artist.cover_url ? (
-            <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={artist.cover_url}
-                alt={artist.artist_name}
-                className="w-full h-full object-cover"
-              />
-            </>
-          ) : (
-            <Music className="w-16 h-16 text-emerald-400" />
-          )}
-        </div>
+    <main
+      className="min-h-screen bg-gradient-to-b from-zinc-900 via-zinc-950 to-black text-white flex flex-col items-center px-4 py-8"
+      dir="rtl"
+    >
+      {/* מתג מעבר עליון בין מעריצים ליוצרים */}
+      <div className="w-full max-w-md mb-8 p-1 rounded-2xl bg-zinc-900 border border-zinc-800 grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => setActiveTab("fan")}
+          className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+            activeTab === "fan"
+              ? "bg-emerald-500 text-zinc-950 shadow-md"
+              : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          <Headphones className="w-4 h-4" />
+          <span>האזנה ומעריצים</span>
+        </button>
 
-        {/* שם האמן וסטטוס */}
-        <div>
-          <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
-            {artist.release_mode === "pre_save"
-              ? "בקרוב בחוץ • Pre-Save"
-              : "הסינגל החדש באוויר"}
-          </span>
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            {artist.artist_name}
-          </h1>
-        </div>
+        <button
+          type="button"
+          onClick={() => setActiveTab("creator")}
+          className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+            activeTab === "creator"
+              ? "bg-gradient-to-l from-purple-600 to-pink-600 text-white shadow-md"
+              : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>אזור יוצרים AI</span>
+        </button>
+      </div>
 
-        {/* נגן Hook קצר */}
-        {artist.hook_preview_url && (
-          <HookPlayer
-            audioUrl={artist.hook_preview_url}
-            onPlayTrack={() => trackEvent("play_hook")}
+      {activeTab === "creator" ? (
+        /* קטגוריית היוצרים: כותב מילים / מלחין / מפיק ומעבד */
+        <div className="w-full max-w-4xl">
+          <AiStudioAnalyzer
+            artistId={artist.id}
+            artistName={artist.artist_name}
+            artistSlug={artist.artist_slug}
+            isPublicPreview={true}
           />
-        )}
-
-        {/* מצב LIVE: כפתורי האזנה לכל המדיות שהאמן הגדיר */}
-        {artist.release_mode === "live" ? (
-          <div className="w-full space-y-3 pt-2">
-            {activePlatforms.map((platform) => {
-              const url = artist[platform.key as keyof ArtistData] as string;
-              return (
-                <a
-                  key={platform.id}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => trackEvent(platform.eventType)}
-                  className={`w-full py-4 px-5 rounded-2xl flex items-center justify-between transition shadow-lg ${platform.color}`}
-                >
-                  <span>{platform.label}</span>
-                  <ExternalLink className="w-5 h-5 opacity-80" />
-                </a>
-              );
-            })}
+        </div>
+      ) : (
+        /* קטגוריית המעריצים: השיר החדש, פלטפורמות והרשמה לעדכונים */
+        <div className="w-full max-w-md flex flex-col items-center text-center space-y-6">
+          <div className="relative w-44 h-44 rounded-3xl overflow-hidden shadow-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
+            {artist.cover_url ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={artist.cover_url}
+                  alt={artist.artist_name}
+                  className="w-full h-full object-cover"
+                />
+              </>
+            ) : (
+              <Music className="w-16 h-16 text-emerald-400" />
+            )}
           </div>
-        ) : (
-          /* מצב PRE-SAVE */
-          <div className="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800 p-5 text-right space-y-3">
-            <h2 className="font-bold text-lg flex items-center gap-2">
-              <Bell className="w-5 h-5 text-emerald-400" />
-              <span>השיר יוצא ממש בקרוב!</span>
-            </h2>
-            <p className="text-sm text-zinc-400">
-              השאירו מייל או ווטסאפ וקבלו קישור אישי ברגע שהשיר עולה לאוויר.
-            </p>
-          </div>
-        )}
 
-        {/* טופס איסוף קהל (Fan Capture) */}
-        <div className="w-full rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-4">
-          {subscribed ? (
-            <div className="flex items-center justify-center gap-2 text-emerald-400 text-sm font-medium py-2">
-              <CheckCircle2 className="w-5 h-5" />
-              <span>נרשמת בהצלחה לעדכונים מהאמן!</span>
+          <div>
+            <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
+              {artist.release_mode === "pre_save"
+                ? "בקרוב בחוץ • Pre-Save"
+                : "הסינגל החדש באוויר"}
+            </span>
+            <h1 className="text-3xl font-extrabold tracking-tight">
+              {artist.artist_name}
+            </h1>
+          </div>
+
+          {artist.hook_preview_url && (
+            <HookPlayer
+              audioUrl={artist.hook_preview_url}
+              onPlayTrack={() => trackEvent("play_hook")}
+            />
+          )}
+
+          {artist.release_mode === "live" ? (
+            <div className="w-full space-y-3 pt-2">
+              {activePlatforms.map((platform) => {
+                const url = artist[platform.key as keyof ArtistData] as string;
+                return (
+                  <a
+                    key={platform.id}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent(platform.eventType)}
+                    className={`w-full py-4 px-5 rounded-2xl flex items-center justify-between transition shadow-lg ${platform.color}`}
+                  >
+                    <span>{platform.label}</span>
+                    <ExternalLink className="w-5 h-5 opacity-80" />
+                  </a>
+                );
+              })}
             </div>
           ) : (
-            <form onSubmit={handleFanSubmit} className="flex gap-2">
-              <input
-                type="text"
-                placeholder="מייל או מספר ווטסאפ לעדכונים..."
-                value={fanContact}
-                onChange={(e) => setFanContact(e.target.value)}
-                className="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500"
-              />
-              <button
-                type="submit"
-                disabled={submittingFan}
-                className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition cursor-pointer disabled:opacity-50"
-              >
-                עדכנו אותי
-              </button>
-            </form>
+            <div className="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800 p-5 text-right space-y-3">
+              <h2 className="font-bold text-lg flex items-center gap-2">
+                <Bell className="w-5 h-5 text-emerald-400" />
+                <span>השיר יוצא ממש בקרוב!</span>
+              </h2>
+              <p className="text-sm text-zinc-400">
+                השאירו מייל או ווטסאפ וקבלו קישור אישי ברגע שהשיר עולה לאוויר.
+              </p>
+            </div>
           )}
+
+          <div className="w-full rounded-2xl bg-zinc-900/60 border border-zinc-800/80 p-4">
+            {subscribed ? (
+              <div className="flex items-center justify-center gap-2 text-emerald-400 text-sm font-medium py-2">
+                <CheckCircle2 className="w-5 h-5" />
+                <span>נרשמת בהצלחה לעדכונים מהאמן!</span>
+              </div>
+            ) : (
+              <form onSubmit={handleFanSubmit} className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="מייל או מספר ווטסאפ לעדכונים..."
+                  value={fanContact}
+                  onChange={(e) => setFanContact(e.target.value)}
+                  className="flex-1 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500"
+                />
+                <button
+                  type="submit"
+                  disabled={submittingFan}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  עדכנו אותי
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }

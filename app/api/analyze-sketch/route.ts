@@ -12,70 +12,100 @@ export async function POST(request: Request) {
     }
 
     const ai = new GoogleGenAI({ apiKey });
-    const { audioUrl, songTitle, genre, notes } = await request.json();
+    const {
+      creatorRole = "composer",
+      audioUrl,
+      lyricsText,
+      songTitle,
+      genre,
+      notes,
+    } = await request.json();
 
-    if (!audioUrl) {
+    if (creatorRole === "lyricist" && !lyricsText?.trim()) {
       return NextResponse.json(
-        { error: "חסר קישור לקובץ האודיו של הסקיצה" },
+        { error: "נא להזין את מילות השיר או הטקסט הכתוב" },
         { status: 400 },
       );
     }
 
-    const audioRes = await fetch(audioUrl);
-    if (!audioRes.ok) {
-      throw new Error("לא ניתן לקרוא את קובץ האודיו מהשרת");
+    if (creatorRole !== "lyricist" && !audioUrl) {
+      return NextResponse.json(
+        { error: "נא להעלות קובץ אודיו של הסקיצה" },
+        { status: 400 },
+      );
     }
-    const arrayBuffer = await audioRes.arrayBuffer();
-    const base64Audio = Buffer.from(arrayBuffer).toString("base64");
-    const mimeType = audioRes.headers.get("content-type") || "audio/mpeg";
 
-    const prompt = `אתה מפיק מוזיקלי בכיר, מנהל A&R ואסטרטג שיווק דיגיטלי בתעשיית המוזיקה בישראל ובעולם.
-האזן היטב לסקיצת השיר המצורפת ונתח אותה לעומק עבור האמן.
-פרטי השיר מהאמן:
-- שם השיר / אמן: ${songTitle || "לא צוין"}
-- ז'אנר משוער: ${genre || "לא צוין"}
-- הערות או מילים מהאמן: ${notes || "אין"}
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const contents: any[] = [];
 
-הנחיות מדויקות לניתוח (ענה בעברית מקצועית, ברורה ומעשית):
-1. referenceTracks: אתר 3-4 שירים מוכרים שהצליחו (בישראל או בעולם) שיושבים על אותו DNA מוזיקלי (קצב, וייב, הפקה או ז'אנר), והסבר מה הופך אותם ללהיטים ומה אפשר ללמוד מהם.
-2. improvements: תן 3-4 המלצות קונקרטיות לשיפור הסקיצה לפני שהיא יוצאת (למשל: אורך פתיח, כניסת פזמון, דינמיקה, מיקס/שירה) עם חותמת זמן משוערת (למשל 0:35).
-3. catchyHooks: זהה 2-3 רגעי שיא קליטים וממכרים בשיר (עם חותמת זמן מדויקת כמו 0:48-1:03), הסבר למה הם תופסים את האוזן, ותן כותרת קצרה לקמפיין עבור כל Hook.
-4. marketingPlan: בנה תוכנית שיווק מעשית להצלחת השיר (קונספט ויזואלי, 3 רעיונות לסרטוני TikTok/Reels/Shorts, ואסטרטגיית טרום-השקה Pre-Save מול יום היציאה).`;
+    if (creatorRole !== "lyricist" && audioUrl) {
+      const audioRes = await fetch(audioUrl);
+      if (!audioRes.ok) {
+        throw new Error("לא ניתן לקרוא את קובץ האודיו מהשרת");
+      }
+      const arrayBuffer = await audioRes.arrayBuffer();
+      const base64Audio = Buffer.from(arrayBuffer).toString("base64");
+      const mimeType = audioRes.headers.get("content-type") || "audio/mpeg";
+
+      contents.push({
+        inlineData: {
+          mimeType,
+          data: base64Audio,
+        },
+      });
+    }
+
+    const roleInstructions =
+      creatorRole === "lyricist"
+        ? `המשתמש הוא כותב מילים שהעלה טקסט כתוב בלבד (ללא לחן עדיין).
+תפקידך לתת לו ייעוץ מקיף:
+- איך להלחין את הטקסט (מבנה מוזיקלי, מקצב BPM מומלץ, אווירה ומלודיה מתאימה לכל חלק).
+- איך להפיק ולעבד את השיר (איזה סגנון הפקה, כלים ובנייה ירימו את המילים).
+- איך לשווק ולהפיץ את השיר בהצלחה עוד משלב הכתיבה.
+מילות השיר שהכותב העלה:
+"""
+${lyricsText}
+"""`
+        : creatorRole === "producer"
+          ? `המשתמש הוא מפיק ומעבד מוזיקלי שהעלה רצועת אודיו.
+תפקידך לנתח את ההפקה, העיבוד, הסאונד, הבנייה והדינמיקה, להשוות ללהיטים דומים שהצליחו, להצביע על נקודות לשיפור בהפקה לפי דקות ושניות, ולבנות אסטרטגיית שיווק והפצה.`
+          : `המשתמש הוא מלחין שהעלה סקיצת אודיו (מילים ולחן).
+תפקידך לנתח את השיר והמלודיה, להשוות ללהיטים דומים שהצליחו, להצביע על נקודות לשיפור בשיר ובמבנה לפי דקות ושניות, לזהות רגעי שיא קליטים, ולבנות אסטרטגיית שיווק והפצה.`;
+    const prompt = `אתה מפיק מוזיקלי בכיר, מלחין, מנהל A&R ואסטרטג שיווק בתעשיית המוזיקה בישראל ובעולם.
+${roleInstructions}
+
+פרטים נוספים מהיוצר:
+- שם השיר / היוצר: ${songTitle || "לא צוין"}
+- ז'אנר / כיוון: ${genre || "לא צוין"}
+- הערות מהיוצר: ${notes || "אין"}
+
+ענה בעברית מקצועית, ברורה ומעשית במבנה JSON הבא:
+1. overallScore: ציון פוטנציאל הצלחה (1-100).
+2. vibeSummary: סיכום והכוונה מרכזית (עבור כותב מילים: כיוון הלחנה והפקה מומלצים; עבור מלחין/מפיק: אבחון מוזיקלי והפקתי).
+3. referenceTracks: 3 שירים מוכרים שהצליחו שמתאימים כרפרנס מוזיקלי/הפקתי ומה אפשר ללמוד מהם.
+4. improvements: 3-4 המלצות לשיפור והכוונה (עבור כותב מילים: הצעות להלחנה, עיבוד וחיזוק שורות לפי חלקי השיר כמו בית/פזמון; עבור מלחין/מפיק: נקודות שיפור לפי דקות ושניות).
+5. catchyHooks: 2-3 רגעי שיא קליטים או שורות מחץ לשיווק ברשתות עם רעיון לסרטון TikTok/Reels.
+6. marketingPlan: קהל יעד, קונספט ויזואלי ו-4 צעדים פרקטיים לשיווק והפצה.`;
+
+    contents.push(prompt);
 
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
-      contents: [
-        {
-          inlineData: {
-            mimeType,
-            data: base64Audio,
-          },
-        },
-        prompt,
-      ],
+      contents,
       config: {
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            overallScore: {
-              type: Type.NUMBER,
-              description: "ציון פוטנציאל להיט מ-1 עד 100",
-            },
-            vibeSummary: {
-              type: Type.STRING,
-              description: "סיכום קצר של האווירה, הקצב והסגנון",
-            },
+            overallScore: { type: Type.NUMBER },
+            vibeSummary: { type: Type.STRING },
             referenceTracks: {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
                 properties: {
-                  title: { type: Type.STRING, description: "שם השיר והאמן" },
-                  similarityReason: {
-                    type: Type.STRING,
-                    description: "הדמיון המוזיקלי ומה גרם להצלחתו",
-                  },
+                  title: { type: Type.STRING },
+                  similarityReason: { type: Type.STRING },
                 },
                 required: ["title", "similarityReason"],
               },
@@ -85,18 +115,9 @@ export async function POST(request: Request) {
               items: {
                 type: Type.OBJECT,
                 properties: {
-                  timestamp: {
-                    type: Type.STRING,
-                    description: "חותמת זמן בשיר (למשל 0:40)",
-                  },
-                  area: {
-                    type: Type.STRING,
-                    description: "תחום השיפור (מבנה / הפקה / שירה)",
-                  },
-                  suggestion: {
-                    type: Type.STRING,
-                    description: "ההמלצה לשיפור",
-                  },
+                  timestamp: { type: Type.STRING },
+                  area: { type: Type.STRING },
+                  suggestion: { type: Type.STRING },
                 },
                 required: ["timestamp", "area", "suggestion"],
               },
@@ -106,22 +127,10 @@ export async function POST(request: Request) {
               items: {
                 type: Type.OBJECT,
                 properties: {
-                  timestamp: {
-                    type: Type.STRING,
-                    description: "טווח שניות (למשל 0:50-1:05)",
-                  },
-                  hookTitle: {
-                    type: Type.STRING,
-                    description: "שם קצר לקמפיין",
-                  },
-                  whyItWorks: {
-                    type: Type.STRING,
-                    description: "למה הקטע קליט ועוצר גלילה",
-                  },
-                  videoIdea: {
-                    type: Type.STRING,
-                    description: "רעיון מדויק לסרטון TikTok/Reels על הקטע הזה",
-                  },
+                  timestamp: { type: Type.STRING },
+                  hookTitle: { type: Type.STRING },
+                  whyItWorks: { type: Type.STRING },
+                  videoIdea: { type: Type.STRING },
                 },
                 required: ["timestamp", "hookTitle", "whyItWorks", "videoIdea"],
               },
@@ -129,18 +138,11 @@ export async function POST(request: Request) {
             marketingPlan: {
               type: Type.OBJECT,
               properties: {
-                targetAudience: {
-                  type: Type.STRING,
-                  description: "קהל היעד המדויק",
-                },
-                visualConcept: {
-                  type: Type.STRING,
-                  description: "קונספט ויזואלי מומלץ לעטיפה ולסרטונים",
-                },
+                targetAudience: { type: Type.STRING },
+                visualConcept: { type: Type.STRING },
                 launchSteps: {
                   type: Type.ARRAY,
                   items: { type: Type.STRING },
-                  description: "4-5 צעדים פרקטיים להשקה מנצחת",
                 },
               },
               required: ["targetAudience", "visualConcept", "launchSteps"],
@@ -158,13 +160,11 @@ export async function POST(request: Request) {
       },
     });
 
-    const resultText = response.text || "{}";
-    const analysis = JSON.parse(resultText);
-
+    const analysis = JSON.parse(response.text || "{}");
     return NextResponse.json({ analysis });
   } catch (err: unknown) {
-    console.error("AI Sketch Analysis Error:", err);
-    const message = err instanceof Error ? err.message : "שגיאה בניתוח הסקיצה";
+    console.error("AI Analysis Error:", err);
+    const message = err instanceof Error ? err.message : "שגיאה בניתוח";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

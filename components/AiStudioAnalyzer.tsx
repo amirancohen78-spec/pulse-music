@@ -12,7 +12,12 @@ import {
   Megaphone,
   PlusCircle,
   CheckCircle2,
+  PenTool,
+  Music,
+  Sliders,
 } from "lucide-react";
+
+type CreatorRole = "lyricist" | "composer" | "producer";
 
 interface AnalysisResult {
   overallScore: number;
@@ -36,7 +41,8 @@ interface AiStudioAnalyzerProps {
   artistId: string;
   artistName: string;
   artistSlug: string;
-  onCampaignCreated: () => void;
+  onCampaignCreated?: () => void;
+  isPublicPreview?: boolean;
 }
 
 export default function AiStudioAnalyzer({
@@ -44,7 +50,10 @@ export default function AiStudioAnalyzer({
   artistName,
   artistSlug,
   onCampaignCreated,
+  isPublicPreview = false,
 }: AiStudioAnalyzerProps) {
+  const [role, setRole] = useState<CreatorRole>("lyricist");
+  const [lyricsText, setLyricsText] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [genre, setGenre] = useState("");
   const [notes, setNotes] = useState("");
@@ -55,45 +64,64 @@ export default function AiStudioAnalyzer({
   const [errorMsg, setErrorMsg] = useState("");
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file) {
+    setErrorMsg("");
+    setAnalysis(null);
+
+    if (role === "lyricist" && !lyricsText.trim()) {
+      setErrorMsg("הדבק או כתוב את מילות השיר לפני הניתוח");
+      return;
+    }
+
+    if (role !== "lyricist" && !file) {
       setErrorMsg("בחר קובץ סקיצה (MP3 / WAV) להעלאה");
       return;
     }
 
     setAnalyzing(true);
-    setErrorMsg("");
-    setAnalysis(null);
 
     try {
-      setStatusText("מעלה את הסקיצה לאולפן הענן...");
-      const fileExt = file.name.split(".").pop() || "mp3";
-      const filePath = `${artistId}/${Date.now()}.${fileExt}`;
+      let audioUrl: string | null = null;
 
-      const { error: uploadError } = await supabase.storage
-        .from("sketches")
-        .upload(filePath, file, { upsert: true });
+      if (role !== "lyricist" && file) {
+        setStatusText("מעלה את הסקיצה לאולפן הענן...");
+        const fileExt = file.name.split(".").pop() || "mp3";
+        const filePath = `${artistId}/${Date.now()}.${fileExt}`;
 
-      if (uploadError) {
-        throw new Error("שגיאה בהעלאת הקובץ: " + uploadError.message);
+        const { error: uploadError } = await supabase.storage
+          .from("sketches")
+          .upload(filePath, file, { upsert: true });
+
+        if (uploadError) {
+          throw new Error("שגיאה בהעלאת הקובץ: " + uploadError.message);
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from("sketches")
+          .getPublicUrl(filePath);
+
+        audioUrl = publicUrlData.publicUrl;
+
+        if (!isPublicPreview) {
+          await supabase
+            .from("artists")
+            .update({ hook_preview_url: audioUrl })
+            .eq("id", artistId);
+        }
       }
 
-      const { data: publicUrlData } = supabase.storage
-        .from("sketches")
-        .getPublicUrl(filePath);
+      setStatusText(
+        role === "lyricist"
+          ? "ה-AI קורא את המילים ובונה ייעוץ הלחנה, הפקה ושיווק..."
+          : "ה-AI מאזין לרצועה, מאתר להיטים דומים ובונה אסטרטגיה...",
+      );
 
-      const audioUrl = publicUrlData.publicUrl;
-
-      await supabase
-        .from("artists")
-        .update({ hook_preview_url: audioUrl })
-        .eq("id", artistId);
-
-      setStatusText("ה-AI מאזין לשיר, מאתר להיטים דומים ובונה אסטרטגיה...");
       const res = await fetch("/api/analyze-sketch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          creatorRole: role,
           audioUrl,
+          lyricsText: role === "lyricist" ? lyricsText : null,
           songTitle: artistName,
           genre,
           notes,
@@ -106,12 +134,18 @@ export default function AiStudioAnalyzer({
       }
 
       setAnalysis(data.analysis);
-      await supabase.from("ai_analyses").insert({
-        artist_id: artistId,
-        song_name: file.name,
-        audio_url: audioUrl,
-        analysis_data: data.analysis,
-      });
+
+      if (!isPublicPreview) {
+        await supabase.from("ai_analyses").insert({
+          artist_id: artistId,
+          song_name:
+            role === "lyricist"
+              ? "טקסט שיר (כותב מילים)"
+              : file?.name || "סקיצה",
+          audio_url: audioUrl,
+          analysis_data: data.analysis,
+        });
+      }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : "אירעה שגיאה");
     } finally {
@@ -125,7 +159,6 @@ export default function AiStudioAnalyzer({
     timestamp: string,
   ) => {
     const randomCode = `tiktok_${crypto.randomUUID().slice(0, 5)}`;
-
     const origin = typeof window !== "undefined" ? window.location.origin : "";
 
     const { error } = await supabase.from("campaigns").insert({
@@ -138,33 +171,108 @@ export default function AiStudioAnalyzer({
 
     if (!error) {
       setCreatedHooks((prev) => ({ ...prev, [hookTitle]: true }));
-      onCampaignCreated();
+      if (onCampaignCreated) onCampaignCreated();
     }
   };
+  const roles = [
+    {
+      id: "lyricist" as CreatorRole,
+      title: "כותב מילים",
+      desc: "העלאת טקסט וקבלת ייעוץ להלחנה, הפקה, עיבוד ושיווק",
+      icon: PenTool,
+    },
+    {
+      id: "composer" as CreatorRole,
+      title: "מלחין",
+      desc: "ניתוח סקיצת שיר, שיפורים, להיטים דומים ושיווק",
+      icon: Music,
+    },
+    {
+      id: "producer" as CreatorRole,
+      title: "מפיק ומעבד",
+      desc: "ניתוח הפקה, סאונד, דינמיקה, להיטים דומים והפצה",
+      icon: Sliders,
+    },
+  ];
+
   return (
-    <div className="rounded-3xl bg-gradient-to-b from-purple-950/30 via-zinc-900 to-zinc-900 border border-purple-500/30 p-5 md:p-6 space-y-6">
+    <div
+      className="rounded-3xl bg-gradient-to-b from-purple-950/30 via-zinc-900 to-zinc-900 border border-purple-500/30 p-5 md:p-6 space-y-6 text-right"
+      dir="rtl"
+    >
       <div className="flex items-center gap-2.5">
         <div className="p-2 rounded-xl bg-purple-500/20 text-purple-300">
           <Sparkles className="w-5 h-5" />
         </div>
         <div>
           <h2 className="text-lg font-extrabold text-white">
-            אולפן A&R ויועץ שיווק AI (לפני השקה)
+            אולפן AI ליוצרים — בחר את התפקיד שלך
           </h2>
           <p className="text-xs text-zinc-400">
-            העלה סקיצה (MP3/WAV) — ה-AI יאזין לשיר, יאתר להיטים דומים, יצביע על
-            שיפורים ויבנה תוכנית פריצה
+            בחר קטגוריה כדי לקבל הכוונה מדויקת ליצירה, לשיפור השיר ולשיווק מנצח
           </p>
         </div>
       </div>
 
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {roles.map((r) => {
+          const Icon = r.icon;
+          const active = role === r.id;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => {
+                setRole(r.id);
+                setAnalysis(null);
+                setErrorMsg("");
+              }}
+              className={`p-4 rounded-2xl border text-right transition cursor-pointer flex flex-col gap-1.5 ${
+                active
+                  ? "bg-purple-600/20 border-purple-400 shadow-lg shadow-purple-500/10"
+                  : "bg-zinc-950/80 border-zinc-800 hover:border-zinc-700"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Icon
+                  className={`w-4 h-4 ${active ? "text-purple-300" : "text-zinc-400"}`}
+                />
+                <span
+                  className={`font-bold text-sm ${active ? "text-white" : "text-zinc-300"}`}
+                >
+                  {r.title}
+                </span>
+              </div>
+              <p className="text-[11px] text-zinc-400 leading-relaxed">
+                {r.desc}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
       <form onSubmit={handleAnalyze} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {role === "lyricist" ? (
           <div>
             <label className="block text-xs text-zinc-300 mb-1.5 font-medium">
-              קובץ סקיצה (MP3 / WAV)
+              הדבק או כתוב כאן את מילות השיר (בית, פזמון או רעיון):
             </label>
-            <label className="flex items-center justify-center gap-2 w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-dashed border-purple-500/40 hover:border-purple-400 text-xs text-zinc-300 cursor-pointer transition">
+            <textarea
+              rows={5}
+              value={lyricsText}
+              onChange={(e) => setLyricsText(e.target.value)}
+              placeholder="כתוב כאן את הטקסט של השיר..."
+              className="w-full p-3.5 rounded-2xl bg-zinc-950 border border-purple-500/30 text-sm text-white leading-relaxed"
+            />
+          </div>
+        ) : (
+          <div>
+            <label className="block text-xs text-zinc-300 mb-1.5 font-medium">
+              העלה קובץ אודיו (
+              {role === "composer" ? "סקיצת לחן ושירה" : "רצועת הפקה ועיבוד"} -
+              MP3 / WAV)
+            </label>
+            <label className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-xl bg-zinc-950 border border-dashed border-purple-500/40 hover:border-purple-400 text-xs text-zinc-300 cursor-pointer transition">
               <Upload className="w-4 h-4 text-purple-400 shrink-0" />
               <span className="truncate">
                 {file ? file.name : "בחר קובץ אודיו מהמכשיר..."}
@@ -177,29 +285,30 @@ export default function AiStudioAnalyzer({
               />
             </label>
           </div>
+        )}
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs text-zinc-300 mb-1.5 font-medium">
-              ז׳אנר / סגנון (אופציונלי)
+              ז׳אנר / סגנון מבוקש (אופציונלי)
             </label>
             <input
               type="text"
               value={genre}
               onChange={(e) => setGenre(e.target.value)}
-              placeholder="לדוגמה: פופ ים-תיכוני / היפ-הופ / רוק..."
+              placeholder="לדוגמה: פופ ים-תיכוני / היפ-הופ / בלדה..."
               className="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white"
             />
           </div>
-
           <div>
             <label className="block text-xs text-zinc-300 mb-1.5 font-medium">
-              הערות או שורות מהפזמון (אופציונלי)
+              הערות או במה תרצה להתמקד (אופציונלי)
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="מה המסר של השיר או איפה אתה מתלבט?"
+              placeholder="לדוגמה: מחפש כיוון לפזמון / איך להפיץ בטיקטוק..."
               className="w-full px-3 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white"
             />
           </div>
@@ -224,25 +333,28 @@ export default function AiStudioAnalyzer({
               <Sparkles className="w-4 h-4" />
             )}
             <span>
-              {analyzing ? "מנתח את הסקיצה..." : "נתח סקיצה ובנה אסטרטגיה"}
+              {analyzing
+                ? "ה-AI מעבד את הבקשה..."
+                : role === "lyricist"
+                  ? "קבל ייעוץ הלחנה, הפקה ושיווק"
+                  : "נתח שיר ובנה תוכנית הצלחה"}
             </span>
           </button>
         </div>
       </form>
-
       {analysis && (
         <div className="space-y-5 pt-4 border-t border-zinc-800">
           <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-zinc-950 border border-zinc-800">
             <div className="space-y-1 max-w-2xl">
               <div className="text-xs font-bold text-purple-400">
-                אבחון A&R כללי
+                {role === "lyricist" ? "הכוונה להלחנה והפקה" : "אבחון A&R כללי"}
               </div>
               <p className="text-sm text-zinc-200 leading-relaxed">
                 {analysis.vibeSummary}
               </p>
             </div>
             <div className="px-4 py-2.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center">
-              <div className="text-[11px] text-emerald-300">פוטנציאל להיט</div>
+              <div className="text-[11px] text-emerald-300">פוטנציאל הצלחה</div>
               <div className="text-2xl font-black text-emerald-400">
                 {analysis.overallScore}/100
               </div>
@@ -252,7 +364,7 @@ export default function AiStudioAnalyzer({
           <div className="space-y-2.5">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Disc3 className="w-4 h-4 text-sky-400" />
-              <span>להיטים דומים שכדאי להשוות אליהם (Reference Tracks)</span>
+              <span>להיטים דומים להשראה והשוואה</span>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {analysis.referenceTracks.map((track, idx) => (
@@ -274,7 +386,11 @@ export default function AiStudioAnalyzer({
           <div className="space-y-2.5">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Wrench className="w-4 h-4 text-amber-400" />
-              <span>איפה ואיך לשפר את השיר לפני ההוצאה</span>
+              <span>
+                {role === "lyricist"
+                  ? "המלצות להלחנה, עיבוד וחיזוק הטקסט"
+                  : "איפה ואיך לשפר את השיר לפני ההוצאה"}
+              </span>
             </h3>
             <div className="space-y-2">
               {analysis.improvements.map((imp, idx) => (
@@ -303,7 +419,7 @@ export default function AiStudioAnalyzer({
           <div className="space-y-2.5">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Flame className="w-4 h-4 text-pink-400" />
-              <span>הקטעים הכי קליטים בשיר (Hooks מוכנים לטיקטוק ורילס)</span>
+              <span>רגעי שיא / שורות מחץ לשיווק ברשתות (Hooks)</span>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {analysis.catchyHooks.map((hook, idx) => (
@@ -330,26 +446,31 @@ export default function AiStudioAnalyzer({
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={createdHooks[hook.hookTitle]}
-                    onClick={() =>
-                      handleTurnHookIntoCampaign(hook.hookTitle, hook.timestamp)
-                    }
-                    className="w-full py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
-                  >
-                    {createdHooks[hook.hookTitle] ? (
-                      <>
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>נוצר קישור מעקב בטבלת הקמפיינים!</span>
-                      </>
-                    ) : (
-                      <>
-                        <PlusCircle className="w-4 h-4" />
-                        <span>הפוך לקישור מעקב (A/B Test)</span>
-                      </>
-                    )}
-                  </button>
+                  {!isPublicPreview && (
+                    <button
+                      type="button"
+                      disabled={createdHooks[hook.hookTitle]}
+                      onClick={() =>
+                        handleTurnHookIntoCampaign(
+                          hook.hookTitle,
+                          hook.timestamp,
+                        )
+                      }
+                      className="w-full py-2 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-60"
+                    >
+                      {createdHooks[hook.hookTitle] ? (
+                        <>
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>נוצר קישור מעקב בטבלת הקמפיינים!</span>
+                        </>
+                      ) : (
+                        <>
+                          <PlusCircle className="w-4 h-4" />
+                          <span>הפוך לקישור מעקב (A/B Test)</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -358,7 +479,7 @@ export default function AiStudioAnalyzer({
           <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <Megaphone className="w-4 h-4 text-emerald-400" />
-              <span>אסטרטגיית שיווק להצלחת השיר</span>
+              <span>אסטרטגיית שיווק והפצה להצלחת השיר</span>
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div className="p-3 rounded-xl bg-zinc-900 space-y-1">
