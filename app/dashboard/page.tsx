@@ -75,7 +75,6 @@ export default function DashboardPage() {
   const [editReleaseMode, setEditReleaseMode] = useState<"pre_save" | "live">(
     "live",
   );
-
   useEffect(() => {
     let isMounted = true;
 
@@ -275,7 +274,6 @@ export default function DashboardPage() {
     }
     setCreating(false);
   };
-
   if (loading) {
     return (
       <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center">
@@ -318,6 +316,7 @@ export default function DashboardPage() {
       </div>
     );
   }
+
   return (
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8" dir="rtl">
       <div className="max-w-5xl mx-auto space-y-6">
@@ -543,7 +542,6 @@ export default function DashboardPage() {
             </div>
           </form>
         )}
-
         <PulseCard
           views24h={pulseStats.views24h}
           hookPlays24h={pulseStats.hookPlays24h}
@@ -633,6 +631,7 @@ export default function DashboardPage() {
               {fanLeads.map((lead) => (
                 <span
                   key={lead.id}
+                  dir="ltr"
                   className="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200"
                 >
                   {lead.contact}
