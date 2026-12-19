@@ -150,19 +150,41 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
         </div>
       ) : (
         <div className="w-full max-w-md flex flex-col items-center text-center space-y-6">
-          <div className="relative w-44 h-44 rounded-3xl overflow-hidden shadow-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
-            {artist.cover_url ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={artist.cover_url}
-                  alt={artist.artist_name}
-                  className="w-full h-full object-cover"
-                />
-              </>
-            ) : (
-              <Music className="w-16 h-16 text-emerald-400" />
-            )}
+          <div className="relative w-full flex flex-col items-center">
+            <div className="relative w-full h-48 rounded-3xl overflow-hidden border border-zinc-800/80 bg-zinc-900 shadow-xl">
+              {artist.banner_url || artist.cover_url ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={artist.banner_url || artist.cover_url || ""}
+                    alt="Artist Backdrop"
+                    className={`w-full h-full object-cover ${
+                      artist.banner_url
+                        ? "opacity-85"
+                        : "blur-md scale-110 opacity-60"
+                    }`}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
+                </>
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-emerald-900/30 via-zinc-900 to-purple-900/30" />
+              )}
+            </div>
+
+            <div className="relative -mt-20 w-36 h-36 rounded-3xl overflow-hidden shadow-2xl border-4 border-zinc-950 ring-2 ring-emerald-500/40 bg-zinc-900 flex items-center justify-center">
+              {artist.cover_url ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={artist.cover_url}
+                    alt={artist.artist_name}
+                    className="w-full h-full object-cover"
+                  />
+                </>
+              ) : (
+                <Music className="w-14 h-14 text-emerald-400" />
+              )}
+            </div>
           </div>
 
           <div>
