@@ -19,6 +19,7 @@ import {
   LogOut,
 } from "lucide-react";
 import Link from "next/link";
+import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
 
 interface Artist {
   id: string;
@@ -254,14 +255,12 @@ export default function DashboardPage() {
         <button
           onClick={async () => {
             setLoading(true);
-            await supabase
-              .from("artists")
-              .insert({
-                artist_name: "אמן לדוגמה",
-                artist_slug: "demo",
-                release_mode: "live",
-                active_mode: "pulse",
-              });
+            await supabase.from("artists").insert({
+              artist_name: "אמן לדוגמה",
+              artist_slug: "demo",
+              release_mode: "live",
+              active_mode: "pulse",
+            });
             setRefreshTrigger((p) => p + 1);
           }}
           className="px-6 py-3 rounded-xl bg-emerald-500 text-zinc-950 font-bold text-sm cursor-pointer"
@@ -343,6 +342,12 @@ export default function DashboardPage() {
             }}
           />
         )}
+        <AiStudioAnalyzer
+          artistId={artist.id}
+          artistName={artist.artist_name}
+          artistSlug={artist.artist_slug}
+          onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
+        />
 
         <PulseCard
           views24h={pulseStats.views24h}
