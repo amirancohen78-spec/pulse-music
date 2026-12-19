@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Music, ExternalLink, Bell, CheckCircle2 } from "lucide-react";
 import HookPlayer from "./HookPlayer";
+import { OUTBOUND_PLATFORMS, TrackEventType } from "@/lib/platforms";
 
 export interface ArtistData {
   id: string;
@@ -12,6 +13,10 @@ export interface ArtistData {
   spotify_url: string | null;
   apple_music_url: string | null;
   youtube_url: string | null;
+  youtube_music_url: string | null;
+  deezer_url: string | null;
+  soundcloud_url: string | null;
+  tiktok_sound_url: string | null;
   hook_preview_url: string | null;
   release_mode: "pre_save" | "live";
 }
@@ -24,15 +29,21 @@ interface ArtistHubProps {
 export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
   const [fanContact, setFanContact] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [submittingFan, setSubmittingFan] = useState(false);
 
   const trackEvent = (
-    eventType: "view" | "play_hook" | "outbound_spotify" | "outbound_other",
+    eventType: TrackEventType,
+    extraData?: Record<string, string>,
   ) => {
-    if (!campaignCode) return;
     fetch("/api/track", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code: campaignCode, event_type: eventType }),
+      body: JSON.stringify({
+        code: campaignCode || null,
+        artist_id: artist.id,
+        event_type: eventType,
+        ...extraData,
+      }),
       keepalive: true,
     }).catch(() => {});
   };
@@ -40,14 +51,23 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
   useEffect(() => {
     trackEvent("view");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campaignCode]);
+  }, [campaignCode, artist.id]);
 
-  const handleFanSubmit = (e: React.FormEvent) => {
+  const handleFanSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fanContact.trim()) return;
+    if (!fanContact.trim() || submittingFan) return;
+    setSubmittingFan(true);
+
+    trackEvent("fan_subscribe", { fan_contact: fanContact.trim() });
+
     setSubscribed(true);
     setFanContact("");
+    setSubmittingFan(false);
   };
+
+  const activePlatforms = OUTBOUND_PLATFORMS.filter((platform) =>
+    Boolean(artist[platform.key as keyof ArtistData]),
+  );
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-zinc-900 via-zinc-950 to-black text-white flex flex-col items-center px-4 py-10">
@@ -55,11 +75,14 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
         {/* עטיפת השיר / תמונת אמן */}
         <div className="relative w-44 h-44 rounded-3xl overflow-hidden shadow-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
           {artist.cover_url ? (
-            <img
-              src={artist.cover_url}
-              alt={artist.artist_name}
-              className="w-full h-full object-cover"
-            />
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={artist.cover_url}
+                alt={artist.artist_name}
+                className="w-full h-full object-cover"
+              />
+            </>
           ) : (
             <Music className="w-16 h-16 text-emerald-400" />
           )}
@@ -85,47 +108,25 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
           />
         )}
 
-        {/* מצב LIVE: כפתורי האזנה */}
+        {/* מצב LIVE: כפתורי האזנה לכל המדיות שהאמן הגדיר */}
         {artist.release_mode === "live" ? (
           <div className="w-full space-y-3 pt-2">
-            {artist.spotify_url && (
-              <a
-                href={artist.spotify_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent("outbound_spotify")}
-                className="w-full py-4 px-5 rounded-2xl bg-[#1DB954] hover:bg-[#1ed760] text-zinc-950 font-bold flex items-center justify-between transition shadow-lg"
-              >
-                <span>האזינו עכשיו ב-Spotify</span>
-                <ExternalLink className="w-5 h-5" />
-              </a>
-            )}
-
-            {artist.youtube_url && (
-              <a
-                href={artist.youtube_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent("outbound_other")}
-                className="w-full py-4 px-5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white font-semibold flex items-center justify-between transition"
-              >
-                <span>צפו בקליפ ב-YouTube</span>
-                <ExternalLink className="w-5 h-5 text-zinc-400" />
-              </a>
-            )}
-
-            {artist.apple_music_url && (
-              <a
-                href={artist.apple_music_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => trackEvent("outbound_other")}
-                className="w-full py-4 px-5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-white font-semibold flex items-center justify-between transition"
-              >
-                <span>האזינו ב-Apple Music</span>
-                <ExternalLink className="w-5 h-5 text-zinc-400" />
-              </a>
-            )}
+            {activePlatforms.map((platform) => {
+              const url = artist[platform.key as keyof ArtistData] as string;
+              return (
+                <a
+                  key={platform.id}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent(platform.eventType)}
+                  className={`w-full py-4 px-5 rounded-2xl flex items-center justify-between transition shadow-lg ${platform.color}`}
+                >
+                  <span>{platform.label}</span>
+                  <ExternalLink className="w-5 h-5 opacity-80" />
+                </a>
+              );
+            })}
           </div>
         ) : (
           /* מצב PRE-SAVE */
@@ -158,7 +159,8 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
               />
               <button
                 type="submit"
-                className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition cursor-pointer"
+                disabled={submittingFan}
+                className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition cursor-pointer disabled:opacity-50"
               >
                 עדכנו אותי
               </button>
