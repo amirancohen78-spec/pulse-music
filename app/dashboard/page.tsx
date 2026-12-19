@@ -425,11 +425,6 @@ export default function DashboardPage() {
           campaigns={campaigns}
           fanLeads={fanLeads}
         />
-        <MarketingTools
-          artistSlug={artist.artist_slug}
-          campaigns={campaigns}
-          fanLeads={fanLeads}
-        />
 
         <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
           <div className="flex items-center gap-2 mb-3">
