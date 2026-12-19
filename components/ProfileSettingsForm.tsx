@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Save } from "lucide-react";
+import { Save, Upload, Loader2 } from "lucide-react";
 
 interface ProfileSettingsProps {
   artist: {
@@ -10,6 +10,7 @@ interface ProfileSettingsProps {
     artist_name: string;
     artist_slug: string;
     cover_url: string | null;
+    banner_url?: string | null;
     spotify_url: string | null;
     apple_music_url: string | null;
     youtube_url: string | null;
@@ -28,9 +29,13 @@ export default function ProfileSettingsForm({
   onSaved,
 }: ProfileSettingsProps) {
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [uploadingBanner, setUploadingBanner] = useState(false);
+
   const [name, setName] = useState(artist.artist_name || "");
   const [slug, setSlug] = useState(artist.artist_slug || "");
   const [cover, setCover] = useState(artist.cover_url || "");
+  const [banner, setBanner] = useState(artist.banner_url || "");
   const [spotify, setSpotify] = useState(artist.spotify_url || "");
   const [appleMusic, setAppleMusic] = useState(artist.apple_music_url || "");
   const [youtube, setYoutube] = useState(artist.youtube_url || "");
@@ -44,6 +49,29 @@ export default function ProfileSettingsForm({
   const [releaseMode, setReleaseMode] = useState<"pre_save" | "live">(
     artist.release_mode || "live",
   );
+
+  const handleImageUpload = async (file: File, type: "cover" | "banner") => {
+    if (type === "cover") setUploadingCover(true);
+    else setUploadingBanner(true);
+
+    const ext = file.name.split(".").pop() || "jpg";
+    const filePath = `${artist.id}/${type}_${Date.now()}.${ext}`;
+
+    const { error } = await supabase.storage
+      .from("sketches")
+      .upload(filePath, file, { upsert: true });
+
+    if (error) {
+      alert("שגיאה בהעלאת התמונה: " + error.message);
+    } else {
+      const { data } = supabase.storage.from("sketches").getPublicUrl(filePath);
+      if (type === "cover") setCover(data.publicUrl);
+      else setBanner(data.publicUrl);
+    }
+
+    if (type === "cover") setUploadingCover(false);
+    else setUploadingBanner(false);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,6 +89,7 @@ export default function ProfileSettingsForm({
         artist_name: name.trim(),
         artist_slug: cleanSlug || artist.artist_slug,
         cover_url: cover.trim() || null,
+        banner_url: banner.trim() || null,
         spotify_url: spotify.trim() || null,
         apple_music_url: appleMusic.trim() || null,
         youtube_url: youtube.trim() || null,
@@ -78,12 +107,6 @@ export default function ProfileSettingsForm({
   };
 
   const fields = [
-    {
-      label: "תמונת עטיפה (URL)",
-      val: cover,
-      set: setCover,
-      ph: "https://...",
-    },
     {
       label: "Spotify URL",
       val: spotify,
@@ -140,8 +163,78 @@ export default function ProfileSettingsForm({
       className="p-5 rounded-2xl bg-zinc-900 border border-emerald-500/30 space-y-4"
     >
       <h2 className="text-lg font-bold text-emerald-400">
-        עריכת פרטי אמן וקישורים לכל הפלטפורמות
+        עריכת פרטי אמן, תמונות וקישורים
       </h2>
+
+      {/* העלאת תמונת אמן ותמונת רקע */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-zinc-950 border border-zinc-800">
+        <div className="space-y-2">
+          <label className="block text-xs font-bold text-zinc-300">
+            תמונת אמן / פרופיל
+          </label>
+          <div className="flex items-center gap-3">
+            {cover && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={cover}
+                alt="Artist"
+                className="w-14 h-14 rounded-xl object-cover border border-zinc-700"
+              />
+            )}
+            <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-emerald-500/40 text-xs text-emerald-300 cursor-pointer transition">
+              {uploadingCover ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              <span>{uploadingCover ? "מעלה תמונה..." : "העלה תמונת אמן"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) =>
+                  e.target.files?.[0] &&
+                  handleImageUpload(e.target.files[0], "cover")
+                }
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="block text-xs font-bold text-zinc-300">
+            תמונת רקע משתקפת (Banner)
+          </label>
+          <div className="flex items-center gap-3">
+            {banner && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={banner}
+                alt="Banner"
+                className="w-20 h-14 rounded-xl object-cover border border-zinc-700"
+              />
+            )}
+            <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-purple-500/40 text-xs text-purple-300 cursor-pointer transition">
+              {uploadingBanner ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+              <span>{uploadingBanner ? "מעלה רקע..." : "העלה תמונת רקע"}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) =>
+                  e.target.files?.[0] &&
+                  handleImageUpload(e.target.files[0], "banner")
+                }
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block text-xs text-zinc-400 mb-1">
@@ -200,7 +293,7 @@ export default function ProfileSettingsForm({
       <div className="flex justify-end">
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || uploadingCover || uploadingBanner}
           className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition cursor-pointer disabled:opacity-50"
         >
           <Save className="w-4 h-4" />

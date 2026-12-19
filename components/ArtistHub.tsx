@@ -20,6 +20,7 @@ export interface ArtistData {
   artist_slug: string;
   artist_name: string;
   cover_url: string | null;
+  banner_url?: string | null;
   spotify_url: string | null;
   apple_music_url: string | null;
   youtube_url: string | null;
