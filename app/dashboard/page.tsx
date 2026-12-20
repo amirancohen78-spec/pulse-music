@@ -22,6 +22,7 @@ import {
 import Link from "next/link";
 import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
 import FinishedTracksManager from "@/components/FinishedTracksManager";
+import PulseInbox from "@/components/PulseInbox";
 
 interface Artist {
   id: string;
@@ -324,6 +325,19 @@ export default function DashboardPage() {
               <Fingerprint className="w-4 h-4" />
               <span>הגדר טביעת אצבע</span>
             </button>
+            <Link
+              href="/pricing"
+              className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition"
+            >
+              <span>
+                מסלול:{" "}
+                {(
+                  (artist as { plan_tier?: string }).plan_tier || "free"
+                ).toUpperCase()}{" "}
+                • שדרוג
+              </span>
+            </Link>
+
             <button
               type="button"
               onClick={handleLogout}
@@ -344,6 +358,21 @@ export default function DashboardPage() {
             }}
           />
         )}
+        <PulseInbox
+          artistId={artist.id}
+          totalViews={campaigns.reduce((sum, c) => sum + (c.views || 0), 0)}
+          totalOutbound={campaigns.reduce(
+            (sum, c) =>
+              sum +
+              Object.entries(c).reduce(
+                (s, [k, v]) =>
+                  k.includes("click") && typeof v === "number" ? s + v : s,
+                0,
+              ),
+            0,
+          )}
+        />
+
         <AiStudioAnalyzer
           artistId={artist.id}
           artistName={artist.artist_name}

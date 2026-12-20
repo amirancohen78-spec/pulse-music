@@ -14,6 +14,8 @@ import {
 import HookPlayer from "./HookPlayer";
 import AiStudioAnalyzer from "./AiStudioAnalyzer";
 import { OUTBOUND_PLATFORMS, TrackEventType } from "@/lib/platforms";
+import ShareButtons from "./ShareButtons";
+import FanInteractions from "./FanInteractions";
 
 export interface ArtistData {
   id: string;
@@ -301,6 +303,11 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
               </form>
             )}
           </div>
+          <ShareButtons
+            artistName={artist.artist_name}
+            artistSlug={artist.artist_slug}
+          />
+          <FanInteractions artistId={artist.id} isOwner={isOwner} />
         </div>
       )}
     </main>

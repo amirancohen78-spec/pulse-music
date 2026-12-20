@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Heebo } from "next/font/google";
 import "./globals.css";
+import PulseRadioPlayer from "@/components/PulseRadioPlayer";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
@@ -18,6 +19,7 @@ export default function RootLayout({
     <html lang="he" dir="rtl">
       <body className={`${heebo.className} bg-zinc-950 text-white antialiased`}>
         {children}
+        <PulseRadioPlayer />
       </body>
     </html>
   );
