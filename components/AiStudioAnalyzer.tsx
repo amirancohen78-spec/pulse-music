@@ -16,6 +16,7 @@ import {
   Music,
   Sliders,
 } from "lucide-react";
+import SocialCopyGenerator from "./SocialCopyGenerator";
 
 type CreatorRole = "lyricist" | "composer" | "producer";
 
@@ -504,6 +505,12 @@ export default function AiStudioAnalyzer({
                   <li key={i}>{step}</li>
                 ))}
               </ul>
+              <SocialCopyGenerator
+                artistName={artistName}
+                artistSlug={artistSlug}
+                targetAudience={analysis.marketingPlan.targetAudience}
+                hookTitle={analysis.catchyHooks[0]?.hookTitle}
+              />
             </div>
           </div>
         </div>
