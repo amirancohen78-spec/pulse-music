@@ -16,6 +16,7 @@ import AiStudioAnalyzer from "./AiStudioAnalyzer";
 import { OUTBOUND_PLATFORMS, TrackEventType } from "@/lib/platforms";
 import ShareButtons from "./ShareButtons";
 import FanInteractions from "./FanInteractions";
+import DistributionGuides from "./DistributionGuides";
 
 export interface ArtistData {
   id: string;
@@ -140,15 +141,15 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
           <span>אזור יוצרים AI</span>
         </button>
       </div>
-
       {activeTab === "creator" ? (
-        <div className="w-full max-w-4xl">
+        <div className="w-full max-w-4xl space-y-6">
           <AiStudioAnalyzer
             artistId={artist.id}
             artistName={artist.artist_name}
             artistSlug={artist.artist_slug}
             isPublicPreview={true}
           />
+          <DistributionGuides />
         </div>
       ) : (
         <div className="w-full max-w-md flex flex-col items-center text-center space-y-6">

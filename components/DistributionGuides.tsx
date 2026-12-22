@@ -14,7 +14,7 @@ import {
 type GuideTab = "spotify" | "youtube" | "tiktok" | "checklist";
 
 export default function DistributionGuides() {
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<GuideTab>("spotify");
   const [checkedSteps, setCheckedSteps] = useState<Record<string, boolean>>({});
 
