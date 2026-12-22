@@ -23,6 +23,7 @@ import Link from "next/link";
 import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
 import FinishedTracksManager from "@/components/FinishedTracksManager";
 import PulseInbox from "@/components/PulseInbox";
+import DistributionGuides from "@/components/DistributionGuides";
 
 interface Artist {
   id: string;
@@ -372,6 +373,7 @@ export default function DashboardPage() {
             0,
           )}
         />
+        <DistributionGuides />
 
         <AiStudioAnalyzer
           artistId={artist.id}
