@@ -64,6 +64,8 @@ export default function ArtistStudioWizardPage() {
   const [artistName, setArtistName] = useState("");
   const [socials, setSocials] = useState<Record<string, string>>({});
   const [aiEnabled, setAiEnabled] = useState(true);
+  const [metaPixelId, setMetaPixelId] = useState("");
+  const [tiktokPixelId, setTiktokPixelId] = useState("");
 
   const [campaignTitle, setCampaignTitle] = useState("");
   const [tracks, setTracks] = useState<TrackInput[]>(EMPTY_TRACKS);
@@ -214,6 +216,8 @@ export default function ArtistStudioWizardPage() {
         mode: "test",
         target_audience_report: report,
         landing_theme: landingTheme,
+        meta_pixel_id: metaPixelId.trim() || null,
+        tiktok_pixel_id: tiktokPixelId.trim() || null,
       })
       .select("id")
       .single();
@@ -251,6 +255,7 @@ export default function ArtistStudioWizardPage() {
 
     router.push(`/dashboard/${campaign.id}`);
   }
+
   return (
     <main dir="rtl" className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
       <header className="border-b border-zinc-800 pb-5">
@@ -485,6 +490,35 @@ export default function ArtistStudioWizardPage() {
             {errorMsg}
           </p>
         )}
+        <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
+          <p className="text-xs font-bold text-purple-400">
+            חיבור פיקסלים לקמפיינים ממומנים (אופציונלי) 🎯
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-xs text-zinc-400">
+                Meta Pixel ID (Facebook / Instagram)
+              </label>
+              <input
+                dir="ltr"
+                value={metaPixelId}
+                onChange={(e) => setMetaPixelId(e.target.value)}
+                placeholder="לדוגמה: 123456789012345"
+                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="text-xs text-zinc-400">TikTok Pixel ID</label>
+              <input
+                dir="ltr"
+                value={tiktokPixelId}
+                onChange={(e) => setTiktokPixelId(e.target.value)}
+                placeholder="לדוגמה: C123ABC456DEF"
+                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
 
         <button
           type="button"
