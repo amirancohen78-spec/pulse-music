@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import QRCode from "qrcode";
 
 type LiveEvent = {
   id: string;
@@ -90,16 +91,30 @@ export function ArtistDashboard({
     ? `https://qrserver.com{encodeURIComponent(qrTargetUrl)}`
     : "";
 
-  async function handleDownloadQr() {
-    if (!qrImageUrl) return;
-    const res = await fetch(qrImageUrl);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
+  const [qrDataUrl, setQrDataUrl] = useState("");
+
+  useEffect(() => {
+    if (!qrTargetUrl) return;
+    QRCode.toDataURL(qrTargetUrl, {
+      width: 400,
+      margin: 2,
+      color: {
+        dark: "#10b981",
+        light: "#09090b",
+      },
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch((err) => console.error("QR generation error:", err));
+  }, [qrTargetUrl]);
+
+  function handleDownloadQr() {
+    if (!qrDataUrl) return;
     const link = document.createElement("a");
-    link.href = url;
+    link.href = qrDataUrl;
     link.download = `pulse-qr-${artistSlug || "live-show"}.png`;
+    document.body.appendChild(link);
     link.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(link);
   }
 
   const refreshStats = useCallback(async () => {
@@ -418,16 +433,24 @@ export function ArtistDashboard({
             </div>
           </div>
 
-          {qrImageUrl && (
-            <div className="shrink-0 rounded-2xl border border-emerald-500/40 bg-zinc-950 p-3 shadow-2xl">
+          {qrDataUrl && (
+            <div className="mx-auto rounded-2xl border border-emerald-500/40 bg-zinc-950 p-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={qrImageUrl}
+                src={qrDataUrl}
                 alt="QR Code להופעה"
-                className="h-40 w-40 rounded-xl"
+                className="h-36 w-36 rounded-xl"
               />
             </div>
           )}
+          <button
+            type="button"
+            disabled={!qrDataUrl}
+            onClick={handleDownloadQr}
+            className="w-full rounded-xl bg-purple-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-purple-500/20 transition hover:bg-purple-500 disabled:opacity-40"
+          >
+            הורד קוד QR כתמונה (PNG) ⬇️
+          </button>
         </div>
       </section>
     </main>
