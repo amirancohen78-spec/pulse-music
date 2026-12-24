@@ -2,7 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Inbox, CheckCheck, RefreshCw, BellRing, Sparkles } from "lucide-react";
+import {
+  Inbox,
+  CheckCheck,
+  RefreshCw,
+  BellRing,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 
 interface NotificationItem {
   id: string;
@@ -55,20 +62,20 @@ export default function PulseInbox({
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "artist_notifications",
           filter: `artist_id=eq.${artistId}`,
         },
         () => {
-          loadNotifications();
+          void loadNotifications();
         },
       )
       .subscribe();
 
     return () => {
       active = false;
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [artistId]);
@@ -82,6 +89,20 @@ export default function PulseInbox({
       .eq("artist_id", artistId)
       .eq("is_read", false);
     await loadNotifications();
+  };
+
+  const handleDeleteOne = async (id: string) => {
+    setNotifications((prev) => prev.filter((item) => item.id !== id));
+    await supabase.from("artist_notifications").delete().eq("id", id);
+  };
+
+  const handleDeleteAll = async () => {
+    if (notifications.length === 0) return;
+    setNotifications([]);
+    await supabase
+      .from("artist_notifications")
+      .delete()
+      .eq("artist_id", artistId);
   };
 
   const handleCheckMediaUpdates = async () => {
@@ -100,27 +121,28 @@ export default function PulseInbox({
     setCheckingMedia(false);
     setIsOpen(true);
   };
+
   return (
-    <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 space-y-3">
+    <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="inline-flex items-center gap-2.5 text-right cursor-pointer"
+          className="inline-flex cursor-pointer items-center gap-2.5 text-right"
         >
-          <div className="relative p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
-            <Inbox className="w-5 h-5" />
+          <div className="relative rounded-xl bg-emerald-500/15 p-2 text-emerald-400">
+            <Inbox className="h-5 w-5" />
             {unreadCount > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-pink-500 text-white text-[10px] font-black">
+              <span className="absolute -right-1.5 -top-1.5 rounded-full bg-pink-500 px-1.5 py-0.5 text-[10px] font-black text-white">
                 {unreadCount}
               </span>
             )}
           </div>
           <div>
-            <div className="text-sm font-bold text-white flex items-center gap-2">
+            <div className="flex items-center gap-2 text-sm font-bold text-white">
               <span>תיבת דואר נכנס והתראות (Pulse Inbox)</span>
               {unreadCount > 0 && (
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300">
+                <span className="rounded-full bg-pink-500/20 px-2 py-0.5 text-[11px] text-pink-300">
                   {unreadCount} חדשות
                 </span>
               )}
@@ -131,15 +153,15 @@ export default function PulseInbox({
           </div>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleCheckMediaUpdates}
             disabled={checkingMedia}
-            className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs text-emerald-300 font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-zinc-700 disabled:opacity-50"
           >
             <RefreshCw
-              className={`w-3.5 h-3.5 ${checkingMedia ? "animate-spin" : ""}`}
+              className={`h-3.5 w-3.5 ${checkingMedia ? "animate-spin" : ""}`}
             />
             <span>סרוק שינויים במדיות</span>
           </button>
@@ -147,7 +169,7 @@ export default function PulseInbox({
           <button
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
-            className="px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold cursor-pointer"
+            className="cursor-pointer rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-400"
           >
             {isOpen ? "הסתר הודעות" : "פתח תיבה"}
           </button>
@@ -155,23 +177,36 @@ export default function PulseInbox({
       </div>
 
       {isOpen && (
-        <div className="pt-3 border-t border-zinc-800 space-y-2.5">
-          {unreadCount > 0 && (
-            <div className="flex justify-end">
+        <div className="space-y-2.5 border-t border-zinc-800 pt-3">
+          {notifications.length > 0 && (
+            <div className="flex items-center justify-between gap-3">
+              {unreadCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  className="inline-flex cursor-pointer items-center gap-1 text-xs text-emerald-400 hover:underline"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  <span>סמן הכל כנקרא</span>
+                </button>
+              ) : (
+                <span />
+              )}
+
               <button
                 type="button"
-                onClick={handleMarkAllRead}
-                className="text-xs text-emerald-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                onClick={handleDeleteAll}
+                className="inline-flex cursor-pointer items-center gap-1 text-xs text-red-400 hover:underline"
               >
-                <CheckCheck className="w-3.5 h-3.5" />
-                <span>סמן הכל כנקרא</span>
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>נקה הכל</span>
               </button>
             </div>
           )}
 
           {notifications.length === 0 ? (
-            <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800/80 text-center space-y-1">
-              <Sparkles className="w-5 h-5 text-emerald-400 mx-auto" />
+            <div className="space-y-1 rounded-xl border border-zinc-800/80 bg-zinc-950 p-4 text-center">
+              <Sparkles className="mx-auto h-5 w-5 text-emerald-400" />
               <div className="text-xs font-bold text-zinc-300">
                 ברוכים הבאים לתיבת ההודעות של Pulse Music!
               </div>
@@ -181,33 +216,43 @@ export default function PulseInbox({
               </p>
             </div>
           ) : (
-            <div className="space-y-2 max-h-72 overflow-y-auto">
+            <div className="max-h-72 space-y-2 overflow-y-auto">
               {notifications.map((n) => (
                 <div
                   key={n.id}
-                  className={`p-3 rounded-xl border transition ${
+                  className={`rounded-xl border p-3 transition ${
                     n.is_read
-                      ? "bg-zinc-950/60 border-zinc-800/70"
-                      : "bg-zinc-950 border-emerald-500/40"
+                      ? "border-zinc-800/70 bg-zinc-950/60"
+                      : "border-emerald-500/40 bg-zinc-950"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-white">
                       {!n.is_read && (
-                        <BellRing className="w-3.5 h-3.5 text-pink-400" />
+                        <BellRing className="h-3.5 w-3.5 shrink-0 text-pink-400" />
                       )}
                       <span>{n.title}</span>
                     </span>
-                    <span className="text-[10px] text-zinc-500" dir="ltr">
-                      {new Date(n.created_at).toLocaleString("he-IL", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="text-[10px] text-zinc-500" dir="ltr">
+                        {new Date(n.created_at).toLocaleString("he-IL", {
+                          day: "2-digit",
+                          month: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteOne(n.id)}
+                        title="מחק הודעה"
+                        className="cursor-pointer rounded-lg p-1 text-zinc-500 transition hover:bg-red-500/10 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <p className="text-xs text-zinc-300 leading-relaxed">
+                  <p className="text-xs leading-relaxed text-zinc-300">
                     {n.message}
                   </p>
                 </div>
