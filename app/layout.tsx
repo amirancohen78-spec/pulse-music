@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Heebo } from "next/font/google";
 import "./globals.css";
 import PulseRadioPlayer from "@/components/PulseRadioPlayer";
+import { Navbar } from "@/components/Navbar";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
@@ -16,8 +17,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="he" dir="rtl">
-      <body className={`${heebo.className} bg-zinc-950 text-white antialiased`}>
+    <html lang="he" dir="rtl" suppressHydrationWarning>
+      <body
+        className={`${heebo.className} min-h-screen bg-white text-neutral-900 antialiased pb-20`}
+        suppressHydrationWarning
+      >
+        <Navbar />
         {children}
         <PulseRadioPlayer />
       </body>

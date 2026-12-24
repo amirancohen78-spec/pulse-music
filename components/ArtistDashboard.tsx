@@ -1,0 +1,240 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+type LiveEvent = {
+  id: string;
+  event_type: string;
+  source: string;
+  platform: string | null;
+  dwell_ms: number | null;
+  created_at: string;
+};
+
+type SourceRow = {
+  source: string;
+  views: number;
+  clicks: number;
+  conversion_rate_pct: number;
+};
+
+type VariantRow = {
+  variant_id: string;
+  variant_index: number;
+  title: string;
+  plays: number;
+  avg_dwell_ms: number;
+  outbound_clicks: number;
+  votes: number;
+};
+
+export function ArtistDashboard({
+  campaignId,
+  initialMode,
+  initialSources,
+  initialVariants,
+  initialLiveEvents,
+}: {
+  campaignId: string;
+  initialMode: "test" | "focus";
+  initialSources: SourceRow[];
+  initialVariants: VariantRow[];
+  initialLiveEvents: LiveEvent[];
+}) {
+  const [mode, setMode] = useState<"test" | "focus">(initialMode);
+  const [sources, setSources] = useState<SourceRow[]>(initialSources);
+  const [variants, setVariants] = useState<VariantRow[]>(initialVariants);
+  const [liveEvents, setLiveEvents] = useState<LiveEvent[]>(initialLiveEvents);
+
+  const refreshStats = useCallback(async () => {
+    const [{ data: srcData }, { data: varData }] = await Promise.all([
+      supabase
+        .from("v_source_breakdown")
+        .select("*")
+        .eq("campaign_id", campaignId),
+      supabase
+        .from("v_variant_performance")
+        .select("*")
+        .eq("campaign_id", campaignId)
+        .order("variant_index", { ascending: true }),
+    ]);
+    if (srcData) setSources(srcData as SourceRow[]);
+    if (varData) setVariants(varData as VariantRow[]);
+  }, [campaignId]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`live-${campaignId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "events",
+          filter: `campaign_id=eq.${campaignId}`,
+        },
+        (payload) => {
+          const row = payload.new as LiveEvent;
+          setLiveEvents((prev) => [row, ...prev].slice(0, 25));
+          void refreshStats();
+        },
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "fan_votes",
+          filter: `campaign_id=eq.${campaignId}`,
+        },
+        () => {
+          void refreshStats();
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [campaignId, refreshStats]);
+
+  async function toggleMode(nextMode: "test" | "focus") {
+    setMode(nextMode);
+    await supabase
+      .from("campaigns")
+      .update({ mode: nextMode })
+      .eq("id", campaignId);
+  }
+
+  return (
+    <main dir="rtl" className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6">
+      <header className="flex flex-col gap-4 border-b border-zinc-800 pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
+            חדר מצב – Live מול סטטיסטיקה
+          </h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            מעקב בזמן אמת + התפלגות המרה לפי מקור וסקיצה
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <button
+            type="button"
+            onClick={() => void toggleMode("test")}
+            className={`rounded-xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
+              mode === "test"
+                ? "bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-500/20"
+                : "border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+            }`}
+          >
+            מצב Test (רוטציה)
+          </button>
+          <button
+            type="button"
+            onClick={() => void toggleMode("focus")}
+            className={`rounded-xl px-4 py-2.5 text-xs font-bold transition sm:text-sm ${
+              mode === "focus"
+                ? "bg-purple-600 text-white shadow-lg shadow-purple-500/20"
+                : "border border-zinc-800 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+            }`}
+          >
+            מצב Focus (מיקוד)
+          </button>
+        </div>
+      </header>
+
+      <section className="grid gap-6 md:grid-cols-2">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl">
+          <h2 className="mb-4 text-base font-bold text-white">
+            סטטיסטיקה לפי מקור הגעה
+          </h2>
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm">
+              <thead>
+                <tr className="border-b border-zinc-800 text-xs text-zinc-400">
+                  <th className="py-2.5">מקור</th>
+                  <th className="py-2.5">כניסות</th>
+                  <th className="py-2.5">קליקים</th>
+                  <th className="py-2.5">המרה</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/60">
+                {sources.map((s) => (
+                  <tr key={s.source}>
+                    <td className="py-2.5 font-medium text-zinc-200">
+                      {s.source}
+                    </td>
+                    <td className="py-2.5 text-zinc-300">{s.views}</td>
+                    <td className="py-2.5 text-zinc-300">{s.clicks}</td>
+                    <td className="py-2.5 font-bold text-emerald-400">
+                      {s.conversion_rate_pct}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-white">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+            פיד Realtime (אירועים אחרונים)
+          </h2>
+          <ul className="max-h-72 space-y-2 overflow-y-auto text-sm">
+            {liveEvents.map((ev) => (
+              <li
+                key={ev.id}
+                className="flex items-center justify-between rounded-xl border border-zinc-800/80 bg-zinc-950/70 px-3.5 py-2.5"
+              >
+                <span className="text-zinc-200">
+                  <strong className="text-purple-400">{ev.event_type}</strong> ·{" "}
+                  {ev.source}
+                  {ev.platform ? ` → ${ev.platform}` : ""}
+                </span>
+                <span className="text-xs text-zinc-500">
+                  {ev.dwell_ms ? `${Math.round(ev.dwell_ms / 1000)}s` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl">
+        <h2 className="mb-4 text-base font-bold text-white">מעבדת 4 הסקיצות</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[500px] text-right text-sm">
+            <thead>
+              <tr className="border-b border-zinc-800 text-xs text-zinc-400">
+                <th className="py-2.5">#</th>
+                <th className="py-2.5">סקיצה</th>
+                <th className="py-2.5">השמעות</th>
+                <th className="py-2.5">זמן ממוצע</th>
+                <th className="py-2.5">קליקים יוצאים</th>
+                <th className="py-2.5">הצבעות</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-800/60">
+              {variants.map((v) => (
+                <tr key={v.variant_id}>
+                  <td className="py-3 font-bold text-emerald-400">
+                    {v.variant_index}
+                  </td>
+                  <td className="py-3 font-medium text-white">{v.title}</td>
+                  <td className="py-3 text-zinc-300">{v.plays}</td>
+                  <td className="py-3 text-zinc-300">
+                    {Math.round(v.avg_dwell_ms / 1000)}s
+                  </td>
+                  <td className="py-3 text-zinc-300">{v.outbound_clicks}</td>
+                  <td className="py-3 font-bold text-purple-400">{v.votes}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  );
+}

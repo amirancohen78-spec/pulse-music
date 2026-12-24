@@ -10,38 +10,58 @@ type PlanTier = "free" | "creator" | "pro";
 
 export default function PricingPage() {
   const router = useRouter();
-  const [artistId, setArtistId] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
   const [currentPlan, setCurrentPlan] = useState<PlanTier>("free");
+  const [requestedPlan, setRequestedPlan] = useState<string | null>(null);
   const [updating, setUpdating] = useState<PlanTier | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!session) return;
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      if (!user) return;
+      setUserId(user.id);
       const { data } = await supabase
-        .from("artists")
-        .select("id, plan_tier")
-        .eq("user_id", session.user.id)
-        .single();
+        .from("profiles")
+        .select("plan_tier, requested_plan")
+        .eq("id", user.id)
+        .maybeSingle();
       if (data) {
-        setArtistId(data.id);
         setCurrentPlan((data.plan_tier as PlanTier) || "free");
+        setRequestedPlan(data.requested_plan || null);
       }
     });
   }, []);
 
   const handleSelectPlan = async (tier: PlanTier) => {
-    if (!artistId) {
+    if (!userId) {
       router.push("/login");
       return;
     }
     setUpdating(tier);
+    setNotice(null);
+
+    if (tier === "free") {
+      await supabase
+        .from("profiles")
+        .update({ plan_tier: "free", requested_plan: null })
+        .eq("id", userId);
+      setCurrentPlan("free");
+      setRequestedPlan(null);
+      setUpdating(null);
+      router.push("/studio");
+      return;
+    }
+
     await supabase
-      .from("artists")
-      .update({ plan_tier: tier })
-      .eq("id", artistId);
-    setCurrentPlan(tier);
+      .from("profiles")
+      .update({ requested_plan: tier })
+      .eq("id", userId);
+
+    setRequestedPlan(tier);
     setUpdating(null);
-    router.push("/dashboard");
+    setNotice(
+      "בקשת השדרוג נרשמה! מנהל המערכת יאשר ויפתח עבורך את המסלול בקרוב.",
+    );
   };
 
   const plans = [
@@ -96,11 +116,11 @@ export default function PricingPage() {
       <div className="max-w-5xl mx-auto space-y-10">
         <div className="flex items-center justify-between">
           <Link
-            href="/dashboard"
+            href="/studio"
             className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition"
           >
             <ArrowRight className="w-4 h-4" />
-            <span>חזרה לדשבורד</span>
+            <span>חזרה לסטודיו</span>
           </Link>
           <span className="text-xs font-bold text-emerald-400">
             PULSE MUSIC PLANS
@@ -114,6 +134,11 @@ export default function PricingPage() {
           <p className="text-sm text-zinc-400">
             התחילו בחינם ושדרגו בכל רגע בהתאם לקצב ההוצאות והקמפיינים שלכם
           </p>
+          {notice && (
+            <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs font-bold text-emerald-300">
+              {notice}
+            </p>
+          )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -181,23 +206,33 @@ export default function PricingPage() {
 
                 <button
                   type="button"
-                  disabled={isCurrent || updating !== null}
+                  disabled={
+                    isCurrent || requestedPlan === plan.id || updating !== null
+                  }
                   onClick={() => handleSelectPlan(plan.id)}
                   className={`w-full py-3 rounded-xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer ${
                     isCurrent
                       ? "bg-zinc-800 text-zinc-400 cursor-default"
-                      : isCreator
-                        ? "bg-emerald-500 hover:bg-emerald-400 text-zinc-950"
-                        : isPro
-                          ? "bg-gradient-to-l from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white"
-                          : "bg-zinc-800 hover:bg-zinc-700 text-white"
+                      : requestedPlan === plan.id
+                        ? "bg-amber-500/20 text-amber-300 border border-amber-500/30 cursor-default"
+                        : isCreator
+                          ? "bg-emerald-500 hover:bg-emerald-400 text-zinc-950"
+                          : isPro
+                            ? "bg-gradient-to-l from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white"
+                            : "bg-zinc-800 hover:bg-zinc-700 text-white"
                   }`}
                 >
                   {updating === plan.id && (
                     <Loader2 className="w-4 h-4 animate-spin" />
                   )}
                   <span>
-                    {isCurrent ? "המסלול הפעיל שלך" : "בחר במסלול זה"}
+                    {isCurrent
+                      ? "המסלול הפעיל שלך"
+                      : requestedPlan === plan.id
+                        ? "ממתין לאישור מנהל ⏳"
+                        : plan.id === "free"
+                          ? "התחל בחינם"
+                          : "בקש שדרוג למסלול זה"}
                   </span>
                 </button>
               </div>

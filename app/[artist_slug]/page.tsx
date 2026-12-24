@@ -1,61 +1,137 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import ArtistHub, { ArtistData } from "@/components/ArtistHub";
+import { ListenerLanding } from "@/components/ListenerLanding";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ artist_slug: string }>;
-}): Promise<Metadata> {
-  const { artist_slug } = await params;
-  const { data: artist } = await supabase
-    .from("artists")
-    .select("artist_name, cover_url")
-    .eq("artist_slug", artist_slug)
-    .single();
-
-  if (!artist) {
-    return { title: "Pulse Music" };
-  }
-
-  return {
-    title: `${artist.artist_name} | האזנה והרשמה לעדכונים - Pulse Music`,
-    description: `האזינו לשירים החדשים של ${artist.artist_name} ב-Spotify, Apple Music ו-YouTube, והצטרפו למועדון המעריצים.`,
-    openGraph: {
-      title: `${artist.artist_name} - Pulse Music`,
-      description: `האזינו לסינגל החדש של ${artist.artist_name} בכל הפלטפורמות.`,
-      images: artist.cover_url ? [artist.cover_url] : [],
-    },
-  };
-}
-
-interface ArtistPageProps {
-  params: Promise<{ artist_slug: string }>;
-  searchParams: Promise<{ c?: string; code?: string }>;
-}
-
-export default async function ArtistPage({
+export default async function ArtistLandingPage({
   params,
   searchParams,
-}: ArtistPageProps) {
+}: {
+  params: Promise<{ artist_slug: string }>;
+  searchParams: Promise<{ src?: string; ref?: string }>;
+}) {
   const { artist_slug } = await params;
-  const resolvedSearchParams = await searchParams;
-  const campaignCode = resolvedSearchParams.c || resolvedSearchParams.code;
+  const resolvedSearch = await searchParams;
+  const cleanSlug = decodeURIComponent(artist_slug).trim().toLowerCase();
 
-  const { data: artist, error } = await supabase
-    .from("artists")
+  // 1. חיפוש האמן בטבלת profiles
+  const { data: profile } = await supabase
+    .from("profiles")
     .select("*")
-    .eq("artist_slug", artist_slug)
-    .single();
+    .ilike("artist_slug", cleanSlug)
+    .maybeSingle();
 
-  if (error || !artist) {
-    notFound();
-  }
+  // 2. גיבוי: חיפוש בטבלת artists הישנה
+  const { data: legacyArtist } = !profile
+    ? await supabase
+        .from("artists")
+        .select("*")
+        .ilike("artist_slug", cleanSlug)
+        .maybeSingle()
+    : { data: null };
+
+  const artistName =
+    profile?.full_name || legacyArtist?.artist_name || cleanSlug;
+  const artistBio = profile?.bio || legacyArtist?.bio || "";
+  const socials = (profile?.social_links as Record<string, string>) || {};
+
+  // 3. שליפת הקמפיין האחרון והשירים של האמן מתוך track_variants
+  const { data: campaign } = profile?.id
+    ? await supabase
+        .from("campaigns")
+        .select("*")
+        .eq("user_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+
+  const { data: variants } = campaign?.id
+    ? await supabase
+        .from("track_variants")
+        .select("*")
+        .eq("campaign_id", campaign.id)
+        .order("variant_index", { ascending: true })
+    : { data: [] };
+
+  const theme = campaign?.landing_theme || "modern";
+  const themeClasses =
+    theme === "dark"
+      ? "bg-zinc-950 text-white"
+      : theme === "warm"
+        ? "bg-amber-50/60 text-stone-900"
+        : "bg-white text-neutral-900";
 
   return (
-    <ArtistHub artist={artist as ArtistData} campaignCode={campaignCode} />
+    <div dir="rtl" className={`min-h-screen ${themeClasses}`}>
+      <section className="mx-auto max-w-xl space-y-4 px-6 pt-10 pb-4 text-center">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-indigo-600 text-2xl font-bold text-white shadow-md">
+          {artistName.slice(0, 2).toUpperCase()}
+        </div>
+
+        <h1 className="text-3xl font-extrabold">{artistName}</h1>
+
+        {artistBio && (
+          <p className="mx-auto max-w-md text-sm opacity-80">{artistBio}</p>
+        )}
+
+        <div className="flex flex-wrap justify-center gap-2 pt-2 text-xs">
+          {socials.spotify && (
+            <a
+              href={socials.spotify}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-emerald-600 px-3.5 py-1.5 font-medium text-white"
+            >
+              Spotify
+            </a>
+          )}
+          {socials.instagram && (
+            <a
+              href={socials.instagram}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border px-3.5 py-1.5 font-medium"
+            >
+              Instagram
+            </a>
+          )}
+          {socials.tiktok && (
+            <a
+              href={socials.tiktok}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border px-3.5 py-1.5 font-medium"
+            >
+              TikTok
+            </a>
+          )}
+          {socials.youtube && (
+            <a
+              href={socials.youtube}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border px-3.5 py-1.5 font-medium"
+            >
+              YouTube
+            </a>
+          )}
+        </div>
+      </section>
+
+      {campaign && variants && variants.length > 0 ? (
+        <ListenerLanding
+          campaign={campaign}
+          variants={variants}
+          rawSource={resolvedSearch.src ?? null}
+          refBy={resolvedSearch.ref ?? null}
+        />
+      ) : (
+        <section className="mx-auto max-w-xl p-6 text-center text-sm opacity-70">
+          עדיין לא פורסמו שירים בדף האמן הזה. היכנס ל<strong>סטודיו</strong> כדי
+          להעלות 4 שירים.
+        </section>
+      )}
+    </div>
   );
 }
