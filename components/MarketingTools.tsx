@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { QrCode, Download, FileSpreadsheet } from "lucide-react";
 
 interface CampaignOption {
@@ -30,6 +31,7 @@ export default function MarketingTools({
   const [selectedCode, setSelectedCode] = useState<string>(
     campaigns[0]?.code || "",
   );
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
 
   const activeCode = selectedCode || campaigns[0]?.code || "";
   const origin =
@@ -41,19 +43,27 @@ export default function MarketingTools({
     ? `${origin}/${artistSlug}?c=${activeCode}`
     : `${origin}/${artistSlug}`;
 
-  const qrImageUrl = `https://qrserver.com{encodeURIComponent(
-    trackingUrl
-  )}`;
+  useEffect(() => {
+    QRCode.toDataURL(trackingUrl, {
+      width: 360,
+      margin: 2,
+      color: {
+        dark: "#09090b",
+        light: "#ffffff",
+      },
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch((err) => console.error("QR generation failed:", err));
+  }, [trackingUrl]);
 
-  const handleDownloadQr = async () => {
-    const res = await fetch(qrImageUrl);
-    const blob = await res.blob();
-    const url = URL.createObjectURL(blob);
+  const handleDownloadQr = () => {
+    if (!qrDataUrl) return;
     const a = document.createElement("a");
-    a.href = url;
+    a.href = qrDataUrl;
     a.download = `qr-${artistSlug}-${activeCode || "direct"}.png`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
   };
 
   const handleExportCsv = () => {
@@ -79,12 +89,12 @@ export default function MarketingTools({
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {/* כרטיס מחולל QR להדפסה */}
-      <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 flex flex-col justify-between gap-4">
+      <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <QrCode className="w-5 h-5 text-emerald-400" />
+            <QrCode className="h-5 w-5 shrink-0 text-emerald-400" />
             <h3 className="text-base font-bold text-white">
               מחולל קוד QR להופעות ופוסטרים
             </h3>
@@ -96,7 +106,7 @@ export default function MarketingTools({
           <select
             value={activeCode}
             onChange={(e) => setSelectedCode(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white"
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs text-white"
           >
             <option value="">קישור ישיר לעמוד האמן (ללא קמפיין)</option>
             {campaigns.map((c) => (
@@ -107,28 +117,34 @@ export default function MarketingTools({
           </select>
         </div>
 
-        <div className="flex items-center justify-between gap-4 pt-2">
-          <div className="p-2 bg-white rounded-xl shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={qrImageUrl}
-              alt="QR Code"
-              className="w-24 h-24 object-contain"
-            />
+        <div className="flex flex-col items-center gap-4 pt-2 sm:flex-row sm:items-center">
+          <div className="flex h-32 w-32 shrink-0 items-center justify-center rounded-xl bg-white p-2 shadow-md">
+            {qrDataUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={qrDataUrl}
+                alt="QR Code"
+                className="h-full w-full object-contain"
+              />
+            ) : (
+              <span className="text-[11px] text-zinc-500">טוען...</span>
+            )}
           </div>
-          <div className="space-y-2 flex-1">
+
+          <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
             <div
               dir="ltr"
-              className="text-[11px] text-zinc-400 bg-zinc-950 p-2 rounded-lg truncate"
+              className="w-full truncate rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2 text-[11px] text-zinc-400"
             >
               {trackingUrl}
             </div>
             <button
               type="button"
+              disabled={!qrDataUrl}
               onClick={handleDownloadQr}
-              className="w-full py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2.5 text-xs font-bold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-40"
             >
-              <Download className="w-4 h-4" />
+              <Download className="h-4 w-4 shrink-0" />
               <span>הורד תמונת QR (PNG)</span>
             </button>
           </div>
@@ -136,15 +152,15 @@ export default function MarketingTools({
       </div>
 
       {/* כרטיס ייצוא מעריצים ל-CSV */}
-      <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4 flex flex-col justify-between gap-4">
+      <div className="flex min-w-0 flex-col justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
+            <FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-400" />
             <h3 className="text-base font-bold text-white">
               ייצוא רשימת מעריצים ({fanLeads.length})
             </h3>
           </div>
-          <p className="text-xs text-zinc-400 leading-relaxed">
+          <p className="text-xs leading-relaxed text-zinc-400">
             הורד את כל מספרי הטלפון וכתובות המייל שנאספו בעמוד האמן לקובץ CSV
             הנפתח ישירות ב-Excel או ב-Google Sheets לצורך שליחת עדכונים והזמנות
             להופעות.
@@ -155,9 +171,9 @@ export default function MarketingTools({
           type="button"
           disabled={fanLeads.length === 0}
           onClick={handleExportCsv}
-          className="w-full py-3 px-4 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white font-bold text-xs inline-flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-40"
+          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-3 text-xs font-bold text-white transition hover:bg-zinc-700 disabled:opacity-40"
         >
-          <Download className="w-4 h-4 text-emerald-400" />
+          <Download className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>
             {fanLeads.length === 0
               ? "אין עדיין מעריצים לייצוא"
