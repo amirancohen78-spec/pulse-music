@@ -15,7 +15,6 @@ import {
   Settings,
   RefreshCw,
   Users,
-  Radio,
   Fingerprint,
   LogOut,
 } from "lucide-react";
@@ -279,20 +278,15 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8" dir="rtl">
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold">
-                {artist.artist_name} — דשבורד ניטור
-              </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <Radio className="w-3 h-3 animate-pulse" />
-                <span>חי</span>
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="break-words text-xl font-black text-white sm:text-3xl">
+              {artist.artist_name} — דשבורד ניטור
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* הכפתורים הקיימים שלך: הגדרות פרופיל, רענן, צפייה בעמוד האמן, התנתק */}
             </div>
-            <p className="text-zinc-400 text-sm">
-              מעקב קישורים וביצועי Hooks בכל המדיות בזמן אמת
-            </p>
           </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"

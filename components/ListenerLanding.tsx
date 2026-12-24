@@ -139,12 +139,13 @@ export function ListenerLanding({
   return (
     <main dir="rtl" className="mx-auto max-w-xl space-y-6 px-4 py-6 sm:px-6">
       <header className="space-y-1.5 text-center sm:text-right">
-        <span className="inline-block rounded-full border border-purple-500/30 bg-purple-500/10 px-3 py-0.5 text-[11px] font-medium text-purple-300">
+        <span className="inline-block rounded-full border border-purple-500/40 bg-zinc-900 px-3.5 py-1 text-xs font-bold text-purple-300 shadow-sm">
           {campaign.mode === "test"
             ? "הצבעת קהל · בחר את הלהיט הבא"
             : "סינגל נבחר"}{" "}
           · {source}
         </span>
+
         <h2 className="text-xl font-extrabold text-white sm:text-2xl">
           {campaign.title}
         </h2>
