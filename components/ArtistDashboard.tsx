@@ -28,6 +28,14 @@ type VariantRow = {
   outbound_clicks: number;
   votes: number;
 };
+type FanRow = {
+  id: string;
+  fan_name: string | null;
+  email: string | null;
+  phone: string | null;
+  source: string;
+  created_at: string;
+};
 
 export function ArtistDashboard({
   campaignId,
@@ -105,6 +113,45 @@ export function ArtistDashboard({
       .from("campaigns")
       .update({ mode: nextMode })
       .eq("id", campaignId);
+  }
+  const [fans, setFans] = useState<FanRow[]>([]);
+
+  useEffect(() => {
+    supabase
+      .from("fans")
+      .select("*")
+      .eq("campaign_id", campaignId)
+      .order("created_at", { ascending: false })
+      .then(({ data }) => {
+        if (data) setFans(data as FanRow[]);
+      });
+  }, [campaignId]);
+
+  function exportFansToCsv() {
+    if (fans.length === 0) return;
+    const headers = ["שם", "אימייל", "טלפון", "מקור הגעה", "תאריך הצטרפות"];
+    const rows = fans.map((f) => [
+      f.fan_name || "",
+      f.email || "",
+      f.phone || "",
+      f.source || "direct",
+      new Date(f.created_at).toLocaleDateString("he-IL"),
+    ]);
+    const csvContent =
+      "\uFEFF" +
+      [headers, ...rows]
+        .map((r) =>
+          r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(","),
+        )
+        .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pulse-fans-${campaignId.slice(0, 6)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -234,6 +281,63 @@ export function ArtistDashboard({
             </tbody>
           </table>
         </div>
+      </section>
+      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-bold text-white">
+              מועדון מעריצים (VIP Fan Club) · {fans.length} נרשמים
+            </h2>
+            <p className="text-xs text-zinc-400">
+              רשימת המאזינים שהשאירו פרטים לקבלת עדכונים והופעות
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={fans.length === 0}
+            onClick={exportFansToCsv}
+            className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-extrabold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-40"
+          >
+            ייצוא לאקסל (CSV) 📥
+          </button>
+        </div>
+
+        {fans.length === 0 ? (
+          <p className="py-4 text-center text-xs text-zinc-500">
+            עדיין לא נרשמו מעריצים בקמפיין זה.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[450px] text-right text-sm">
+              <thead>
+                <tr className="border-b border-zinc-800 text-xs text-zinc-400">
+                  <th className="py-2.5">שם</th>
+                  <th className="py-2.5">אימייל</th>
+                  <th className="py-2.5">טלפון / וואטסאפ</th>
+                  <th className="py-2.5">מקור</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800/60">
+                {fans.map((f) => (
+                  <tr key={f.id}>
+                    <td className="py-2.5 font-medium text-white">
+                      {f.fan_name || "-"}
+                    </td>
+                    <td className="py-2.5 text-zinc-300" dir="ltr">
+                      {f.email || "-"}
+                    </td>
+                    <td className="py-2.5 text-zinc-300" dir="ltr">
+                      {f.phone || "-"}
+                    </td>
+                    <td className="py-2.5 text-xs text-emerald-400">
+                      {f.source}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </main>
   );

@@ -27,6 +27,7 @@ type Variant = {
 
 type Campaign = {
   id: string;
+  user_id?: string | null;
   title: string;
   slug: string;
   mode: "test" | "focus";
@@ -59,6 +60,29 @@ export function ListenerLanding({
   const [votedVariantId, setVotedVariantId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const playStartRef = useRef<Record<string, number>>({});
+  const [fanName, setFanName] = useState("");
+  const [fanEmail, setFanEmail] = useState("");
+  const [fanPhone, setFanPhone] = useState("");
+  const [fanJoined, setFanJoined] = useState(false);
+  const [fanLoading, setFanLoading] = useState(false);
+
+  async function handleJoinFanClub(e: React.FormEvent) {
+    e.preventDefault();
+    if (!fanEmail.trim() && !fanPhone.trim()) return;
+    setFanLoading(true);
+    const { error } = await supabase.from("fans").insert({
+      campaign_id: campaign.id,
+      artist_user_id: campaign.user_id ?? null,
+      fan_name: fanName.trim() || null,
+      email: fanEmail.trim() || null,
+      phone: fanPhone.trim() || null,
+      source,
+    });
+    setFanLoading(false);
+    if (!error) {
+      setFanJoined(true);
+    }
+  }
 
   const shownVariants = useMemo(() => {
     if (variants.length <= 2) return variants;
@@ -257,6 +281,60 @@ export function ListenerLanding({
             </div>
           </article>
         ))}
+      </section>
+      <section className="space-y-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/30 to-zinc-900/90 p-5 shadow-xl">
+        <div className="space-y-1">
+          <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
+            VIP FAN CLUB 🎟️
+          </span>
+          <h3 className="text-base font-extrabold text-white">
+            הצטרפו למועדון המעריצים הקרוב
+          </h3>
+          <p className="text-xs text-zinc-400">
+            קבלו גישה מוקדמת לסינגלים הבאים, גרסאות אקוסטיות והטבות להופעות
+            ישירות לנייד או למייל
+          </p>
+        </div>
+
+        {fanJoined ? (
+          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-center text-sm font-bold text-emerald-300">
+            איזה כיף! נרשמת בהצלחה למועדון המעריצים ✓
+          </div>
+        ) : (
+          <form onSubmit={handleJoinFanClub} className="space-y-2.5">
+            <input
+              value={fanName}
+              onChange={(e) => setFanName(e.target.value)}
+              placeholder="שם פרטי"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+            />
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <input
+                type="email"
+                dir="ltr"
+                value={fanEmail}
+                onChange={(e) => setFanEmail(e.target.value)}
+                placeholder="Email (אימייל)"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              />
+              <input
+                type="tel"
+                dir="ltr"
+                value={fanPhone}
+                onChange={(e) => setFanPhone(e.target.value)}
+                placeholder="WhatsApp / טלפון"
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={fanLoading || (!fanEmail.trim() && !fanPhone.trim())}
+              className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-40"
+            >
+              {fanLoading ? "מצרף אותך..." : "צרפו אותי לעדכונים בלעדיים ✨"}
+            </button>
+          </form>
+        )}
       </section>
 
       {shareUrl && (
