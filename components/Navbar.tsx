@@ -10,6 +10,8 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [displayName, setDisplayName] = useState<string | null>(null);
+  const [planTier, setPlanTier] = useState<string>("free");
   const [isAdmin, setIsAdmin] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -34,15 +36,22 @@ export function Navbar() {
         setUserEmail(user.email ?? null);
         const { data: profile } = await supabase
           .from("profiles")
-          .select("role")
+          .select("role, full_name, plan_tier")
           .eq("id", user.id)
           .maybeSingle();
 
+        setDisplayName(
+          profile?.full_name?.trim() ||
+            user.email?.split("@")[0] ||
+            "אמן מחובר",
+        );
+        setPlanTier(profile?.plan_tier || "free");
         setIsAdmin(
           profile?.role === "admin" || user.email === "amirancohen78@gmail.com",
         );
       } else {
         setUserEmail(null);
+        setDisplayName(null);
         setIsAdmin(false);
       }
     }
@@ -53,10 +62,13 @@ export function Navbar() {
   async function handleLogout() {
     await supabase.auth.signOut();
     setUserEmail(null);
+    setDisplayName(null);
     setIsAdmin(false);
+    setMobileOpen(false);
     router.push("/login");
   }
 
+  const initials = (displayName || userEmail || "U").slice(0, 2).toUpperCase();
   return (
     <header
       dir="rtl"
@@ -77,7 +89,6 @@ export function Navbar() {
             PULSE MUSIC
           </Link>
 
-          {/* תפריט למחשב */}
           {userEmail && (
             <div className="hidden items-center gap-2 text-sm md:flex">
               <Link
@@ -88,7 +99,7 @@ export function Navbar() {
                     : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
                 }`}
               >
-                סטודיו (4 שירים וקהל יעד)
+                סטודיו (4 שירים)
               </Link>
 
               <Link
@@ -118,16 +129,29 @@ export function Navbar() {
           )}
         </div>
 
-        {/* צד שמאל - משתמש / כפתור מובייל */}
-        <div className="flex items-center gap-2">
+        {/* אינדיקציית משתמש מחובר */}
+        <div className="flex items-center gap-2.5">
           {userEmail ? (
             <>
-              <span
-                className="hidden text-xs text-zinc-400 lg:inline"
-                dir="ltr"
+              <Link
+                href="/settings"
+                className="flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/90 py-1 pl-3 pr-1.5 transition hover:border-emerald-500/40"
+                title={`מחובר בתור ${userEmail}`}
               >
-                {userEmail}
-              </span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-emerald-500 text-xs font-black text-zinc-950">
+                  {initials}
+                </span>
+                <div className="flex flex-col text-right leading-tight">
+                  <span className="max-w-[110px] truncate text-xs font-bold text-white sm:max-w-[160px]">
+                    {displayName}
+                  </span>
+                  <span className="text-[10px] font-medium text-emerald-400">
+                    מחובר ·{" "}
+                    {planTier === "pro" ? "PRO ⭐" : planTier.toUpperCase()}
+                  </span>
+                </div>
+              </Link>
+
               <button
                 type="button"
                 onClick={() => void handleLogout()}
@@ -135,6 +159,7 @@ export function Navbar() {
               >
                 התנתק
               </button>
+
               <button
                 type="button"
                 onClick={() => setMobileOpen(!mobileOpen)}
@@ -153,7 +178,7 @@ export function Navbar() {
               href="/login"
               className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-400"
             >
-              התחברות
+              התחברות / הרשמה
             </Link>
           )}
         </div>
@@ -162,17 +187,28 @@ export function Navbar() {
       {/* תפריט נפתח למובייל */}
       {mobileOpen && userEmail && (
         <div className="space-y-2 border-t border-zinc-800 bg-zinc-950 px-4 py-4 md:hidden">
-          <p className="pb-1 text-xs text-zinc-400" dir="ltr">
-            {userEmail}
-          </p>
+          <div className="mb-2 flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 p-3">
+            <div>
+              <p className="text-sm font-bold text-white">{displayName}</p>
+              <p className="text-xs text-zinc-400" dir="ltr">
+                {userEmail}
+              </p>
+            </div>
+            <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-400">
+              {planTier.toUpperCase()}
+            </span>
+          </div>
+
           <Link
             href="/studio"
+            onClick={() => setMobileOpen(false)}
             className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-emerald-400"
           >
             סטודיו (4 שירים וקהל יעד)
           </Link>
           <Link
             href="/settings"
+            onClick={() => setMobileOpen(false)}
             className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-zinc-200"
           >
             הגדרות פרופיל
@@ -180,6 +216,7 @@ export function Navbar() {
           {isAdmin && (
             <Link
               href="/admin"
+              onClick={() => setMobileOpen(false)}
               className="block rounded-lg bg-purple-950/60 px-3 py-2.5 text-sm font-medium text-purple-300"
             >
               ניהול אדמין
