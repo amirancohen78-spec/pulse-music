@@ -61,30 +61,13 @@ export function ListenerLanding({
   );
   const [votedVariantId, setVotedVariantId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const playStartRef = useRef<Record<string, number>>({});
+  const [ambassadorTag, setAmbassadorTag] = useState("");
   const [fanName, setFanName] = useState("");
   const [fanEmail, setFanEmail] = useState("");
   const [fanPhone, setFanPhone] = useState("");
   const [fanJoined, setFanJoined] = useState(false);
   const [fanLoading, setFanLoading] = useState(false);
-
-  async function handleJoinFanClub(e: React.FormEvent) {
-    e.preventDefault();
-    if (!fanEmail.trim() && !fanPhone.trim()) return;
-    setFanLoading(true);
-    const { error } = await supabase.from("fans").insert({
-      campaign_id: campaign.id,
-      artist_user_id: campaign.user_id ?? null,
-      fan_name: fanName.trim() || null,
-      email: fanEmail.trim() || null,
-      phone: fanPhone.trim() || null,
-      source,
-    });
-    setFanLoading(false);
-    if (!error) {
-      setFanJoined(true);
-    }
-  }
+  const playStartRef = useRef<Record<string, number>>({});
 
   const shownVariants = useMemo(() => {
     if (variants.length <= 2) return variants;
@@ -101,14 +84,15 @@ export function ListenerLanding({
     if (!isClient) return "";
     const url = new URL(window.location.href);
     url.searchParams.set("src", source);
-    url.searchParams.set("ref", sessionId.slice(0, 8));
+    const cleanRef = ambassadorTag.trim().replace(/[^a-zA-Z0-9_.-]/g, "");
+    url.searchParams.set("ref", cleanRef || sessionId.slice(0, 8));
     return url.toString();
-  }, [isClient, source, sessionId]);
-
+  }, [isClient, source, sessionId, ambassadorTag]);
   useEffect(() => {
     if (!isClient) return;
     trackPageView({ campaignId: campaign.id, source, refBy });
   }, [isClient, campaign.id, source, refBy]);
+
   useEffect(() => {
     if (!isClient) return;
 
@@ -144,6 +128,15 @@ export function ListenerLanding({
       });
   }, [isClient, campaign.id, sessionId]);
 
+  function fireConversionPixels() {
+    const w = window as unknown as {
+      fbq?: (...args: unknown[]) => void;
+      ttq?: { track?: (event: string) => void };
+    };
+    w.fbq?.("track", "Lead");
+    w.ttq?.track?.("SubmitForm");
+  }
+
   async function logEvent(params: {
     variantId: string | null;
     eventType: "audio_play" | "outbound_click";
@@ -173,13 +166,27 @@ export function ListenerLanding({
     });
     if (!error || error.code === "23505") {
       setVotedVariantId(variantId);
+      fireConversionPixels();
     }
-    const w = window as unknown as {
-      fbq?: (...args: unknown[]) => void;
-      ttq?: { track?: (event: string) => void };
-    };
-    w.fbq?.("track", "Lead");
-    w.ttq?.track?.("SubmitForm");
+  }
+
+  async function handleJoinFanClub(e: React.FormEvent) {
+    e.preventDefault();
+    if (!fanEmail.trim() && !fanPhone.trim()) return;
+    setFanLoading(true);
+    const { error } = await supabase.from("fans").insert({
+      campaign_id: campaign.id,
+      artist_user_id: campaign.user_id ?? null,
+      fan_name: fanName.trim() || null,
+      email: fanEmail.trim() || null,
+      phone: fanPhone.trim() || null,
+      source,
+    });
+    setFanLoading(false);
+    if (!error) {
+      setFanJoined(true);
+      fireConversionPixels();
+    }
   }
 
   function handleCopyShare() {
@@ -188,7 +195,6 @@ export function ListenerLanding({
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
-
   return (
     <main dir="rtl" className="mx-auto max-w-xl space-y-6 px-4 py-6 sm:px-6">
       <header className="space-y-1.5 text-center sm:text-right">
@@ -198,7 +204,6 @@ export function ListenerLanding({
             : "סינגל נבחר"}{" "}
           · {source}
         </span>
-
         <h2 className="text-xl font-extrabold text-white sm:text-2xl">
           {campaign.title}
         </h2>
@@ -311,6 +316,7 @@ export function ListenerLanding({
           </article>
         ))}
       </section>
+
       <section className="space-y-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/30 to-zinc-900/90 p-5 shadow-xl">
         <div className="space-y-1">
           <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
@@ -367,10 +373,17 @@ export function ListenerLanding({
       </section>
 
       {shareUrl && (
-        <footer className="space-y-2 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
+        <footer className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
           <p className="text-xs font-semibold text-zinc-300">
             שתף עם חברים (לינק שגרירים אישי למעקב):
           </p>
+          <input
+            value={ambassadorTag}
+            onChange={(e) => setAmbassadorTag(e.target.value)}
+            placeholder="הכנס כינוי / אינסטגרם באנגלית (אופציונלי) לדירוג השגרירים"
+            dir="ltr"
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 text-xs text-white placeholder-zinc-600 focus:border-purple-500 focus:outline-none"
+          />
           <div className="flex gap-2">
             <input
               readOnly
