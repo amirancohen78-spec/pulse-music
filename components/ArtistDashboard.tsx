@@ -54,6 +54,53 @@ export function ArtistDashboard({
   const [sources, setSources] = useState<SourceRow[]>(initialSources);
   const [variants, setVariants] = useState<VariantRow[]>(initialVariants);
   const [liveEvents, setLiveEvents] = useState<LiveEvent[]>(initialLiveEvents);
+  const [qrTargetUrl, setQrTargetUrl] = useState("");
+  const [artistSlug, setArtistSlug] = useState("");
+
+  useEffect(() => {
+    async function loadQrUrl() {
+      const { data: camp } = await supabase
+        .from("campaigns")
+        .select("user_id")
+        .eq("id", campaignId)
+        .maybeSingle();
+
+      let slug = "";
+      if (camp?.user_id) {
+        const { data: prof } = await supabase
+          .from("profiles")
+          .select("artist_slug")
+          .eq("id", camp.user_id)
+          .maybeSingle();
+        slug = prof?.artist_slug || "";
+      }
+
+      setArtistSlug(slug);
+      const origin = window.location.origin;
+      const target = slug
+        ? `${origin}/${slug}?src=live_show`
+        : `${origin}?src=live_show`;
+      setQrTargetUrl(target);
+    }
+
+    void loadQrUrl();
+  }, [campaignId]);
+
+  const qrImageUrl = qrTargetUrl
+    ? `https://qrserver.com{encodeURIComponent(qrTargetUrl)}`
+    : "";
+
+  async function handleDownloadQr() {
+    if (!qrImageUrl) return;
+    const res = await fetch(qrImageUrl);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `pulse-qr-${artistSlug || "live-show"}.png`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
 
   const refreshStats = useCallback(async () => {
     const [{ data: srcData }, { data: varData }] = await Promise.all([
@@ -338,6 +385,50 @@ export function ArtistDashboard({
             </table>
           </div>
         )}
+      </section>
+      <section className="rounded-2xl border border-purple-500/30 bg-zinc-900/80 p-5 shadow-xl">
+        <div className="flex flex-col items-center gap-6 sm:flex-row sm:justify-between">
+          <div className="space-y-2 text-center sm:text-right">
+            <span className="inline-block rounded-full bg-purple-500/20 px-3 py-0.5 text-[11px] font-bold text-purple-300">
+              LIVE SHOW QR 📲
+            </span>
+            <h2 className="text-lg font-extrabold text-white">
+              קוד QR להופעות, פוסטרים ומרצ&apos;נדייז
+            </h2>
+            <p className="max-w-md text-xs leading-relaxed text-zinc-400">
+              הורד את הקוד והקרן אותו על מסך בהופעה או הדפס על פלייר. כל סריקה
+              נרשמת אוטומטית תחת מקור{" "}
+              <strong className="text-emerald-400">live_show</strong> כדי שתדע
+              בדיוק כמה מאזינים הגיעו מההופעה!
+            </p>
+            {qrTargetUrl && (
+              <p className="pt-1 text-[11px] text-zinc-500" dir="ltr">
+                {qrTargetUrl}
+              </p>
+            )}
+            <div className="pt-2">
+              <button
+                type="button"
+                disabled={!qrImageUrl}
+                onClick={() => void handleDownloadQr()}
+                className="w-full rounded-xl bg-purple-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-purple-500/20 transition hover:bg-purple-500 disabled:opacity-40 sm:w-auto"
+              >
+                הורד קוד QR כתמונה (PNG) ⬇️
+              </button>
+            </div>
+          </div>
+
+          {qrImageUrl && (
+            <div className="shrink-0 rounded-2xl border border-emerald-500/40 bg-zinc-950 p-3 shadow-2xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={qrImageUrl}
+                alt="QR Code להופעה"
+                className="h-40 w-40 rounded-xl"
+              />
+            </div>
+          )}
+        </div>
       </section>
     </main>
   );
