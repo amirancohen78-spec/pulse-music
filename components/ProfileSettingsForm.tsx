@@ -102,6 +102,7 @@ export default function ProfileSettingsForm({
   );
   const [bookingEmail, setBookingEmail] = useState(artist.booking_email || "");
   const [bookingPhone, setBookingPhone] = useState(artist.booking_phone || "");
+  const [importingSpotify, setImportingSpotify] = useState(false);
 
   // שדות הופעות
   const [shows, setShows] = useState<ShowItem[]>(artist.tour_shows || []);
@@ -165,6 +166,34 @@ export default function ProfileSettingsForm({
   const removeShow = (id: string) => {
     setShows((prev) => prev.filter((s) => s.id !== id));
   };
+  const handleSpotifyImport = async () => {
+    if (!spotify.trim()) {
+      alert("קודם הדבק קישור של שיר או אמן בשדה Spotify URL");
+      return;
+    }
+    setImportingSpotify(true);
+    try {
+      const res = await fetch("/api/spotify-import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: spotify }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "שגיאה בשאיבה מספוטיפיי");
+      } else {
+        if (data.title && !presaveTitle) setPresaveTitle(data.title);
+        if (data.title && !name) setName(data.title);
+        if (data.thumbnail_url) setCover(data.thumbnail_url);
+        alert(`נשאב בהצלחה: ${data.title} 🎉`);
+      }
+    } catch {
+      alert("שגיאה בחיבור לשרת");
+    } finally {
+      setImportingSpotify(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -292,6 +321,24 @@ export default function ProfileSettingsForm({
         >
           <Save className="w-3.5 h-3.5" />
           <span>{saving ? "שומר..." : "שמור שינויים"}</span>
+        </button>
+      </div>
+      <div className="p-3.5 rounded-2xl bg-[#1DB954]/10 border border-[#1DB954]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="text-xs">
+          <span className="font-bold text-[#1DB954] block">
+            ⚡ מילוי אוטומטי מ-Spotify
+          </span>
+          <span className="text-zinc-400">
+            הדבק למטה קישור בשדה Spotify URL ולחץ לשאיבת תמונה ושם שיר
+          </span>
+        </div>
+        <button
+          type="button"
+          disabled={importingSpotify}
+          onClick={handleSpotifyImport}
+          className="px-4 py-2 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-zinc-950 font-bold text-xs shrink-0 transition cursor-pointer disabled:opacity-50"
+        >
+          {importingSpotify ? "שואב פרטים..." : "שאב פרטים עכשיו"}
         </button>
       </div>
 

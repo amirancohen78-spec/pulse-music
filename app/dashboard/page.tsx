@@ -24,6 +24,8 @@ import FinishedTracksManager from "@/components/FinishedTracksManager";
 import PulseInbox from "@/components/PulseInbox";
 import DistributionGuides from "@/components/DistributionGuides";
 import { PulseFunnelAnalytics } from "@/components/PulseFunnelAnalytics";
+import { AppInstallPrompt } from "@/components/AppInstallPrompt";
+import { FanWall } from "@/components/FanWall";
 
 interface Artist {
   id: string;
@@ -276,16 +278,19 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white p-4 md:p-8" dir="rtl">
+    <div
+      dir="rtl"
+      className="min-h-screen bg-zinc-950 text-white p-4 sm:p-8 pb-28"
+    >
       <div className="max-w-5xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="break-words text-xl font-black text-white sm:text-3xl">
-              {artist.artist_name} — דשבורד ניטור
+          <div>
+            <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+              Pulse Music • Dashboard
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">
+              {artist.artist_name}
             </h1>
-            <div className="flex flex-wrap items-center gap-2">
-              {/* הכפתורים הקיימים שלך: הגדרות פרופיל, רענן, צפייה בעמוד האמן, התנתק */}
-            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -333,7 +338,6 @@ export default function DashboardPage() {
                 • שדרוג
               </span>
             </Link>
-
             <button
               type="button"
               onClick={handleLogout}
@@ -345,6 +349,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        <AppInstallPrompt accentHex="#10b981" />
+
         {showSettings && (
           <ProfileSettingsForm
             artist={artist}
@@ -354,6 +360,13 @@ export default function DashboardPage() {
             }}
           />
         )}
+
+        <FanWall
+          artistId={artist.id}
+          artistName={artist.artist_name}
+          isAdminMode={true}
+        />
+
         <PulseInbox
           artistId={artist.id}
           totalViews={campaigns.reduce((sum, c) => sum + (c.views || 0), 0)}
@@ -388,7 +401,7 @@ export default function DashboardPage() {
             views: pulseStats.views24h,
             musicClicks: pulseStats.hookPlays24h + pulseStats.outbound24h,
             deepEngagement: pulseStats.outbound24h,
-            fanLeads: 0,
+            fanLeads: fanLeads.length,
           }}
         />
 

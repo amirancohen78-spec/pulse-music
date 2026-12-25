@@ -3,8 +3,52 @@ import { ListenerLanding } from "@/components/ListenerLanding";
 import HookPlayer from "@/components/HookPlayer";
 import { ArtistMarketingTabs } from "@/components/ArtistMarketingTabs";
 import { getArtistTheme } from "@/lib/themes";
-
+import type { Metadata } from "next";
+import { FanWall } from "@/components/FanWall";
+import { FanLeaderboard } from "@/components/FanLeaderboard";
+import { AppInstallPrompt } from "@/components/AppInstallPrompt";
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ artist_slug: string }>;
+}): Promise<Metadata> {
+  const { artist_slug } = await params;
+  const cleanSlug = decodeURIComponent(artist_slug).trim().toLowerCase();
+
+  const { data: artist } = await supabase
+    .from("artists")
+    .select("artist_name, presave_track_title, epk_bio, release_mode")
+    .ilike("artist_slug", cleanSlug)
+    .maybeSingle();
+
+  const name = artist?.artist_name || cleanSlug;
+  const track = artist?.presave_track_title || "הסינגל החדש";
+  const statusText =
+    artist?.release_mode === "pre_save"
+      ? "שמרו מראש (Pre-Save) עכשיו"
+      : "האזינו עכשיו בכל הפלטפורמות";
+
+  const title = `${name} - ${track} | Pulse Music`;
+  const description =
+    artist?.epk_bio || `${statusText} ל-${track} של ${name} בעמוד הרשמי.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: "music.song",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  };
+}
 
 export default async function ArtistLandingPage({
   params,
@@ -177,6 +221,34 @@ export default async function ArtistLandingPage({
           <ArtistMarketingTabs artist={artistRecord} />
         </div>
       )}
+      {artistRecord && (
+        <div className="px-4 mt-6">
+          <FanWall
+            artistId={artistRecord.id}
+            artistName={artistName}
+            accentHex={theme.hex}
+            isAdminMode={false}
+          />
+        </div>
+      )}
+      {/* כל 5 הפיצ'רים השיווקיים בלשוניות נקיות + כפתור וואטסאפ */}
+      {artistRecord && (
+        <div className="px-4">
+          <ArtistMarketingTabs artist={artistRecord} />
+        </div>
+      )}
+
+      {/* --- הדבק את זה מיד כאן --- */}
+      {artistRecord && (
+        <div className="px-4 mt-6">
+          <FanWall
+            artistId={artistRecord.id}
+            artistName={artistName}
+            accentHex={theme.hex}
+            isAdminMode={false}
+          />
+        </div>
+      )}
 
       {/* מערכת הצבעת הקהל (אם קיימת) */}
       {campaign && variants && variants.length > 0 && (
@@ -187,6 +259,26 @@ export default async function ArtistLandingPage({
             rawSource={resolvedSearch.src ?? null}
             refBy={resolvedSearch.ref ?? null}
           />
+        </div>
+      )}
+      {artistRecord && (
+        <div className="px-4 mt-6 space-y-6">
+          <FanWall
+            artistId={artistRecord.id}
+            artistName={artistName}
+            accentHex={theme.hex}
+            isAdminMode={false}
+          />
+          <FanLeaderboard
+            artistId={artistRecord.id}
+            artistName={artistName}
+            accentHex={theme.hex}
+          />
+          <div className="px-4 mt-6">
+            <AppInstallPrompt accentHex={theme.hex} />
+          </div>
+          ;
+          <AppInstallPrompt accentHex={theme.hex} />
         </div>
       )}
     </div>
