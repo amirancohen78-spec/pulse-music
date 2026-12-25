@@ -232,23 +232,6 @@ export default async function ArtistLandingPage({
         </div>
       )}
       {/* כל 5 הפיצ'רים השיווקיים בלשוניות נקיות + כפתור וואטסאפ */}
-      {artistRecord && (
-        <div className="px-4">
-          <ArtistMarketingTabs artist={artistRecord} />
-        </div>
-      )}
-
-      {/* --- הדבק את זה מיד כאן --- */}
-      {artistRecord && (
-        <div className="px-4 mt-6">
-          <FanWall
-            artistId={artistRecord.id}
-            artistName={artistName}
-            accentHex={theme.hex}
-            isAdminMode={false}
-          />
-        </div>
-      )}
 
       {/* מערכת הצבעת הקהל (אם קיימת) */}
       {campaign && variants && variants.length > 0 && (

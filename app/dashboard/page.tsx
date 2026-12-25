@@ -391,12 +391,6 @@ export default function DashboardPage() {
           artistSlug={artist.artist_slug}
           onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
         />
-        <AiStudioAnalyzer
-          artistId={artist.id}
-          artistName={artist.artist_name}
-          artistSlug={artist.artist_slug}
-          onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
-        />
 
         <AIReleaseDoctor artistName={artist.artist_name} />
 
