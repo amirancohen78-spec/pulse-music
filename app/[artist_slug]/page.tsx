@@ -62,7 +62,8 @@ export default async function ArtistLandingPage({
   return (
     <div
       dir="rtl"
-      className={`min-h-screen bg-gradient-to-b ${theme.bgGradient} text-white pb-28`}
+      style={{ background: theme.radialCss }}
+      className="min-h-screen text-white pb-28"
     >
       {/* כותרת אמן ותמונת פרופיל */}
       <section className="mx-auto max-w-xl space-y-4 px-6 pt-10 pb-4 text-center">

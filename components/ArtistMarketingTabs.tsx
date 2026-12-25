@@ -98,9 +98,10 @@ export const ArtistMarketingTabs: React.FC<ArtistMarketingTabsProps> = ({
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
+              style={isActive ? { backgroundColor: theme.hex } : undefined}
               className={`py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer ${
                 isActive
-                  ? `${theme.buttonBg} text-zinc-950 shadow-md`
+                  ? "text-zinc-950 shadow-md"
                   : "text-zinc-400 hover:text-white hover:bg-zinc-800/60"
               }`}
             >
@@ -195,7 +196,7 @@ export const ArtistMarketingTabs: React.FC<ArtistMarketingTabsProps> = ({
         )}
       </div>
 
-      {/* כפתור וואטסאפ מהיר למעריצים (מוצג תמיד מתחת ללשוניות + כפתור צף) */}
+      {/* כפתור וואטסאפ מהיר למעריצים */}
       {(artist.whatsapp_phone || artist.whatsapp_community_url) && (
         <WhatsAppQuickButton
           artistName={artist.artist_name}

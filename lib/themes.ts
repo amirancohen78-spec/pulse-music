@@ -4,6 +4,7 @@ export interface ArtistThemeConfig {
   key: ThemeKey;
   label: string;
   hex: string;
+  radialCss: string;
   bgGradient: string;
   badgeBg: string;
   badgeText: string;
@@ -18,6 +19,8 @@ export const ARTIST_THEMES: Record<ThemeKey, ArtistThemeConfig> = {
     key: "emerald",
     label: "אמרלד (Spotify Vibe)",
     hex: "#10b981",
+    radialCss:
+      "radial-gradient(circle at top, rgba(16, 185, 129, 0.28) 0%, #09090b 55%, #000000 100%)",
     bgGradient: "from-emerald-950/40 via-zinc-950 to-black",
     badgeBg: "bg-emerald-500/15",
     badgeText: "text-emerald-400",
@@ -30,6 +33,8 @@ export const ARTIST_THEMES: Record<ThemeKey, ArtistThemeConfig> = {
     key: "purple",
     label: "סגול ניאון (Electronic)",
     hex: "#a855f7",
+    radialCss:
+      "radial-gradient(circle at top, rgba(168, 85, 247, 0.32) 0%, #09090b 55%, #000000 100%)",
     bgGradient: "from-purple-950/50 via-zinc-950 to-black",
     badgeBg: "bg-purple-500/15",
     badgeText: "text-purple-300",
@@ -42,6 +47,8 @@ export const ARTIST_THEMES: Record<ThemeKey, ArtistThemeConfig> = {
     key: "gold",
     label: "זהב יוקרתי (VIP)",
     hex: "#f59e0b",
+    radialCss:
+      "radial-gradient(circle at top, rgba(245, 158, 11, 0.28) 0%, #09090b 55%, #000000 100%)",
     bgGradient: "from-amber-950/40 via-zinc-950 to-black",
     badgeBg: "bg-amber-500/15",
     badgeText: "text-amber-300",
@@ -54,6 +61,8 @@ export const ARTIST_THEMES: Record<ThemeKey, ArtistThemeConfig> = {
     key: "rose",
     label: "רוז-קורל (Pop / Indie)",
     hex: "#f43f5e",
+    radialCss:
+      "radial-gradient(circle at top, rgba(244, 63, 94, 0.30) 0%, #09090b 55%, #000000 100%)",
     bgGradient: "from-rose-950/40 via-zinc-950 to-black",
     badgeBg: "bg-rose-500/15",
     badgeText: "text-rose-300",
