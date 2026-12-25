@@ -17,19 +17,28 @@ export default async function ArtistLandingPage({
   const resolvedSearch = await searchParams;
   const cleanSlug = decodeURIComponent(artist_slug).trim().toLowerCase();
 
-  // 1. שליפת נתוני האמן המלאים מטבלת artists (כולל צבע, הוק וכל 5 הפיצ'רים)
-  const { data: artistRecord } = await supabase
-    .from("artists")
-    .select("*")
-    .ilike("artist_slug", cleanSlug)
-    .maybeSingle();
-
-  // 2. שליפת פרופיל וקמפיין הצבעות קיים
+  // 1. שליפת פרופיל קיים
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")
     .ilike("artist_slug", cleanSlug)
     .maybeSingle();
+
+  // 2. שליפת נתוני האמן המלאים מטבלת artists (לפי slug או לפי user_id כגיבוי)
+  let { data: artistRecord } = await supabase
+    .from("artists")
+    .select("*")
+    .ilike("artist_slug", cleanSlug)
+    .maybeSingle();
+
+  if (!artistRecord && profile?.id) {
+    const { data: byUserId } = await supabase
+      .from("artists")
+      .select("*")
+      .eq("user_id", profile.id)
+      .maybeSingle();
+    artistRecord = byUserId;
+  }
 
   const artistName =
     artistRecord?.artist_name || profile?.full_name || cleanSlug;
@@ -67,6 +76,15 @@ export default async function ArtistLandingPage({
     >
       {/* כותרת אמן ותמונת פרופיל */}
       <section className="mx-auto max-w-xl space-y-4 px-6 pt-10 pb-4 text-center">
+        {/* תגית בדיקה זמנית */}
+        <div
+          dir="ltr"
+          className="inline-block rounded bg-black/60 px-2.5 py-1 font-mono text-[10px] text-zinc-400"
+        >
+          DEBUG: record={artistRecord ? "FOUND" : "NULL"} | theme=
+          {artistRecord?.theme_color || "NONE"}
+        </div>
+
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
