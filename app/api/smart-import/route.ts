@@ -50,94 +50,142 @@ export async function POST(req: Request) {
       );
     }
 
-    // 1. Spotify oEmbed
-    if (platform === "spotify") {
-      const res = await fetch(
-        `https://spotify.com{encodeURIComponent(cleanUrl)}`,
-        { cache: "no-store" },
-      );
-      if (!res.ok) throw new Error("לא הצלחנו לקרוא את הקישור מספוטיפיי");
-      const data = await res.json();
-      return NextResponse.json({
-        platform,
-        platformLabel: "Spotify",
-        title: data.title || "",
-        author: "",
-        thumbnail_url: data.thumbnail_url || "",
-      });
-    }
-
-    // 2. YouTube oEmbed + High-Res Thumbnail
+    // 1. YouTube (עם גיבוי מלא גם אם oEmbed חסום)
     if (platform === "youtube") {
-      const res = await fetch(
-        `https://youtube.com{encodeURIComponent(cleanUrl)}&format=json`,
-        { cache: "no-store" },
-      );
-      if (!res.ok) throw new Error("לא הצלחנו לקרוא את הסרטון מיוטיוב");
-      const data = await res.json();
       const videoId = extractYouTubeId(cleanUrl);
-      const hqThumb = videoId
-        ? `https://ytimg.com{videoId}/hqdefault.jpg`
-        : data.thumbnail_url || "";
+      const canonicalUrl = videoId ? `https://youtube.com{videoId}` : cleanUrl;
+      const hqThumb = videoId ? `https://ytimg.com{videoId}/hqdefault.jpg` : "";
+
+      let title = "סרטון YouTube";
+      let author = "";
+
+      try {
+        const res = await fetch(
+          `https://youtube.com{encodeURIComponent(canonicalUrl)}&format=json`,
+          {
+            cache: "no-store",
+            headers: { "User-Agent": "Mozilla/5.0" },
+          },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.title) title = data.title;
+          if (data.author_name) author = data.author_name;
+        }
+      } catch {
+        // ממשיכים עם תמונת העטיפה של יוטיוב גם אם oEmbed נחסם
+      }
 
       return NextResponse.json({
         platform,
         platformLabel: "YouTube",
-        title: data.title || "",
-        author: data.author_name || "",
+        title,
+        author,
         thumbnail_url: hqThumb,
       });
     }
 
-    // 3. SoundCloud oEmbed
+    // 2. Spotify
+    if (platform === "spotify") {
+      let title = "שיר ב-Spotify";
+      let thumbnail_url = "";
+
+      try {
+        const res = await fetch(
+          `https://spotify.com{encodeURIComponent(cleanUrl)}`,
+          { cache: "no-store" },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.title) title = data.title;
+          if (data.thumbnail_url) thumbnail_url = data.thumbnail_url;
+        }
+      } catch {
+        // גיבוי שקט
+      }
+
+      return NextResponse.json({
+        platform,
+        platformLabel: "Spotify",
+        title,
+        author: "",
+        thumbnail_url,
+      });
+    }
+
+    // 3. SoundCloud
     if (platform === "soundcloud") {
-      const res = await fetch(
-        `https://soundcloud.com{encodeURIComponent(cleanUrl)}`,
-        { cache: "no-store" },
-      );
-      if (!res.ok) throw new Error("לא הצלחנו לקרוא את הרצועה מ-SoundCloud");
-      const data = await res.json();
+      let title = "רצועה ב-SoundCloud";
+      let author = "";
+      let thumbnail_url = "";
+
+      try {
+        const res = await fetch(
+          `https://soundcloud.com{encodeURIComponent(cleanUrl)}`,
+          { cache: "no-store" },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.title) title = data.title;
+          if (data.author_name) author = data.author_name;
+          if (data.thumbnail_url) thumbnail_url = data.thumbnail_url;
+        }
+      } catch {
+        // גיבוי שקט
+      }
+
       return NextResponse.json({
         platform,
         platformLabel: "SoundCloud",
-        title: data.title || "",
-        author: data.author_name || "",
-        thumbnail_url: data.thumbnail_url || "",
+        title,
+        author,
+        thumbnail_url,
       });
     }
 
-    // 4. TikTok oEmbed
+    // 4. TikTok
     if (platform === "tiktok") {
-      const res = await fetch(
-        `https://tiktok.com{encodeURIComponent(cleanUrl)}`,
-        { cache: "no-store" },
-      );
-      if (!res.ok) throw new Error("לא הצלחנו לקרוא את הסרטון מ-TikTok");
-      const data = await res.json();
+      let title = "סאונד ב-TikTok";
+      let author = "";
+      let thumbnail_url = "";
+
+      try {
+        const res = await fetch(
+          `https://tiktok.com{encodeURIComponent(cleanUrl)}`,
+          { cache: "no-store" },
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.title) title = data.title;
+          if (data.author_name) author = data.author_name;
+          if (data.thumbnail_url) thumbnail_url = data.thumbnail_url;
+        }
+      } catch {
+        // גיבוי שקט
+      }
+
       return NextResponse.json({
         platform,
         platformLabel: "TikTok",
-        title: data.title || "סאונד בטיקטוק",
-        author: data.author_name || "",
-        thumbnail_url: data.thumbnail_url || "",
+        title,
+        author,
+        thumbnail_url,
       });
     }
 
-    // 5. Apple Music (חילוץ שם השיר מתוך כתובת ה-URL)
-    if (platform === "apple_music") {
-      const parts = cleanUrl.split("/").filter(Boolean);
-      const slugPart = parts[parts.length - 2] || parts[parts.length - 1] || "";
-      const readableTitle = decodeURIComponent(slugPart).replace(/-/g, " ");
-      return NextResponse.json({
-        platform,
-        platformLabel: "Apple Music",
-        title: readableTitle,
-        author: "",
-        thumbnail_url: "",
-      });
-    }
+    // 5. Apple Music
+    const parts = cleanUrl.split("/").filter(Boolean);
+    const slugPart = parts[parts.length - 2] || parts[parts.length - 1] || "";
+    const readableTitle =
+      decodeURIComponent(slugPart).replace(/-/g, " ") || "שיר ב-Apple Music";
 
-    return NextResponse.json({ error: "שגיאה לא צפויה" }, { status: 400 });
+    return NextResponse.json({
+      platform,
+      platformLabel: "Apple Music",
+      title: readableTitle,
+      author: "",
+      thumbnail_url: "",
+    });
   } catch (err: unknown) {
     return NextResponse.json(
       {
