@@ -77,13 +77,6 @@ export default async function ArtistLandingPage({
       {/* כותרת אמן ותמונת פרופיל */}
       <section className="mx-auto max-w-xl space-y-4 px-6 pt-10 pb-4 text-center">
         {/* תגית בדיקה זמנית */}
-        <div
-          dir="ltr"
-          className="inline-block rounded bg-black/60 px-2.5 py-1 font-mono text-[10px] text-zinc-400"
-        >
-          DEBUG: record={artistRecord ? "FOUND" : "NULL"} | theme=
-          {artistRecord?.theme_color || "NONE"}
-        </div>
 
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
