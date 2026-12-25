@@ -213,6 +213,7 @@ export default function ProfileSettingsForm({
         lyrics_text: lyricsText.trim() || null,
         whatsapp_phone: waPhone.trim() || null,
         whatsapp_community_url: waCommunity.trim() || null,
+        theme_color: themeColor,
       })
       .eq("id", artist.id);
 
