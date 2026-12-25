@@ -279,42 +279,6 @@ export function ListenerLanding({
                 }}
               />
             )}
-
-            <div className="w-full max-w-2xl mx-auto my-6">
-              <TourDates
-                artistName="Amiran Cohen"
-                shows={[
-                  {
-                    id: "1",
-                    date: "2027-02-14T21:30:00",
-                    venue: "בארבי",
-                    city: "תל אביב",
-                    ticketUrl: "https://barby.co.il",
-                    status: "low_tickets",
-                    priceLabel: "₪85",
-                  },
-                  {
-                    id: "2",
-                    date: "2027-03-04T21:00:00",
-                    venue: "זאפה",
-                    city: "חיפה",
-                    ticketUrl: "https://zappa-club.co.il",
-                    status: "available",
-                    priceLabel: "₪95",
-                  },
-                  {
-                    id: "3",
-                    date: "2027-03-20T22:00:00",
-                    venue: "הצוללת הצהובה",
-                    city: "ירושלים",
-                    status: "sold_out",
-                  },
-                ]}
-                onTrackEvent={(eventName, metadata) => {
-                  console.log("Tour event:", eventName, metadata);
-                }}
-              />
-            </div>
             <div className="grid grid-cols-1 gap-2 text-xs font-semibold sm:flex sm:flex-wrap">
               {v.spotify_url && (
                 <a
