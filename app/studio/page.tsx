@@ -11,6 +11,8 @@ type TrackInput = {
   spotify_url: string;
   youtube_url: string;
   apple_music_url: string;
+  instruments: string[];
+  chords: string;
 };
 
 type AudienceReport = {
@@ -26,35 +28,43 @@ type AudienceReport = {
 const EMPTY_TRACKS: TrackInput[] = [
   {
     title: "",
-    genre: "פופ / מיינסטרים",
+    genre: "פופ",
     audio_url: "",
     spotify_url: "",
     youtube_url: "",
     apple_music_url: "",
+    instruments: [],
+    chords: "",
   },
   {
     title: "",
-    genre: "היפ-הופ / טראפ",
+    genre: "פופ",
     audio_url: "",
     spotify_url: "",
     youtube_url: "",
     apple_music_url: "",
+    instruments: [],
+    chords: "",
   },
   {
     title: "",
-    genre: "אלקטרוני / דאנס",
+    genre: "פופ",
     audio_url: "",
     spotify_url: "",
     youtube_url: "",
     apple_music_url: "",
+    instruments: [],
+    chords: "",
   },
   {
     title: "",
-    genre: "אקוסטי / בלדה",
+    genre: "פופ",
     audio_url: "",
     spotify_url: "",
     youtube_url: "",
     apple_music_url: "",
+    instruments: [],
+    chords: "",
   },
 ];
 
