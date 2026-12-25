@@ -34,11 +34,14 @@ export default function FinishedTracksManager({
   const [analyzingId, setAnalyzingId] = useState<string | null>(null);
 
   const loadTracks = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("artist_tracks")
       .select("id, title, audio_url, include_in_radio, instruments, chords")
       .eq("artist_id", artistId)
       .order("created_at", { ascending: false });
+    if (error) {
+      console.error("Error loading tracks:", error.message);
+    }
     setTracks((data as Track[]) || []);
   };
 
