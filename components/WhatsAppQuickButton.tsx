@@ -94,7 +94,7 @@ export const WhatsAppQuickButton: React.FC<WhatsAppQuickButtonProps> = ({
             )
           }
           title={`שלח וואטסאפ ל-${artistName}`}
-          className="fixed bottom-5 left-5 z-50 h-14 px-4 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-zinc-950 font-extrabold text-xs shadow-2xl flex items-center gap-2 transition-transform hover:scale-105 cursor-pointer"
+          className="fixed bottom-24 left-5 z-50 h-14 px-4 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-zinc-950 font-extrabold text-xs shadow-2xl flex items-center gap-2 transition-transform hover:scale-105 cursor-pointer"
         >
           <MessageCircle className="w-6 h-6 fill-zinc-950/10" />
           <span className="hidden sm:inline">וואטסאפ מהיר</span>

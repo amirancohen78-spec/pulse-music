@@ -1,24 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import { ListenerLanding } from "@/components/ListenerLanding";
-import { PreSaveCampaign } from "@/components/PreSaveCampaign"; // עדכן את הנתיב לפי התיקייה שלך
-
-// בתוך הקומפוננטה שלך:
-<PreSaveCampaign
-  artistName="שם האמן"
-  trackTitle="שם הסינגל החדש"
-  coverUrl="https://unsplash.com"
-  releaseDate="2026-12-31T20:00:00"
-  spotifyPreSaveUrl="https://distrokid.com..."
-  appleMusicPreSaveUrl="https://apple.com..."
-  onTrackEvent={(eventName, metadata) => {
-    // כאן מחברים לשליחת אירוע לטבלת האנליטיקה שלך ב-Supabase
-    console.log("Tracked event:", eventName, metadata);
-  }}
-  onFanSubscribe={async (contact, type) => {
-    // כאן שומרים את הליד (וואטסאפ/מייל) בטבלת המעריצים שלך ב-Supabase
-    console.log("New fan:", contact, type);
-  }}
-/>;
+import HookPlayer from "@/components/HookPlayer";
+import { ArtistMarketingTabs } from "@/components/ArtistMarketingTabs";
+import { getArtistTheme } from "@/lib/themes";
 
 export const dynamic = "force-dynamic";
 
@@ -33,26 +17,28 @@ export default async function ArtistLandingPage({
   const resolvedSearch = await searchParams;
   const cleanSlug = decodeURIComponent(artist_slug).trim().toLowerCase();
 
-  // 1. חיפוש האמן בטבלת profiles
+  // 1. שליפת נתוני האמן המלאים מטבלת artists (כולל צבע, הוק וכל 5 הפיצ'רים)
+  const { data: artistRecord } = await supabase
+    .from("artists")
+    .select("*")
+    .ilike("artist_slug", cleanSlug)
+    .maybeSingle();
+
+  // 2. שליפת פרופיל וקמפיין הצבעות קיים
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")
     .ilike("artist_slug", cleanSlug)
     .maybeSingle();
 
-  // 2. גיבוי: חיפוש בטבלת artists הישנה
-  const { data: legacyArtist } = !profile
-    ? await supabase
-        .from("artists")
-        .select("*")
-        .ilike("artist_slug", cleanSlug)
-        .maybeSingle()
-    : { data: null };
-
   const artistName =
-    profile?.full_name || legacyArtist?.artist_name || cleanSlug;
-  const artistBio = profile?.bio || legacyArtist?.bio || "";
+    artistRecord?.artist_name || profile?.full_name || cleanSlug;
+  const artistBio = artistRecord?.epk_bio || profile?.bio || "";
+  const coverUrl = artistRecord?.cover_url || null;
   const socials = (profile?.social_links as Record<string, string>) || {};
+
+  // ערכת נושא דינמית לפי הבחירה בדשבורד
+  const theme = getArtistTheme(artistRecord?.theme_color);
 
   // 3. שליפת הקמפיין האחרון והשירים של האמן מתוך track_variants
   const { data: campaign } = profile?.id
@@ -73,36 +59,68 @@ export default async function ArtistLandingPage({
         .order("variant_index", { ascending: true })
     : { data: [] };
 
-  const theme = campaign?.landing_theme || "modern";
-  const themeClasses =
-    theme === "dark"
-      ? "bg-zinc-950 text-white"
-      : theme === "warm"
-        ? "bg-amber-50/60 text-stone-900"
-        : "bg-white text-neutral-900";
-
   return (
-    <div dir="rtl" className={`min-h-screen ${themeClasses}`}>
+    <div
+      dir="rtl"
+      className={`min-h-screen bg-gradient-to-b ${theme.bgGradient} text-white pb-28`}
+    >
+      {/* כותרת אמן ותמונת פרופיל */}
       <section className="mx-auto max-w-xl space-y-4 px-6 pt-10 pb-4 text-center">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-indigo-600 text-2xl font-bold text-white shadow-md">
-          {artistName.slice(0, 2).toUpperCase()}
-        </div>
-
-        <h1 className="text-3xl font-extrabold">{artistName}</h1>
-
-        {artistBio && (
-          <p className="mx-auto max-w-md text-sm opacity-80">{artistBio}</p>
+        {coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverUrl}
+            alt={artistName}
+            className={`mx-auto h-24 w-24 rounded-3xl object-cover shadow-2xl ring-2 ${theme.ringColor}`}
+          />
+        ) : (
+          <div
+            style={{ backgroundColor: theme.hex }}
+            className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl text-2xl font-extrabold text-zinc-950 shadow-lg"
+          >
+            {artistName.slice(0, 2).toUpperCase()}
+          </div>
         )}
 
+        <h1 className="text-3xl font-extrabold tracking-tight">{artistName}</h1>
+
+        {artistBio && (
+          <p className="mx-auto max-w-md text-sm text-zinc-300 leading-relaxed">
+            {artistBio}
+          </p>
+        )}
+
+        {/* קישורים מהירים לרשתות */}
         <div className="flex flex-wrap justify-center gap-2 pt-2 text-xs">
-          {socials.spotify && (
+          {(artistRecord?.spotify_url || socials.spotify) && (
             <a
-              href={socials.spotify}
+              href={artistRecord?.spotify_url || socials.spotify}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full bg-emerald-600 px-3.5 py-1.5 font-medium text-white"
+              style={{ backgroundColor: theme.hex }}
+              className="rounded-full px-4 py-1.5 font-bold text-zinc-950 shadow transition hover:opacity-90"
             >
               Spotify
+            </a>
+          )}
+          {(artistRecord?.apple_music_url || socials.apple) && (
+            <a
+              href={artistRecord?.apple_music_url || socials.apple}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-zinc-700 bg-zinc-900/80 px-3.5 py-1.5 font-medium text-white hover:border-zinc-500"
+            >
+              Apple Music
+            </a>
+          )}
+          {(artistRecord?.youtube_url || socials.youtube) && (
+            <a
+              href={artistRecord?.youtube_url || socials.youtube}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full border border-zinc-700 bg-zinc-900/80 px-3.5 py-1.5 font-medium text-white hover:border-zinc-500"
+            >
+              YouTube
             </a>
           )}
           {socials.instagram && (
@@ -110,7 +128,7 @@ export default async function ArtistLandingPage({
               href={socials.instagram}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border px-3.5 py-1.5 font-medium"
+              className="rounded-full border border-zinc-700 bg-zinc-900/80 px-3.5 py-1.5 font-medium text-white hover:border-zinc-500"
             >
               Instagram
             </a>
@@ -120,36 +138,44 @@ export default async function ArtistLandingPage({
               href={socials.tiktok}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border px-3.5 py-1.5 font-medium"
+              className="rounded-full border border-zinc-700 bg-zinc-900/80 px-3.5 py-1.5 font-medium text-white hover:border-zinc-500"
             >
               TikTok
             </a>
           )}
-          {socials.youtube && (
-            <a
-              href={socials.youtube}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-full border px-3.5 py-1.5 font-medium"
-            >
-              YouTube
-            </a>
-          )}
         </div>
+
+        {/* נגן גלי קול (36 עמודות) בצבע ערכת הנושא */}
+        {artistRecord?.hook_preview_url && (
+          <div className="pt-3 text-right">
+            <HookPlayer
+              audioUrl={artistRecord.hook_preview_url}
+              trackTitle={
+                artistRecord.presave_track_title || "האזנת הצצה • Hook"
+              }
+              accentColor={theme.hex}
+            />
+          </div>
+        )}
       </section>
 
-      {campaign && variants && variants.length > 0 ? (
-        <ListenerLanding
-          campaign={campaign}
-          variants={variants}
-          rawSource={resolvedSearch.src ?? null}
-          refBy={resolvedSearch.ref ?? null}
-        />
-      ) : (
-        <section className="mx-auto max-w-xl p-6 text-center text-sm opacity-70">
-          עדיין לא פורסמו שירים בדף האמן הזה. היכנס ל<strong>סטודיו</strong> כדי
-          להעלות 4 שירים.
-        </section>
+      {/* כל 5 הפיצ'רים השיווקיים בלשוניות נקיות + כפתור וואטסאפ */}
+      {artistRecord && (
+        <div className="px-4">
+          <ArtistMarketingTabs artist={artistRecord} />
+        </div>
+      )}
+
+      {/* מערכת הצבעת הקהל (אם קיימת) */}
+      {campaign && variants && variants.length > 0 && (
+        <div className="mt-6">
+          <ListenerLanding
+            campaign={campaign}
+            variants={variants}
+            rawSource={resolvedSearch.src ?? null}
+            refBy={resolvedSearch.ref ?? null}
+          />
+        </div>
       )}
     </div>
   );
