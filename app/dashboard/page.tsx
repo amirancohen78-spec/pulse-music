@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
+import { AIReleaseDoctor } from "@/components/AIReleaseDoctor";
+
 import FinishedTracksManager from "@/components/FinishedTracksManager";
 import PulseInbox from "@/components/PulseInbox";
 import DistributionGuides from "@/components/DistributionGuides";
@@ -389,6 +391,14 @@ export default function DashboardPage() {
           artistSlug={artist.artist_slug}
           onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
         />
+        <AiStudioAnalyzer
+          artistId={artist.id}
+          artistName={artist.artist_name}
+          artistSlug={artist.artist_slug}
+          onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
+        />
+
+        <AIReleaseDoctor artistName={artist.artist_name} />
 
         <PulseCard
           views24h={pulseStats.views24h}
