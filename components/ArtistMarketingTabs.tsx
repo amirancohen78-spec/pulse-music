@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { Clock, FileText, Calendar, Quote, MessageCircle } from "lucide-react";
+import { Clock, FileText, Calendar, Quote } from "lucide-react";
 import { PreSaveCampaign } from "./PreSaveCampaign";
 import { ArtistEPK, PressPhoto } from "./ArtistEPK";
 import { TourDates, ShowEvent } from "./TourDates";
 import { LyricsStoryCard } from "./LyricsStoryCard";
 import { WhatsAppQuickButton } from "./WhatsAppQuickButton";
+import { getArtistTheme } from "@/lib/themes";
 
 export interface ArtistMarketingData {
   id: string;
@@ -29,6 +30,7 @@ export interface ArtistMarketingData {
   lyrics_text?: string | null;
   whatsapp_phone?: string | null;
   whatsapp_community_url?: string | null;
+  theme_color?: string | null;
 }
 
 interface ArtistMarketingTabsProps {
@@ -43,6 +45,7 @@ export const ArtistMarketingTabs: React.FC<ArtistMarketingTabsProps> = ({
   campaignCode,
 }) => {
   const [activeTab, setActiveTab] = useState<TabKey>("presave");
+  const theme = getArtistTheme(artist.theme_color);
 
   const trackEvent = (eventName: string, metadata?: Record<string, string>) => {
     fetch("/api/track", {
@@ -97,7 +100,7 @@ export const ArtistMarketingTabs: React.FC<ArtistMarketingTabsProps> = ({
               onClick={() => setActiveTab(tab.key)}
               className={`py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col sm:flex-row items-center justify-center gap-1.5 transition cursor-pointer ${
                 isActive
-                  ? "bg-emerald-500 text-zinc-950 shadow-md"
+                  ? `${theme.buttonBg} text-zinc-950 shadow-md`
                   : "text-zinc-400 hover:text-white hover:bg-zinc-800/60"
               }`}
             >

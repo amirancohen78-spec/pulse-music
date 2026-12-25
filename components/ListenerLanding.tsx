@@ -72,7 +72,6 @@ export function ListenerLanding({
   const [fanJoined, setFanJoined] = useState(false);
   const [fanLoading, setFanLoading] = useState(false);
   const playStartRef = useRef<Record<string, number>>({});
-
   const shownVariants = useMemo(() => {
     if (variants.length <= 2) return variants;
     if (campaign.mode === "focus") return variants.slice(0, 1);

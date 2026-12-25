@@ -23,6 +23,7 @@ import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
 import FinishedTracksManager from "@/components/FinishedTracksManager";
 import PulseInbox from "@/components/PulseInbox";
 import DistributionGuides from "@/components/DistributionGuides";
+import { PulseFunnelAnalytics } from "@/components/PulseFunnelAnalytics";
 
 interface Artist {
   id: string;
@@ -380,6 +381,15 @@ export default function DashboardPage() {
           views24h={pulseStats.views24h}
           hookPlays24h={pulseStats.hookPlays24h}
           outboundClicks24h={pulseStats.outbound24h}
+        />
+        <PulseFunnelAnalytics
+          accentHex="#10b981"
+          metrics={{
+            views: pulseStats.views24h,
+            musicClicks: pulseStats.hookPlays24h + pulseStats.outbound24h,
+            deepEngagement: pulseStats.outbound24h,
+            fanLeads: 0,
+          }}
         />
 
         <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800">

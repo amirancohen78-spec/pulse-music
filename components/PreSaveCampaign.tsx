@@ -18,7 +18,6 @@ interface PreSaveProps {
 }
 
 export const PreSaveCampaign: React.FC<PreSaveProps> = ({
-  artistName,
   trackTitle,
   coverUrl,
   releaseDate,

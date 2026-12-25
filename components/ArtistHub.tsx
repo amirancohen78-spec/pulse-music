@@ -1,16 +1,14 @@
 "use client";
-
+import { getArtistTheme } from "@/lib/themes";
 import { PreSaveCampaign } from "./PreSaveCampaign";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Music,
   ExternalLink,
-  Bell,
   CheckCircle2,
   Sparkles,
   Headphones,
-  Download,
 } from "lucide-react";
 import HookPlayer from "./HookPlayer";
 import AiStudioAnalyzer from "./AiStudioAnalyzer";
@@ -18,7 +16,6 @@ import { OUTBOUND_PLATFORMS, TrackEventType } from "@/lib/platforms";
 import ShareButtons from "./ShareButtons";
 import FanInteractions from "./FanInteractions";
 import DistributionGuides from "./DistributionGuides";
-import { LyricsStoryCard } from "./LyricsStoryCard";
 export interface ArtistData {
   id: string;
   artist_slug: string;
@@ -34,12 +31,7 @@ export interface ArtistData {
   tiktok_sound_url: string | null;
   hook_preview_url: string | null;
   release_mode: "pre_save" | "live";
-}
-
-interface FinishedTrack {
-  id: string;
-  title: string;
-  audio_url: string;
+  theme_color?: string | null;
 }
 
 interface ArtistHubProps {
@@ -50,11 +42,10 @@ interface ArtistHubProps {
 export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
   const [activeTab, setActiveTab] = useState<"fan" | "creator">("fan");
   const [isOwner, setIsOwner] = useState(false);
-  const [finishedTracks, setFinishedTracks] = useState<FinishedTrack[]>([]);
   const [fanContact, setFanContact] = useState("");
   const [subscribed, setSubscribed] = useState(false);
   const [submittingFan, setSubmittingFan] = useState(false);
-
+  const theme = getArtistTheme(artist.theme_color);
   const trackEvent = (
     eventType: TrackEventType,
     extraData?: Record<string, string>,
@@ -82,14 +73,7 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
     supabase.auth.getSession().then(({ data }) => {
       if (active) setIsOwner(Boolean(data.session));
     });
-    supabase
-      .from("artist_tracks")
-      .select("id, title, audio_url")
-      .eq("artist_id", artist.id)
-      .order("created_at", { ascending: false })
-      .then(({ data }) => {
-        if (active) setFinishedTracks((data as FinishedTrack[]) || []);
-      });
+
     return () => {
       active = false;
     };
@@ -201,6 +185,14 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
               {artist.artist_name}
             </h1>
           </div>
+
+          {artist.hook_preview_url && (
+            <HookPlayer
+              audioUrl={artist.hook_preview_url}
+              accentColor={theme.hex}
+              onPlayTrack={() => trackEvent("play_hook")}
+            />
+          )}
 
           {artist.hook_preview_url && (
             <HookPlayer

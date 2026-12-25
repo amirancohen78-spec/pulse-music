@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Save, Upload, Loader2, Plus, Trash2 } from "lucide-react";
+import { ARTIST_THEMES, ThemeKey } from "@/lib/themes";
 
 interface ShowItem {
   id: string;
@@ -50,6 +51,7 @@ interface ProfileSettingsProps {
     lyrics_text?: string | null;
     whatsapp_phone?: string | null;
     whatsapp_community_url?: string | null;
+    theme_color?: string | null;
   };
   onSaved: () => void;
 }
@@ -78,6 +80,9 @@ export default function ProfileSettingsForm({
   const [hookUrl, setHookUrl] = useState(artist.hook_preview_url || "");
   const [releaseMode, setReleaseMode] = useState<"pre_save" | "live">(
     artist.release_mode || "live",
+  );
+  const [themeColor, setThemeColor] = useState<ThemeKey>(
+    (artist.theme_color as ThemeKey) || "emerald",
   );
 
   // שדות Pre-Save
@@ -386,6 +391,32 @@ export default function ProfileSettingsForm({
             <option value="pre_save">לפני השקה (Pre-Save)</option>
           </select>
         </div>
+        <div>
+          <label className="block text-xs text-zinc-400 mb-1.5">
+            צבע ערכת נושא לעמוד האמן
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {Object.values(ARTIST_THEMES).map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setThemeColor(t.key)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition cursor-pointer ${
+                  themeColor === t.key
+                    ? "border-white bg-zinc-800 text-white scale-105"
+                    : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
+                }`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full shrink-0"
+                  style={{ backgroundColor: t.hex }}
+                />
+                <span>{t.label.split(" ")[0]}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         {fields.map((f) => (
           <div key={f.label}>
             <label className="block text-xs text-zinc-400 mb-1">
