@@ -279,37 +279,7 @@ export function ListenerLanding({
                 }}
               />
             )}
-            <div className="w-full max-w-2xl mx-auto my-6">
-              <ArtistEPK
-                artistName="Amiran Cohen"
-                genre="פופ ישראלי / אלקטרוני"
-                location="תל אביב, ישראל"
-                shortBio="עמירן כהן הוא יוצר, זמר ומפיק מוזיקלי המשלב הפקות פופ עדכניות עם טקסטים אישיים ונוגעים. לאחר סדרת סינגלים שזכו לחשיפה ברשתות, הוא משיק כעת את הסינגל החדש לקראת אלבום הבכורה."
-                highlights={[
-                  "למעלה מ-100,000 האזנות בפלטפורמות הסטרימינג",
-                  "השמעות בתחנות הרדיו האזוריות",
-                  "מופע השקה חגיגי בקרוב",
-                  "הפקה מוזיקלית מקורית",
-                ]}
-                pressPhotos={[
-                  {
-                    id: "1",
-                    url: "https://unsplash.com",
-                    caption: "תמונת יח״צ 1",
-                  },
-                  {
-                    id: "2",
-                    url: "https://unsplash.com",
-                    caption: "תמונת יח״צ 2",
-                  },
-                ]}
-                bookingEmail="booking@amirancohen.com"
-                bookingPhone="050-0000000"
-                onTrackEvent={(eventName, metadata) => {
-                  console.log("EPK event:", eventName, metadata);
-                }}
-              />
-            </div>
+
             <div className="w-full max-w-2xl mx-auto my-6">
               <TourDates
                 artistName="Amiran Cohen"
