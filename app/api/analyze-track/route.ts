@@ -27,7 +27,7 @@ export async function POST(req: Request) {
 2. ב-chords כתוב באנגלית (לפי סימון מוזיקלי מקובל משמאל לימין) את מהלך האקורדים המרכזי של הבית והפזמון בצורה קריאה לנגנים.`;
 
     const host = ["generativelanguage", "googleapis", "com"].join(".");
-    const path = "/v1beta/models/gemini-2.5-flash:generateContent";
+    const path = "/v1beta/models/gemini-3.5-flash-lite:generateContent";
     const endpoint = `https://${host}${path}?key=${apiKey}`;
 
     const response = await fetch(endpoint, {
