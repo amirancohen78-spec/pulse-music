@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { FanWall } from "@/components/FanWall";
 import { FanLeaderboard } from "@/components/FanLeaderboard";
 import { AppInstallPrompt } from "@/components/AppInstallPrompt";
+
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
@@ -120,8 +121,6 @@ export default async function ArtistLandingPage({
     >
       {/* כותרת אמן ותמונת פרופיל */}
       <section className="mx-auto max-w-xl space-y-4 px-6 pt-10 pb-4 text-center">
-        {/* תגית בדיקה זמנית */}
-
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -221,17 +220,6 @@ export default async function ArtistLandingPage({
           <ArtistMarketingTabs artist={artistRecord} />
         </div>
       )}
-      {artistRecord && (
-        <div className="px-4 mt-6">
-          <FanWall
-            artistId={artistRecord.id}
-            artistName={artistName}
-            accentHex={theme.hex}
-            isAdminMode={false}
-          />
-        </div>
-      )}
-      {/* כל 5 הפיצ'רים השיווקיים בלשוניות נקיות + כפתור וואטסאפ */}
 
       {/* מערכת הצבעת הקהל (אם קיימת) */}
       {campaign && variants && variants.length > 0 && (
@@ -244,6 +232,8 @@ export default async function ArtistLandingPage({
           />
         </div>
       )}
+
+      {/* קיר אהבה, לוח שגרירים והתקנת אפליקציה בנייד */}
       {artistRecord && (
         <div className="px-4 mt-6 space-y-6">
           <FanWall
@@ -257,10 +247,7 @@ export default async function ArtistLandingPage({
             artistName={artistName}
             accentHex={theme.hex}
           />
-          <div className="px-4 mt-6">
-            <AppInstallPrompt accentHex={theme.hex} />
-          </div>
-          ;
+          <AppInstallPrompt accentHex={theme.hex} />
         </div>
       )}
     </div>
