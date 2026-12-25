@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 1. ב-instruments כתוב בעברית 3 עד 5 כלי נגינה מרכזיים שמרכיבים את ההפקה של השיר הזה.
 2. ב-chords כתוב באנגלית (לפי סימון מוזיקלי מקובל משמאל לימין) את מהלך האקורדים המרכזי של הבית והפזמון בצורה קריאה לנגנים.`;
 
-    const host = "https://googleapis.com";
+    const host = ["generativelanguage", "googleapis", "com"].join(".");
     const path = "/v1beta/models/gemini-2.5-flash:generateContent";
     const endpoint = `https://${host}${path}?key=${apiKey}`;
 
