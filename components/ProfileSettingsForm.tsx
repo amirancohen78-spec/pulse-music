@@ -278,11 +278,21 @@ export default function ProfileSettingsForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="p-5 rounded-2xl bg-zinc-900 border border-emerald-500/30 space-y-6"
+      className="xl:col-span-2 p-5 pb-24 rounded-2xl bg-zinc-900 border border-emerald-500/30 space-y-6"
     >
-      <h2 className="text-lg font-bold text-emerald-400">
-        עריכת פרטי אמן, תמונות וקישורים
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-bold text-emerald-400">
+          עריכת פרטי אמן, תמונות וקישורים
+        </h2>
+        <button
+          type="submit"
+          disabled={saving || uploadingCover || uploadingBanner}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition cursor-pointer disabled:opacity-50"
+        >
+          <Save className="w-3.5 h-3.5" />
+          <span>{saving ? "שומר..." : "שמור שינויים"}</span>
+        </button>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-zinc-950 border border-zinc-800">
         <div className="space-y-2">
