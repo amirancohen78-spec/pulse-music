@@ -138,17 +138,28 @@ export default function FinishedTracksManager({
           audioUrl: track.audio_url,
         }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        await supabase
-          .from("artist_tracks")
-          .update({
-            instruments: data.instruments || [],
-            chords: data.chords || null,
-          })
-          .eq("id", track.id);
-        await loadTracks();
+      const data = await res.json();
+      if (!res.ok) {
+        alert("שגיאה בניתוח AI: " + (data?.error || "תקלה בשרת"));
+        return;
       }
+
+      const { error: updateErr } = await supabase
+        .from("artist_tracks")
+        .update({
+          instruments: data.instruments || [],
+          chords: data.chords || null,
+        })
+        .eq("id", track.id);
+
+      if (updateErr) {
+        alert("שגיאה בשמירה למסד הנתונים: " + updateErr.message);
+        return;
+      }
+
+      await loadTracks();
+    } catch (err: unknown) {
+      alert("תקלה: " + (err instanceof Error ? err.message : "שגיאה לא ידועה"));
     } finally {
       setAnalyzingId(null);
     }
