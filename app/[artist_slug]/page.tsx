@@ -1,5 +1,24 @@
 import { supabase } from "@/lib/supabase";
 import { ListenerLanding } from "@/components/ListenerLanding";
+import { PreSaveCampaign } from "@/components/PreSaveCampaign"; // עדכן את הנתיב לפי התיקייה שלך
+
+// בתוך הקומפוננטה שלך:
+<PreSaveCampaign
+  artistName="שם האמן"
+  trackTitle="שם הסינגל החדש"
+  coverUrl="https://unsplash.com"
+  releaseDate="2026-12-31T20:00:00"
+  spotifyPreSaveUrl="https://distrokid.com..."
+  appleMusicPreSaveUrl="https://apple.com..."
+  onTrackEvent={(eventName, metadata) => {
+    // כאן מחברים לשליחת אירוע לטבלת האנליטיקה שלך ב-Supabase
+    console.log("Tracked event:", eventName, metadata);
+  }}
+  onFanSubscribe={async (contact, type) => {
+    // כאן שומרים את הליד (וואטסאפ/מייל) בטבלת המעריצים שלך ב-Supabase
+    console.log("New fan:", contact, type);
+  }}
+/>;
 
 export const dynamic = "force-dynamic";
 

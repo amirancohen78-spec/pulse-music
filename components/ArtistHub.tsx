@@ -1,5 +1,6 @@
 "use client";
 
+import { PreSaveCampaign } from "./PreSaveCampaign";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -17,7 +18,7 @@ import { OUTBOUND_PLATFORMS, TrackEventType } from "@/lib/platforms";
 import ShareButtons from "./ShareButtons";
 import FanInteractions from "./FanInteractions";
 import DistributionGuides from "./DistributionGuides";
-
+import { LyricsStoryCard } from "./LyricsStoryCard";
 export interface ArtistData {
   id: string;
   artist_slug: string;
@@ -208,7 +209,7 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
             />
           )}
 
-          {artist.release_mode === "live" ? (
+          {false ? (
             <div className="w-full space-y-3 pt-2">
               {activePlatforms.map((platform) => {
                 const url = artist[platform.key as keyof ArtistData] as string;
@@ -228,54 +229,26 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
               })}
             </div>
           ) : (
-            <div className="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800 p-5 text-right space-y-3">
-              <h2 className="font-bold text-lg flex items-center gap-2">
-                <Bell className="w-5 h-5 text-emerald-400" />
-                <span>השיר יוצא ממש בקרוב!</span>
-              </h2>
-              <p className="text-sm text-zinc-400">
-                השאירו מייל או ווטסאפ וקבלו קישור אישי ברגע שהשיר עולה לאוויר.
-              </p>
-            </div>
-          )}
-          {finishedTracks.length > 0 && (
-            <div className="w-full rounded-2xl bg-zinc-900/80 border border-zinc-800 p-4 text-right space-y-3">
-              <h2 className="font-bold text-sm text-emerald-400 flex items-center gap-1.5">
-                <Music className="w-4 h-4" />
-                <span>שירים גמורים להאזנה</span>
-              </h2>
-              <div className="space-y-3">
-                {finishedTracks.map((track) => (
-                  <div
-                    key={track.id}
-                    className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-bold text-sm text-white truncate">
-                        {track.title}
-                      </span>
-                      {isOwner && (
-                        <a
-                          href={track.audio_url}
-                          download={`${track.title}.mp3`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold inline-flex items-center gap-1 shrink-0"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>הורדה (אמן)</span>
-                        </a>
-                      )}
-                    </div>
-                    <audio
-                      controls
-                      controlsList="nodownload"
-                      src={track.audio_url}
-                      className="w-full h-9"
-                    />
-                  </div>
-                ))}
-              </div>
+            <div className="w-full">
+              <PreSaveCampaign
+                artistName={artist.artist_name}
+                trackTitle="הסינגל החדש"
+                coverUrl={artist.cover_url || "https://unsplash.com"}
+                releaseDate="2026-12-31T20:00:00"
+                spotifyPreSaveUrl={artist.spotify_url || "https://spotify.com"}
+                appleMusicPreSaveUrl={
+                  artist.apple_music_url || "https://apple.com"
+                }
+                onTrackEvent={(eventName, metadata) => {
+                  trackEvent("view", { sub_event: eventName, ...metadata });
+                }}
+                onFanSubscribe={async (contact, type) => {
+                  trackEvent("fan_subscribe", {
+                    fan_contact: contact,
+                    contact_type: type,
+                  });
+                }}
+              />
             </div>
           )}
 

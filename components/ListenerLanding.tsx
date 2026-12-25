@@ -8,13 +8,16 @@ import {
   useSyncExternalStore,
 } from "react";
 import { supabase } from "@/lib/supabase";
+import { PreSaveCampaign } from "./PreSaveCampaign";
+import { ArtistEPK } from "./ArtistEPK";
 import {
   getOrCreateSessionId,
   normalizeSource,
   trackPageView,
   type SourceChannel,
 } from "@/lib/tracking";
-
+import { TourDates } from "./TourDates";
+import { LyricsStoryCard } from "./LyricsStoryCard";
 type Variant = {
   id: string;
   variant_index: number;
@@ -35,6 +38,7 @@ type Campaign = {
   meta_pixel_id?: string | null;
   tiktok_pixel_id?: string | null;
 };
+import { WhatsAppQuickButton } from "./WhatsAppQuickButton";
 
 const emptySubscribe = () => () => {};
 
@@ -204,6 +208,23 @@ export function ListenerLanding({
             : "סינגל נבחר"}{" "}
           · {source}
         </span>
+        <div className="w-full max-w-md mx-auto my-6">
+          <PreSaveCampaign
+            artistName="Amiran Cohen"
+            trackTitle="הסינגל החדש"
+            coverUrl="https://unsplash.com"
+            releaseDate="2026-12-31T20:00:00"
+            spotifyPreSaveUrl="https://spotify.com"
+            appleMusicPreSaveUrl="https://apple.com"
+            onTrackEvent={(eventName, metadata) => {
+              console.log("PreSave event:", eventName, metadata);
+            }}
+            onFanSubscribe={async (contact, type) => {
+              console.log("PreSave fan subscribe:", contact, type);
+            }}
+          />
+        </div>
+
         <h2 className="text-xl font-extrabold text-white sm:text-2xl">
           {campaign.title}
         </h2>
@@ -259,7 +280,72 @@ export function ListenerLanding({
                 }}
               />
             )}
-
+            <div className="w-full max-w-2xl mx-auto my-6">
+              <ArtistEPK
+                artistName="Amiran Cohen"
+                genre="פופ ישראלי / אלקטרוני"
+                location="תל אביב, ישראל"
+                shortBio="עמירן כהן הוא יוצר, זמר ומפיק מוזיקלי המשלב הפקות פופ עדכניות עם טקסטים אישיים ונוגעים. לאחר סדרת סינגלים שזכו לחשיפה ברשתות, הוא משיק כעת את הסינגל החדש לקראת אלבום הבכורה."
+                highlights={[
+                  "למעלה מ-100,000 האזנות בפלטפורמות הסטרימינג",
+                  "השמעות בתחנות הרדיו האזוריות",
+                  "מופע השקה חגיגי בקרוב",
+                  "הפקה מוזיקלית מקורית",
+                ]}
+                pressPhotos={[
+                  {
+                    id: "1",
+                    url: "https://unsplash.com",
+                    caption: "תמונת יח״צ 1",
+                  },
+                  {
+                    id: "2",
+                    url: "https://unsplash.com",
+                    caption: "תמונת יח״צ 2",
+                  },
+                ]}
+                bookingEmail="booking@amirancohen.com"
+                bookingPhone="050-0000000"
+                onTrackEvent={(eventName, metadata) => {
+                  console.log("EPK event:", eventName, metadata);
+                }}
+              />
+            </div>
+            <div className="w-full max-w-2xl mx-auto my-6">
+              <TourDates
+                artistName="Amiran Cohen"
+                shows={[
+                  {
+                    id: "1",
+                    date: "2027-02-14T21:30:00",
+                    venue: "בארבי",
+                    city: "תל אביב",
+                    ticketUrl: "https://barby.co.il",
+                    status: "low_tickets",
+                    priceLabel: "₪85",
+                  },
+                  {
+                    id: "2",
+                    date: "2027-03-04T21:00:00",
+                    venue: "זאפה",
+                    city: "חיפה",
+                    ticketUrl: "https://zappa-club.co.il",
+                    status: "available",
+                    priceLabel: "₪95",
+                  },
+                  {
+                    id: "3",
+                    date: "2027-03-20T22:00:00",
+                    venue: "הצוללת הצהובה",
+                    city: "ירושלים",
+                    status: "sold_out",
+                  },
+                ]}
+                onTrackEvent={(eventName, metadata) => {
+                  console.log("Tour event:", eventName, metadata);
+                }}
+              />
+            </div>
             <div className="grid grid-cols-1 gap-2 text-xs font-semibold sm:flex sm:flex-wrap">
               {v.spotify_url && (
                 <a
@@ -371,6 +457,32 @@ export function ListenerLanding({
           </form>
         )}
       </section>
+      <div className="w-full max-w-2xl mx-auto my-6">
+        <LyricsStoryCard
+          artistName="Amiran Cohen"
+          trackTitle="הסינגל החדש"
+          lyrics={`כל הלילה העיר הזאת לא נרדמת
+ואני מחפש את השקט בתוך הרעש
+עוד צעד אחד קדימה אל האור
+המנגינה הזאת תיקח אותנו רחוק
+גם כשכולם אומרים לעצור
+אנחנו ממשיכים לכתוב את הסיפור`}
+          onTrackEvent={(eventName, metadata) => {
+            console.log("Lyrics card event:", eventName, metadata);
+          }}
+        />
+      </div>
+      <div className="w-full max-w-2xl mx-auto my-6">
+        <WhatsAppQuickButton
+          artistName="Amiran Cohen"
+          phoneNumber="972500000000"
+          communityInviteUrl="https://whatsapp.com"
+          floating={true}
+          onTrackEvent={(eventName, metadata) => {
+            console.log("WhatsApp event:", eventName, metadata);
+          }}
+        />
+      </div>
 
       {shareUrl && (
         <footer className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">
