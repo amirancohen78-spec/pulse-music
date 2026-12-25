@@ -261,7 +261,6 @@ export default async function ArtistLandingPage({
             <AppInstallPrompt accentHex={theme.hex} />
           </div>
           ;
-          <AppInstallPrompt accentHex={theme.hex} />
         </div>
       )}
     </div>
