@@ -1,5 +1,6 @@
 "use client";
 import { TourDates } from "./TourDates";
+import { TrackGallery } from "./TrackGallery";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -29,6 +30,7 @@ type PublicCategory = "music" | "tour" | "lyrics" | "community" | "epk";
 
 interface ArtistPublicExperienceProps {
   artistRecord: ArtistMarketingData & {
+    artist_slug: string;
     user_id?: string | null;
     youtube_url?: string | null;
     hook_preview_url?: string | null;
@@ -297,6 +299,12 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
                   />
                 </div>
               )}
+              <TrackGallery
+                artistId={artistRecord.id}
+                artistSlug={artistRecord.artist_slug}
+                defaultCoverUrl={defaultCover}
+                accentHex={theme.hex}
+              />
 
               <PreSaveCampaign
                 artistName={artistName}
