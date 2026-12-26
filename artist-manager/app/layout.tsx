@@ -1,19 +1,16 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Heebo } from "next/font/google";
 import "./globals.css";
+import PulseRadioPlayer from "../../components/PulseRadioPlayer";
+import { Navbar } from "../../components/Navbar";
+import { SupportWidget } from "../../components/SupportWidget";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
+const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const SITE_URL = "https://vercel.app";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
   description:
     "עמוד אמן דינמי, גלריית שירים ואקורדים, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
@@ -25,16 +22,25 @@ export const metadata: Metadata = {
     title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
     description:
       "עמוד אמן דינמי, גלריית שירים ואקורדים, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
-    url: "https://vercel.app",
+    url: SITE_URL,
     siteName: "Pulse Music",
     locale: "he_IL",
     type: "website",
+    images: [
+      {
+        url: `${SITE_URL}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
     description:
       "עמוד אמן דינמי, גלריית שירים ואקורדים, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
+    images: [`${SITE_URL}/opengraph-image`],
   },
   icons: {
     icon: [
@@ -50,13 +56,26 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export const viewport: Viewport = {
+  themeColor: "#10b981",
+};
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="he" dir="rtl" suppressHydrationWarning>
+      <body
+        className={`${heebo.className} min-h-screen bg-white text-neutral-900 antialiased pb-20`}
+        suppressHydrationWarning
+      >
+        <Navbar />
+        {children}
+        <PulseRadioPlayer />
+        <SupportWidget />
+      </body>
     </html>
   );
 }
