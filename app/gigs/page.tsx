@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Sparkles,
   X,
+  Trash2,
 } from "lucide-react";
 
 interface GigReply {
@@ -80,7 +81,44 @@ export default function GigsBoardPage() {
       .from("gig_requests")
       .select("*, gig_replies(*)")
       .order("gig_date", { ascending: true });
-    if (data) setGigs(data as GigRequest[]);
+
+    if (!data) return;
+
+    const now = new Date();
+    const activeGigs: GigRequest[] = [];
+    const expiredIds: string[] = [];
+
+    for (const gig of data as GigRequest[]) {
+      // בניית תאריך ושעה מדויקים של תחילת ההופעה
+      const gigDateTime = new Date(
+        `${gig.gig_date}T${gig.start_time || "23:59"}:00`,
+      );
+      if (!isNaN(gigDateTime.getTime()) && gigDateTime <= now) {
+        expiredIds.push(gig.id);
+      } else {
+        activeGigs.push(gig);
+      }
+    }
+
+    setGigs(activeGigs);
+
+    // מחיקה אוטומטית של מודעות שמועד ההופעה שלהן הגיע/עבר
+    if (expiredIds.length > 0) {
+      void supabase.from("gig_requests").delete().in("id", expiredIds);
+    }
+  };
+
+  const handleDeleteGig = async (gigId: string) => {
+    if (!window.confirm("למחוק את המודעה הזו מלוח הנגנים?")) return;
+    const { error } = await supabase
+      .from("gig_requests")
+      .delete()
+      .eq("id", gigId);
+    if (!error) {
+      setGigs((prev) => prev.filter((g) => g.id !== gigId));
+    } else {
+      alert("שגיאה במחיקת המודעה: " + error.message);
+    }
   };
 
   useEffect(() => {
@@ -260,83 +298,105 @@ export default function GigsBoardPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredGigs.map((gig) => (
-              <div
-                key={gig.id}
-                className="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
-                      דרוש/ה: {gig.instrument}
-                    </span>
-                    <span className="text-xs text-zinc-400 font-bold">
-                      פורסם ע״י {gig.artist_name}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs text-zinc-300 bg-zinc-950 p-3 rounded-2xl border border-zinc-800">
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-purple-400" />
-                      <span>{gig.gig_date}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>
-                        {gig.start_time} - {gig.end_time}
-                      </span>
-                    </div>
-                    <div className="col-span-2 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                      <span>{gig.location}</span>
-                    </div>
-                  </div>
-
-                  {gig.notes && (
-                    <p className="text-xs text-zinc-300 leading-relaxed">
-                      {gig.notes}
-                    </p>
-                  )}
-
-                  {/* דיאלוג ותגובות פתוחות */}
-                  {gig.gig_replies && gig.gig_replies.length > 0 && (
-                    <div className="space-y-1.5 pt-2 border-t border-zinc-800">
-                      <span className="text-[11px] font-bold text-zinc-400">
-                        תגובות ודיאלוג ({gig.gig_replies.length}):
-                      </span>
-                      {gig.gig_replies.map((rep) => (
-                        <div
-                          key={rep.id}
-                          className="rounded-xl bg-zinc-950 p-2.5 text-xs border border-zinc-800/80"
-                        >
-                          <div className="flex justify-between font-bold text-emerald-300">
-                            <span>{rep.sender_name}</span>
-                            <span className="text-[10px] text-zinc-400">
-                              {rep.sender_contact}
-                            </span>
-                          </div>
-                          <p className="text-zinc-300 mt-1">{rep.message}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-2 border-t border-zinc-800 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-zinc-400 truncate">
-                    קשר: {gig.contact_info}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setReplyGig(gig)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-extrabold text-white cursor-pointer shrink-0"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>הגב / צור דיאלוג</span>
-                  </button>
-                </div>
+            {filteredGigs.length === 0 ? (
+              <div className="rounded-3xl bg-zinc-900/60 border border-zinc-800 p-10 text-center text-zinc-400 text-sm">
+                אין כרגע מודעות פתוחות בקטגוריה זו. מנויי PRO יכולים לפרסם מודעה
+                ראשונה למעלה!
               </div>
-            ))}
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredGigs.map((gig) => (
+                  <div
+                    key={gig.id}
+                    className="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 flex flex-col justify-between"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+                          דרוש/ה: {gig.instrument}
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-zinc-400 font-bold">
+                            פורסם ע״י {gig.artist_name}
+                          </span>
+                          {userId === gig.artist_id && (
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteGig(gig.id)}
+                              title="מחק מודעה (נמצא נגן)"
+                              className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs text-zinc-300 bg-zinc-950 p-3 rounded-2xl border border-zinc-800">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-purple-400" />
+                          <span>{gig.gig_date}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>
+                            {gig.start_time} - {gig.end_time}
+                          </span>
+                        </div>
+                        <div className="col-span-2 flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                          <span>{gig.location}</span>
+                        </div>
+                      </div>
+
+                      {gig.notes && (
+                        <p className="text-xs text-zinc-300 leading-relaxed">
+                          {gig.notes}
+                        </p>
+                      )}
+
+                      {gig.gig_replies && gig.gig_replies.length > 0 && (
+                        <div className="space-y-1.5 pt-2 border-t border-zinc-800">
+                          <span className="text-[11px] font-bold text-zinc-400">
+                            תגובות ודיאלוג ({gig.gig_replies.length}):
+                          </span>
+                          {gig.gig_replies.map((rep) => (
+                            <div
+                              key={rep.id}
+                              className="rounded-xl bg-zinc-950 p-2.5 text-xs border border-zinc-800/80"
+                            >
+                              <div className="flex justify-between font-bold text-emerald-300">
+                                <span>{rep.sender_name}</span>
+                                <span className="text-[10px] text-zinc-400">
+                                  {rep.sender_contact}
+                                </span>
+                              </div>
+                              <p className="text-zinc-300 mt-1">
+                                {rep.message}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-2 border-t border-zinc-800 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-zinc-400 truncate">
+                        קשר: {gig.contact_info}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setReplyGig(gig)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-extrabold text-white cursor-pointer shrink-0"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>הגב / צור דיאלוג</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {/* מודאל 1: פרסום מודעה למנויי PRO */}
