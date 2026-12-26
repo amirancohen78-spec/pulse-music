@@ -28,6 +28,60 @@ const BILLING_KEYWORDS = [
   "מנהל",
 ];
 
+function getSmartFallbackGuide(question: string): string {
+  const q = question.toLowerCase();
+
+  if (
+    q.includes("qr") ||
+    q.includes("קישור") ||
+    q.includes("קמפיין") ||
+    q.includes("מעקב")
+  ) {
+    return `כך יוצרים קישור מעקב חכם וקוד QR להופעות:\n1. היכנסו לדשבורד -> בתפריט הצד בחרו ב-"קישורים וקמפיינים".\n2. בחרו את מקור ההגעה (טיקטוק, אינסטגרם, וואטסאפ וכו'), הזינו שם ל-Hook ולחצו "צור קישור מעקב".\n3. מתחת לטבלת הקישורים תוכלו להוריד קוד QR ממותג להדפסה או שיתוף בסטורי!`;
+  }
+
+  if (
+    q.includes("אקורד") ||
+    q.includes("מילים") ||
+    q.includes("שיר") ||
+    q.includes("העלא") ||
+    q.includes("גלרי")
+  ) {
+    return `כך מעלים שיר ומוסיפים מילים, אקורדים וקרדיטים:\n1. היכנסו לדשבורד -> "עמוד אמן, הופעות ומדיות".\n2. גללו למטה ל-"ניהול גלריית שירים גמורים", בחרו קובץ MP3/WAV ולחצו "העלה לגלריה" (ה-AI יזהה כלים ואקורדים אוטומטית!).\n3. לחצו על כפתור "ערוך עמוד שיר" ליד השיר כדי להוסיף עטיפה, כותב, מלחין, מעבד, מילים מלאות ואקורדים.`;
+  }
+
+  if (
+    q.includes("ארכיון") ||
+    q.includes("מחיק") ||
+    q.includes("שחזור") ||
+    q.includes("להסתיר")
+  ) {
+    return `כך מעבירים שיר לארכיון או משחזרים אותו:\n1. בעמוד האמן הציבורי (כשאתם מחוברים), לחצו על "העבר לארכיון" מתחת לשיר — הוא יוסתר מיד מהקהל.\n2. בדשבורד, היכנסו ללשונית "ארכיון שירים וקמפיינים" בתפריט הצד כדי לערוך, לשחזר לעמוד האמן או למחוק לצמיתות.`;
+  }
+
+  if (
+    q.includes("הופע") ||
+    q.includes("כרטיס") ||
+    q.includes("epk") ||
+    q.includes("עיתונ") ||
+    q.includes("רדיו")
+  ) {
+    return `כך מעדכנים הופעות ותיק עיתונות (EPK):\n1. בדשבורד -> "עמוד אמן, הופעות ומדיות".\n2. בחרו בתת-הלשונית "לוח הופעות" להוספת תאריכים וקישורים לכרטיסים, או בתת-הלשונית "תיק עיתונות (EPK)" לעדכון קומוניקט ופרטי בוקינג.`;
+  }
+
+  if (
+    q.includes("אפליקצ") ||
+    q.includes("נייד") ||
+    q.includes("טלפון") ||
+    q.includes("מסך הבית") ||
+    q.includes("pwa")
+  ) {
+    return `כך מתקינים את Pulse Music כאפליקציה בנייד:\n1. פתחו את האתר בדפדפן בטלפון (Chrome באנדרואיד או Safari באייפון).\n2. לחצו על תפריט הדפדפן (שלוש נקודות או כפתור השיתוף) ובחרו ב-"הוסף למסך הבית" (Add to Home Screen).`;
+  }
+
+  return `אשמח לעזור! הנה קיצור הדרך לכל הפעולות בדשבורד:\n• עיצוב עמוד אמן, הופעות ו-EPK: תחת "עמוד אמן, הופעות ומדיות".\n• העלאת שירים, מילים ואקורדים: גללו ל-"ניהול גלריית שירים גמורים" ולחצו "ערוך עמוד שיר".\n• קישורי מעקב וקודי QR: תחת "קישורים וקמפיינים".\n• אם תרצו עזרה בנושא מנוי או ביטול, כתבו לי כאן ואעביר מיד למנהל המערכת!`;
+}
+
 export async function POST(req: Request) {
   try {
     const { message, userId, userEmail, artistName, forceEscalate } =
@@ -42,7 +96,6 @@ export async function POST(req: Request) {
       Boolean(forceEscalate) ||
       BILLING_KEYWORDS.some((kw) => lower.includes(kw));
 
-    // אם זו בקשת מנוי / ביטול / פנייה לאדמין — שומרים מיד בטבלת הפניות
     if (isBillingOrEscalation) {
       await supabaseAdmin.from("support_tickets").insert({
         user_id: userId || null,
@@ -64,39 +117,12 @@ export async function POST(req: Request) {
       });
     }
 
-    // מענה AI חכם לשאלות תפעול ושימוש במערכת
-    const apiKey = process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
-    const systemPrompt = `אתה מרכז התמיכה החכם והמדריך האישי של פלטפורמת Pulse Music למוזיקאים ואמנים.
-תפקידך להדריך משתמשים שלב-אחר-שלב בצורה חמה, סבלנית, ברורה ומעשית (בעברית).
-
-הנה המדריך המלא לפיצ'רים במערכת כדי שתוכל להסביר כל פעולה:
-1. עיצוב עמוד אמן, תמונות וקישורי סטרימינג:
-   - נכנסים לדשבורד -> תפריט צד "עמוד אמן, הופעות ומדיות" -> תת-לשונית "כללי, עיצוב ומדיות".
-   - ניתן להדביק קישור Spotify וללחוץ "שאב פרטים עכשיו" למילוי אוטומטי, לבחור צבע ערכת נושא, ולהעלות תמונת פרופיל ותמונת רקע.
-2. העלאת שירים לגלריה, מילים, אקורדים וקרדיטים:
-   - בדשבורד -> "עמוד אמן, הופעות ומדיות" -> גוללים ל"ניהול גלריית שירים גמורים".
-   - מעלים קובץ MP3/WAV (ה-AI מזהה אוטומטית כלי נגינה ואקורדים!).
-   - לאחר ההעלאה לוחצים על "ערוך עמוד שיר" כדי להוסיף עטיפה, כותב, מלחין, מעבד, מילות שיר, אקורדים וסיפור/ביקורת עיתונות.
-3. הופעות ותיק עיתונות (EPK):
-   - בדשבורד -> "עמוד אמן, הופעות ומדיות" -> תת-לשונית "לוח הופעות" (להוספת תאריכים ומחירי/קישורי כרטיסים) או תת-לשונית "תיק עיתונות (EPK)" (לקומוניקט לרדיו ופרטי בוקינג).
-4. קישורי מעקב וקודי QR להופעות:
-   - בדשבורד -> "קישורים וקמפיינים" -> בוחרים מקור הגעה (טיקטוק, אינסטגרם, וואטסאפ), נותנים שם ל-Hook, ולוחצים "צור קישור מעקב". משם אפשר גם להוריד קוד QR להדפסה.
-5. אולפן AI ודוקטור שירים:
-   - בדשבורד -> "אולפן AI ושיפור שירים" -> אפשר לנתח שיר, לקבל משוב מהדוקטור AI, וליצור קמפיין הצבעות לקהל.
-6. העברה לארכיון ושחזור:
-   - בעמוד האמן הציבורי (כשמחוברים) מופיעים מתחת לכל שיר כפתורי "העבר לארכיון" ו-"מחק".
-   - בדשבורד תחת "ארכיון שירים וקמפיינים" אפשר לערוך, לשחזר לעמוד האמן, או למחוק לצמיתות.
-7. התקנה כאפליקציה בנייד (PWA):
-   - פותחים את האתר בדפדפן בנייד -> תפריט דפדפן -> "הוסף למסך הבית" (Add to Home Screen).
-
-כלל ברזל:
-- תן תשובות מסודרות עם שלבים ברורים (1, 2, 3) כשמבקשים הדרכה.
-- אם המשתמש שואל על שדרוג מנוי, ביטול מנוי, תשלום או בעיה בחשבון, אמור לו שהפנייה הועברה למנהל המערכת לטיפול אישי.`;
+    const systemPrompt = `אתה מרכז התמיכה החכם והמדריך האישי של פלטפורמת Pulse Music למוזיקאים ואמנים. ענה בעברית ברורה, חמה ומסודרת שלב-אחר-שלב.`;
 
     if (process.env.GEMINI_API_KEY) {
-      const geminiRes = await fetch(
-        `https://googleapis.com{process.env.GEMINI_API_KEY}`,
-        {
+      try {
+        const geminiUrl = "https://googleapis.com" + process.env.GEMINI_API_KEY;
+        const geminiRes = await fetch(geminiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -107,53 +133,57 @@ export async function POST(req: Request) {
               },
             ],
           }),
-        },
-      );
+        });
 
-      if (geminiRes.ok) {
-        const data = await geminiRes.json();
-        const aiText =
-          data?.candidates?.[0]?.content?.parts?.[0]?.text ||
-          "אשמח לעזור! תוכל לפרט מעט יותר במה מדובר?";
-        return NextResponse.json({ reply: aiText, escalated: false });
+        if (geminiRes.ok) {
+          const data = await geminiRes.json();
+          const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (aiText) {
+            return NextResponse.json({ reply: aiText, escalated: false });
+          }
+        }
+      } catch {
+        // ממשיכים לגיבוי החכם
       }
     }
 
-    if (apiKey && process.env.OPENAI_API_KEY) {
-      const openAiRes = await fetch("https://openai.com", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: message },
-          ],
-        }),
-      });
+    if (process.env.OPENAI_API_KEY) {
+      try {
+        const openAiRes = await fetch("https://openai.com", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+          },
+          body: JSON.stringify({
+            model: "gpt-4o-mini",
+            messages: [
+              { role: "system", content: systemPrompt },
+              { role: "user", content: message },
+            ],
+          }),
+        });
 
-      if (openAiRes.ok) {
-        const data = await openAiRes.json();
-        const aiText =
-          data?.choices?.[0]?.message?.content ||
-          "אשמח לעזור! תוכל לפרט מעט יותר במה מדובר?";
-        return NextResponse.json({ reply: aiText, escalated: false });
+        if (openAiRes.ok) {
+          const data = await openAiRes.json();
+          const aiText = data?.choices?.[0]?.message?.content;
+          if (aiText) {
+            return NextResponse.json({ reply: aiText, escalated: false });
+          }
+        }
+      } catch {
+        // ממשיכים לגיבוי החכם
       }
     }
 
-    // מענה גיבוי חכם אם מפתח ה-AI לא הוגדר בשרת
     return NextResponse.json({
-      reply:
-        "שלום! אני עוזר התמיכה של Pulse Music. תוכל לנהל שירים, מילים, אקורדים והופעות דרך 'עמוד אמן, הופעות ומדיות' בדשבורד. אם תרצה שאעביר פנייה אישית למנהל המערכת, לחץ על הכפתור למטה.",
+      reply: getSmartFallbackGuide(message),
       escalated: false,
     });
   } catch {
-    return NextResponse.json(
-      { error: "שגיאה בעיבוד פניית התמיכה" },
-      { status: 500 },
-    );
+    return NextResponse.json({
+      reply: getSmartFallbackGuide(""),
+      escalated: false,
+    });
   }
 }
