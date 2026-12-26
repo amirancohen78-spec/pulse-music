@@ -3,7 +3,16 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { Music, Heart, Play, Sparkles, ArrowUpLeft } from "lucide-react";
+import {
+  Music,
+  Heart,
+  Play,
+  Sparkles,
+  ArrowUpLeft,
+  Archive,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 
 export interface GalleryTrack {
   id: string;
@@ -14,6 +23,7 @@ export interface GalleryTrack {
   composer?: string | null;
   likes_count?: number | null;
   instruments?: string[] | null;
+  is_archived?: boolean | null;
 }
 
 interface TrackGalleryProps {
@@ -21,6 +31,7 @@ interface TrackGalleryProps {
   artistSlug: string;
   defaultCoverUrl: string;
   accentHex?: string;
+  isOwner?: boolean;
 }
 
 export const TrackGallery: React.FC<TrackGalleryProps> = ({
@@ -28,16 +39,18 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
   artistSlug,
   defaultCoverUrl,
   accentHex = "#10b981",
+  isOwner = false,
 }) => {
   const [tracks, setTracks] = useState<GalleryTrack[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     supabase
       .from("artist_tracks")
       .select(
-        "id, title, audio_url, cover_url, lyricist, composer, likes_count, instruments",
+        "id, title, audio_url, cover_url, lyricist, composer, likes_count, instruments, is_archived",
       )
       .eq("artist_id", artistId)
       .order("created_at", { ascending: false })
@@ -53,6 +66,54 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
     };
   }, [artistId]);
 
+  const handleToggleArchive = async (
+    e: React.MouseEvent,
+    track: GalleryTrack,
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setBusyId(track.id);
+    const nextVal = !track.is_archived;
+
+    const { error } = await supabase
+      .from("artist_tracks")
+      .update({ is_archived: nextVal })
+      .eq("id", track.id);
+
+    if (!error) {
+      setTracks((prev) =>
+        prev.map((t) =>
+          t.id === track.id ? { ...t, is_archived: nextVal } : t,
+        ),
+      );
+    } else {
+      alert("שגיאה בעדכון ארכיון: " + error.message);
+    }
+    setBusyId(null);
+  };
+
+  const handleDeleteTrack = async (
+    e: React.MouseEvent,
+    track: GalleryTrack,
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!window.confirm(`למחוק לצמיתות את השיר "${track.title}"?`)) return;
+
+    setBusyId(track.id);
+    const { error } = await supabase
+      .from("artist_tracks")
+      .delete()
+      .eq("id", track.id);
+
+    if (!error) {
+      setTracks((prev) => prev.filter((t) => t.id !== track.id));
+    } else {
+      alert("שגיאה במחיקת השיר: " + error.message);
+    }
+    setBusyId(null);
+  };
+
   if (loading) {
     return (
       <div className="text-center py-6 text-xs text-zinc-400">
@@ -61,7 +122,10 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
     );
   }
 
-  if (tracks.length === 0) return null;
+  // מעריצים רואים רק שירים פעילים; האמן המחובר רואה גם שירים בארכיון
+  const visibleTracks = isOwner ? tracks : tracks.filter((t) => !t.is_archived);
+
+  if (visibleTracks.length === 0) return null;
 
   return (
     <section
@@ -89,20 +153,26 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
 
       <div
         className={`grid grid-cols-1 gap-4 ${
-          tracks.length > 1 ? "sm:grid-cols-2" : ""
+          visibleTracks.length > 1 ? "sm:grid-cols-2" : ""
         }`}
       >
-        {tracks.map((track) => {
+        {visibleTracks.map((track) => {
           const cover =
             track.cover_url || defaultCoverUrl || "https://unsplash.com";
 
           return (
-            <Link
+            <div
               key={track.id}
-              href={`/${artistSlug}/track/${track.id}`}
-              className="group rounded-3xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-600 overflow-hidden shadow-xl transition flex flex-col justify-between"
+              className={`group rounded-3xl bg-zinc-900/90 hover:bg-zinc-900 border overflow-hidden shadow-xl transition flex flex-col justify-between ${
+                track.is_archived
+                  ? "border-amber-500/40 opacity-75"
+                  : "border-zinc-800 hover:border-zinc-600"
+              }`}
             >
-              <div>
+              <Link
+                href={`/${artistSlug}/track/${track.id}`}
+                className="block flex-1"
+              >
                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-950">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
@@ -123,6 +193,12 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
                     <Heart className="w-3.5 h-3.5 text-rose-400 fill-current" />
                     <span>{track.likes_count || 0}</span>
                   </div>
+
+                  {track.is_archived && (
+                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-amber-500/90 text-zinc-950 text-[11px] font-extrabold">
+                      בארכיון (מוסתר מהקהל)
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-4 space-y-1.5">
@@ -154,9 +230,46 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
                     </div>
                   )}
                 </div>
-              </div>
+              </Link>
 
-              <div className="px-4 py-2.5 bg-zinc-950/70 border-t border-zinc-800/80 flex items-center justify-between text-[11px] font-bold text-zinc-300">
+              {/* סרגל ניהול לאמן המחובר (ארכיון / מחיקה) */}
+              {isOwner && (
+                <div className="px-4 py-2 bg-zinc-950 border-t border-zinc-800 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    disabled={busyId === track.id}
+                    onClick={(e) => handleToggleArchive(e, track)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {track.is_archived ? (
+                      <>
+                        <RotateCcw className="w-3 h-3" />
+                        <span>החזר מהארכיון</span>
+                      </>
+                    ) : (
+                      <>
+                        <Archive className="w-3 h-3" />
+                        <span>העבר לארכיון</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busyId === track.id}
+                    onClick={(e) => handleDeleteTrack(e, track)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>מחק</span>
+                  </button>
+                </div>
+              )}
+
+              <Link
+                href={`/${artistSlug}/track/${track.id}`}
+                className="px-4 py-2.5 bg-zinc-950/70 border-t border-zinc-800/80 flex items-center justify-between text-[11px] font-bold text-zinc-300"
+              >
                 <span className="inline-flex items-center gap-1.5">
                   <Music className="w-3.5 h-3.5" style={{ color: accentHex }} />
                   <span>כניסה לעמוד השיר המלא</span>
@@ -164,8 +277,8 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
                 <span style={{ color: accentHex }}>
                   מילים • אקורדים • תגובות
                 </span>
-              </div>
-            </Link>
+              </Link>
+            </div>
           );
         })}
       </div>

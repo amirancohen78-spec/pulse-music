@@ -266,6 +266,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
               artistSlug={artistRecord.artist_slug}
               defaultCoverUrl={defaultCover}
               accentHex={theme.hex}
+              isOwner={isOwner}
             />
 
             <PreSaveCampaign
