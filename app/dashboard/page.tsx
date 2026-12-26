@@ -27,11 +27,12 @@ import { PulseFunnelAnalytics } from "@/components/PulseFunnelAnalytics";
 import { AppInstallPrompt } from "@/components/AppInstallPrompt";
 import { FanWall } from "@/components/FanWall";
 import { AIReleaseDoctor } from "@/components/AIReleaseDoctor";
+import { AdminUpgradeManager } from "@/components/AdminUpgradeManager";
+import { ArchiveManager } from "@/components/ArchiveManager";
 import {
   DashboardSidebar,
   DashboardCategory,
 } from "@/components/DashboardSidebar";
-import { AdminUpgradeManager } from "@/components/AdminUpgradeManager";
 
 interface Artist {
   id: string;
@@ -71,14 +72,12 @@ export default function DashboardPage() {
   });
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
-
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [source, setSource] = useState<string>("tiktok");
   const [hookLabel, setHookLabel] = useState("");
   const [creating, setCreating] = useState(false);
   const [activeCategory, setActiveCategory] =
     useState<DashboardCategory>("overview");
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
   const handleManualRefresh = () => {
     setIsRefreshing(true);
     setRefreshTrigger((p) => p + 1);
@@ -122,6 +121,7 @@ export default function DashboardPage() {
     await supabase.auth.signOut();
     router.replace("/login");
   };
+
   useEffect(() => {
     if (!authChecked) return;
     let isMounted = true;
@@ -218,7 +218,6 @@ export default function DashboardPage() {
       isMounted = false;
     };
   }, [refreshTrigger, authChecked]);
-
   useEffect(() => {
     if (!artist?.id) return;
     const channel = supabase
@@ -258,6 +257,7 @@ export default function DashboardPage() {
     }
     setCreating(false);
   };
+
   if (!authChecked) return null;
   if (loading)
     return (
@@ -322,7 +322,6 @@ export default function DashboardPage() {
               />
               <span>{isRefreshing ? "מרענן..." : "רענן"}</span>
             </button>
-
             <button
               type="button"
               onClick={() => setActiveCategory("settings")}
@@ -369,8 +368,8 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
-        <AdminUpgradeManager onApproved={handleManualRefresh} />
 
+        <AdminUpgradeManager onApproved={handleManualRefresh} />
         <AppInstallPrompt accentHex="#10b981" />
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">
@@ -378,7 +377,6 @@ export default function DashboardPage() {
             activeCategory={activeCategory}
             onSelectCategory={setActiveCategory}
           />
-
           <main className="flex-1 w-full min-w-0 space-y-6">
             {activeCategory === "overview" && (
               <>
@@ -441,7 +439,6 @@ export default function DashboardPage() {
                 </div>
               </>
             )}
-
             {activeCategory === "campaigns" && (
               <>
                 <form
@@ -498,6 +495,7 @@ export default function DashboardPage() {
                 />
               </>
             )}
+
             {activeCategory === "ai_studio" && (
               <>
                 <AiStudioAnalyzer
@@ -512,7 +510,6 @@ export default function DashboardPage() {
                 <DistributionGuides />
               </>
             )}
-
             {activeCategory === "community" && (
               <>
                 <FanWall
@@ -560,6 +557,13 @@ export default function DashboardPage() {
 
                 <FinishedTracksManager artistId={artist.id} />
               </>
+            )}
+
+            {activeCategory === "archive" && (
+              <ArchiveManager
+                artistId={artist.id}
+                onRestored={handleManualRefresh}
+              />
             )}
           </main>
         </div>

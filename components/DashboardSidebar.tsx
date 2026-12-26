@@ -7,6 +7,7 @@ import {
   Sparkles,
   HeartHandshake,
   Palette,
+  Archive,
 } from "lucide-react";
 
 export type DashboardCategory =
@@ -14,7 +15,8 @@ export type DashboardCategory =
   | "campaigns"
   | "ai_studio"
   | "community"
-  | "settings";
+  | "settings"
+  | "archive";
 
 interface DashboardSidebarProps {
   activeCategory: DashboardCategory;
@@ -56,6 +58,12 @@ export const DASHBOARD_CATEGORIES: {
     label: "עמוד אמן, הופעות ומדיות",
     subtitle: "עיצוב, EPK, הופעות ושירים מוגמרים",
     icon: <Palette className="w-4 h-4" />,
+  },
+  {
+    key: "archive",
+    label: "ארכיון שירים וקמפיינים",
+    subtitle: "עריכה, שחזור ומחיקה לצמיתות",
+    icon: <Archive className="w-4 h-4" />,
   },
 ];
 
