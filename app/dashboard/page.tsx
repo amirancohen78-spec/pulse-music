@@ -31,6 +31,7 @@ import {
   DashboardSidebar,
   DashboardCategory,
 } from "@/components/DashboardSidebar";
+import { AdminUpgradeManager } from "@/components/AdminUpgradeManager";
 
 interface Artist {
   id: string;
@@ -354,6 +355,7 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
+        <AdminUpgradeManager />
 
         <AppInstallPrompt accentHex="#10b981" />
 
