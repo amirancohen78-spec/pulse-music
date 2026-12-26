@@ -1,11 +1,22 @@
 import { ImageResponse } from "next/og";
-import { supabase } from "@/lib/supabase";
-import { getArtistTheme } from "@/lib/themes";
+import { supabase } from "../../../../lib/supabase";
+import { getArtistTheme } from "../../../../lib/themes";
 
 export const runtime = "edge";
 export const alt = "Pulse Music Track Preview";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
+
+function fixHebrew(text: string): string {
+  if (!/[\u0590-\u05FF]/.test(text)) return text;
+  return text
+    .split(" ")
+    .reverse()
+    .map((word) =>
+      /[\u0590-\u05FF]/.test(word) ? word.split("").reverse().join("") : word,
+    )
+    .join(" ");
+}
 
 export default async function TrackOgImage({
   params,
@@ -60,7 +71,6 @@ export default async function TrackOgImage({
         fontFamily: "sans-serif",
       }}
     >
-      {/* צד שמאל: עטיפת השיר */}
       <div
         style={{
           width: "390px",
@@ -84,19 +94,12 @@ export default async function TrackOgImage({
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
           />
         ) : (
-          <div
-            style={{
-              fontSize: "96px",
-              fontWeight: 900,
-              color: theme.hex,
-            }}
-          >
+          <div style={{ fontSize: "96px", fontWeight: 900, color: theme.hex }}>
             ♪
           </div>
         )}
       </div>
 
-      {/* צד ימין: פרטי השיר, האמן וגלי קול */}
       <div
         style={{
           display: "flex",
@@ -109,7 +112,6 @@ export default async function TrackOgImage({
           textAlign: "right",
         }}
       >
-        {/* תגית מותג */}
         <div
           style={{
             display: "flex",
@@ -124,10 +126,9 @@ export default async function TrackOgImage({
             fontWeight: 800,
           }}
         >
-          <span>PULSE MUSIC • האזנה, מילים ואקורדים</span>
+          <span>PULSE MUSIC • {fixHebrew("האזנה, מילים ואקורדים")}</span>
         </div>
 
-        {/* כותרת השיר + שם האמן */}
         <div
           style={{
             display: "flex",
@@ -136,39 +137,21 @@ export default async function TrackOgImage({
             gap: "12px",
           }}
         >
-          <div
-            style={{
-              fontSize: "58px",
-              fontWeight: 900,
-              lineHeight: 1.15,
-              color: "#ffffff",
-            }}
-          >
-            {trackTitle}
+          <div style={{ fontSize: "58px", fontWeight: 900, lineHeight: 1.15 }}>
+            {fixHebrew(trackTitle)}
           </div>
-          <div
-            style={{
-              fontSize: "34px",
-              fontWeight: 700,
-              color: theme.hex,
-            }}
-          >
-            {artistName}
+          <div style={{ fontSize: "34px", fontWeight: 700, color: theme.hex }}>
+            {fixHebrew(artistName)}
           </div>
           {credits && (
             <div
-              style={{
-                fontSize: "22px",
-                color: "#a1a1aa",
-                marginTop: "4px",
-              }}
+              style={{ fontSize: "22px", color: "#a1a1aa", marginTop: "4px" }}
             >
-              {credits}
+              {fixHebrew(credits)}
             </div>
           )}
         </div>
 
-        {/* ויזואליזציית גלי קול */}
         <div
           style={{
             display: "flex",

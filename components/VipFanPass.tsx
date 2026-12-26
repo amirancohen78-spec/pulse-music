@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Ticket,
@@ -34,7 +34,7 @@ export const VipFanPass: React.FC<VipFanPassProps> = ({
   const [pass, setPass] = useState<VipPassData | null>(() => {
     if (typeof window === "undefined") return null;
     try {
-      const saved = localStorage.getItem(`pulse_vip_pass_${artistId}`);
+      const saved = localStorage.getItem("pulse_vip_pass_" + artistId);
       return saved ? (JSON.parse(saved) as VipPassData) : null;
     } catch {
       return null;
@@ -51,12 +51,12 @@ export const VipFanPass: React.FC<VipFanPassProps> = ({
     setIssuing(true);
 
     const randomNum = Math.floor(1000 + Math.random() * 9000);
-    const passCode = `VIP-${artistSlug.toUpperCase().slice(0, 6)}-${randomNum}`;
+    const passCode =
+      "VIP-" + artistSlug.toUpperCase().slice(0, 6) + "-" + randomNum;
 
-    // שמירה ברשימת המעריצים של האמן ב-Supabase
     await supabase.from("fan_leads").insert({
       artist_id: artistId,
-      contact: `${fanName.trim()} | ${contact.trim()} (${passCode})`,
+      contact: fanName.trim() + " | " + contact.trim() + " (" + passCode + ")",
     });
 
     const newPass: VipPassData = {
@@ -68,7 +68,7 @@ export const VipFanPass: React.FC<VipFanPassProps> = ({
 
     try {
       localStorage.setItem(
-        `pulse_vip_pass_${artistId}`,
+        "pulse_vip_pass_" + artistId,
         JSON.stringify(newPass),
       );
     } catch {
@@ -78,22 +78,33 @@ export const VipFanPass: React.FC<VipFanPassProps> = ({
     setPass(newPass);
     setIssuing(false);
   };
+
   const handleCopyInvite = () => {
     if (!pass) return;
-    const shareUrl = `${window.location.origin}/${artistSlug}?ref=${encodeURIComponent(pass.fanName)}`;
+    const shareUrl =
+      window.location.origin +
+      "/" +
+      artistSlug +
+      "?ref=" +
+      encodeURIComponent(pass.fanName);
     void navigator.clipboard.writeText(shareUrl);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
 
   if (pass) {
-    const qrPayload = `${window.location.origin}/${artistSlug}?vip=${encodeURIComponent(pass.passCode)}`;
-    const qrImageUrl = `https://qrserver.com{encodeURIComponent(qrPayload)}`;
+    const qrPayload =
+      window.location.origin +
+      "/" +
+      artistSlug +
+      "?vip=" +
+      encodeURIComponent(pass.passCode);
+    const qrImageUrl = "https://qrserver.com" + encodeURIComponent(qrPayload);
 
     return (
       <div
         dir="rtl"
-        style={{ borderColor: `${accentHex}55` }}
+        style={{ borderColor: accentHex + "55" }}
         className="w-full max-w-2xl mx-auto rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 border-2 p-6 shadow-2xl space-y-5 text-right"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
@@ -105,9 +116,9 @@ export const VipFanPass: React.FC<VipFanPassProps> = ({
           </div>
           <span
             style={{
-              backgroundColor: `${accentHex}20`,
+              backgroundColor: accentHex + "20",
               color: accentHex,
-              borderColor: `${accentHex}45`,
+              borderColor: accentHex + "45",
             }}
             className="inline-flex items-center gap-1 px-3 py-1 rounded-full border text-xs font-bold"
           >
@@ -177,6 +188,7 @@ export const VipFanPass: React.FC<VipFanPassProps> = ({
       </div>
     );
   }
+
   return (
     <div
       dir="rtl"
@@ -185,9 +197,9 @@ export const VipFanPass: React.FC<VipFanPassProps> = ({
       <div className="space-y-1">
         <span
           style={{
-            backgroundColor: `${accentHex}20`,
+            backgroundColor: accentHex + "20",
             color: accentHex,
-            borderColor: `${accentHex}45`,
+            borderColor: accentHex + "45",
           }}
           className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full border mb-1"
         >
