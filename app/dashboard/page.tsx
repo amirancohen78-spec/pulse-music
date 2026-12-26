@@ -76,6 +76,13 @@ export default function DashboardPage() {
   const [creating, setCreating] = useState(false);
   const [activeCategory, setActiveCategory] =
     useState<DashboardCategory>("overview");
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleManualRefresh = () => {
+    setIsRefreshing(true);
+    setRefreshTrigger((p) => p + 1);
+    setTimeout(() => setIsRefreshing(false), 700);
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -303,12 +310,18 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setRefreshTrigger((p) => p + 1)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-sm text-zinc-300 cursor-pointer"
+              onClick={handleManualRefresh}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-sm text-zinc-300 cursor-pointer transition active:scale-95 disabled:opacity-60"
             >
-              <RefreshCw className="w-4 h-4" />
-              <span>רענן</span>
+              <RefreshCw
+                className={`w-4 h-4 text-emerald-400 transition-transform ${
+                  isRefreshing ? "animate-spin" : ""
+                }`}
+              />
+              <span>{isRefreshing ? "מרענן..." : "רענן"}</span>
             </button>
+
             <button
               type="button"
               onClick={() => setActiveCategory("settings")}
