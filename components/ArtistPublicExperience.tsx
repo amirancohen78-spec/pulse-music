@@ -281,6 +281,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
           </nav>
         </aside>
         <main className="flex-1 w-full min-w-0 space-y-6">
+          {/* קטגוריה 1: השקה והאזנה */}
           {activeCategory === "music" && (
             <>
               {artistRecord.hook_preview_url && (
@@ -328,6 +329,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
             </>
           )}
 
+          {/* קטגוריה 2: הופעות */}
           {activeCategory === "tour" && (
             <TourDates
               artistName={artistName}
@@ -336,6 +338,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
             />
           )}
 
+          {/* קטגוריה 3: מילים וסטורי */}
           {activeCategory === "lyrics" && (
             <LyricsStoryCard
               artistName={artistName}
@@ -352,6 +355,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
             />
           )}
 
+          {/* קטגוריה 4: קהילה ושגרירים */}
           {activeCategory === "community" && (
             <>
               <FanWall
@@ -369,6 +373,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
             </>
           )}
 
+          {/* קטגוריה 5: תיק עיתונות דיגיטלי (EPK) */}
           {activeCategory === "epk" && (
             <ArtistEPK
               artistName={artistName}
@@ -389,6 +394,8 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
                   ? artistRecord.epk_photos
                   : [{ id: "cover", url: defaultCover, caption: "תמונת פרומו" }]
               }
+              singleTitle={artistRecord.presave_track_title || undefined}
+              singleAudioUrl={artistRecord.hook_preview_url || undefined}
               bookingEmail={artistRecord.booking_email || undefined}
               bookingPhone={artistRecord.booking_phone || undefined}
               onTrackEvent={trackEvent}
