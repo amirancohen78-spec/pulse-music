@@ -7,7 +7,7 @@ import { SupportWidget } from "../../components/SupportWidget";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
-const SITE_URL = "https://vercel.app";
+const SITE_URL = "https://" + "pulse-il" + ".vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: `${SITE_URL}/opengraph-image`,
+        url: SITE_URL + "/opengraph-image",
         width: 1200,
         height: 630,
         alt: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
@@ -40,8 +40,9 @@ export const metadata: Metadata = {
     title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
     description:
       "עמוד אמן דינמי, גלריית שירים ואקורדים, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
-    images: [`${SITE_URL}/opengraph-image`],
+    images: [SITE_URL + "/opengraph-image"],
   },
+
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
