@@ -23,7 +23,7 @@ export async function GET() {
     "עמוד אמן דינמי • גלריית שירים ואקורדים • קישורי מעקב חיים • אולפן AI",
   );
 
-  return new ImageResponse(
+  const imgRes = new ImageResponse(
     <div
       style={{
         width: "1200px",
@@ -109,13 +109,17 @@ export async function GET() {
         ))}
       </div>
     </div>,
-    {
-      width: 1200,
-      height: 630,
-      headers: {
-        "Content-Type": "image/png",
-        "Cache-Control": "public, max-age=3600, s-maxage=3600",
-      },
-    },
+    { width: 1200, height: 630 },
   );
+
+  const buffer = await imgRes.arrayBuffer();
+
+  return new Response(buffer, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/png",
+      "Content-Length": buffer.byteLength.toString(),
+      "Cache-Control": "public, max-age=86400, s-maxage=86400",
+    },
+  });
 }
