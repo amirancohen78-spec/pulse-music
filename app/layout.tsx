@@ -8,7 +8,10 @@ import { SupportWidget } from "@/components/SupportWidget";
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
 const SITE_URL = "https://" + "pulse-il" + ".vercel.app";
-const OG_IMAGE_URL = "https://supabase.co";
+const OG_IMAGE_URL =
+  "https://" +
+  "wkgkzxarqyqmiibhvfsh" +
+  ".supabase.co/storage/v1/object/public/tracks/og-cover.png";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
