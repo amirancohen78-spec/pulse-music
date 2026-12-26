@@ -71,6 +71,7 @@ export default function DashboardPage() {
   });
   const [loading, setLoading] = useState(true);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+
   const [source, setSource] = useState<string>("tiktok");
   const [hookLabel, setHookLabel] = useState("");
   const [creating, setCreating] = useState(false);
@@ -368,7 +369,7 @@ export default function DashboardPage() {
             </button>
           </div>
         </div>
-        <AdminUpgradeManager />
+        <AdminUpgradeManager onApproved={handleManualRefresh} />
 
         <AppInstallPrompt accentHex="#10b981" />
 

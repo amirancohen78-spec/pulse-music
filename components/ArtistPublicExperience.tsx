@@ -1,4 +1,5 @@
 "use client";
+import { TourDates } from "./TourDates";
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
@@ -7,7 +8,6 @@ import { ArtistThemeConfig } from "@/lib/themes";
 import { ArtistMarketingData } from "./ArtistMarketingTabs";
 import HookPlayer from "./HookPlayer";
 import { PreSaveCampaign } from "./PreSaveCampaign";
-import { TourDates } from "./TourDates";
 import { LyricsStoryCard } from "./LyricsStoryCard";
 import { ArtistEPK } from "./ArtistEPK";
 import { FanWall } from "./FanWall";
@@ -32,7 +32,9 @@ interface ArtistPublicExperienceProps {
     user_id?: string | null;
     youtube_url?: string | null;
     hook_preview_url?: string | null;
+    tour_shows?: React.ComponentProps<typeof TourDates>["shows"] | null;
   };
+
   artistName: string;
   artistBio: string;
   coverUrl: string | null;

@@ -13,8 +13,13 @@ interface UpgradeRequestProfile {
   plan_tier: string | null;
   requested_plan: string | null;
 }
+interface AdminUpgradeManagerProps {
+  onApproved?: () => void;
+}
 
-export const AdminUpgradeManager: React.FC = () => {
+export const AdminUpgradeManager: React.FC<AdminUpgradeManagerProps> = ({
+  onApproved,
+}) => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [requests, setRequests] = useState<UpgradeRequestProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,6 +88,10 @@ export const AdminUpgradeManager: React.FC = () => {
       reloadRequests();
     } else {
       alert("שגיאה באישור השדרוג: " + error.message);
+    }
+    if (!error) {
+      reloadRequests();
+      onApproved?.();
     }
   };
 

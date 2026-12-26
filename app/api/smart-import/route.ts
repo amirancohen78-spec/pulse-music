@@ -53,7 +53,6 @@ export async function POST(req: Request) {
     // 1. YouTube (עם גיבוי מלא גם אם oEmbed חסום)
     if (platform === "youtube") {
       const videoId = extractYouTubeId(cleanUrl);
-      const canonicalUrl = videoId ? `https://youtube.com{videoId}` : cleanUrl;
       const hqThumb = videoId ? `https://ytimg.com{videoId}/hqdefault.jpg` : "";
 
       let title = "סרטון YouTube";

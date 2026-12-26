@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import { Clock, FileText, Calendar, Quote } from "lucide-react";
 import { PreSaveCampaign } from "./PreSaveCampaign";
 import { ArtistEPK, PressPhoto } from "./ArtistEPK";
-import { TourDates, ShowEvent } from "./TourDates";
 import { LyricsStoryCard } from "./LyricsStoryCard";
 import { WhatsAppQuickButton } from "./WhatsAppQuickButton";
 import { getArtistTheme } from "@/lib/themes";
@@ -25,7 +24,6 @@ export interface ArtistMarketingData {
   epk_photos?: PressPhoto[] | null;
   booking_email?: string | null;
   booking_phone?: string | null;
-  tour_shows?: ShowEvent[] | null;
   lyrics_track_title?: string | null;
   lyrics_text?: string | null;
   whatsapp_phone?: string | null;
