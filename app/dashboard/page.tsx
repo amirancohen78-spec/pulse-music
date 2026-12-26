@@ -34,6 +34,8 @@ import {
   DashboardCategory,
 } from "@/components/DashboardSidebar";
 import { AdminSupportManager } from "@/components/AdminSupportManager";
+import { ArtistCalendarWidget } from "@/components/ArtistCalendarWidget";
+
 interface Artist {
   id: string;
   artist_slug: string;
@@ -405,6 +407,28 @@ export default function DashboardPage() {
                   views24h={pulseStats.views24h}
                   hookPlays24h={pulseStats.hookPlays24h}
                   outboundClicks24h={pulseStats.outbound24h}
+                />
+                <ArtistCalendarWidget
+                  artistId={artist.id}
+                  tourShows={
+                    (
+                      artist as {
+                        tour_shows?: {
+                          date: string;
+                          venue: string;
+                          city: string;
+                        }[];
+                      }
+                    ).tour_shows
+                  }
+                  releaseDate={
+                    (artist as { presave_release_date?: string })
+                      .presave_release_date
+                  }
+                  releaseTitle={
+                    (artist as { presave_track_title?: string })
+                      .presave_track_title
+                  }
                 />
 
                 <PulseFunnelAnalytics
