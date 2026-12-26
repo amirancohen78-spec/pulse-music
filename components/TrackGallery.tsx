@@ -13,6 +13,8 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import { Sliders, Lock } from "lucide-react";
+import { StudioAndPlaybackModal } from "./StudioAndPlaybackModal";
 
 export interface GalleryTrack {
   id: string;
@@ -44,6 +46,7 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
   const [tracks, setTracks] = useState<GalleryTrack[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [studioTrack, setStudioTrack] = useState<GalleryTrack | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -231,6 +234,29 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
                   )}
                 </div>
               </Link>
+              <div className="px-4 pb-2.5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStudioTrack(track)}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-zinc-800/90 hover:bg-zinc-800 border border-zinc-700 text-xs font-extrabold text-white cursor-pointer"
+                >
+                  <Sliders
+                    className="w-3.5 h-3.5"
+                    style={{ color: accentHex }}
+                  />
+                  <span>סטודיו ואימון</span>
+                </button>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => setStudioTrack(track)}
+                    className="inline-flex items-center justify-center gap-1 py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-extrabold cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>פלייבק</span>
+                  </button>
+                )}
+              </div>
 
               {/* סרגל ניהול לאמן המחובר (ארכיון / מחיקה) */}
               {isOwner && (
@@ -282,6 +308,14 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
           );
         })}
       </div>
+      <StudioAndPlaybackModal
+        key={studioTrack?.id || "closed"}
+        track={studioTrack}
+        isOpen={!!studioTrack}
+        onClose={() => setStudioTrack(null)}
+        isOwner={isOwner}
+        accentHex={accentHex}
+      />
     </section>
   );
 };

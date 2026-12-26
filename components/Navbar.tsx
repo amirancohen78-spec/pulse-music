@@ -98,6 +98,16 @@ export function Navbar() {
           >
             גלה אמנים 🎧
           </Link>
+          <Link
+            href="/gigs"
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+              pathname === "/gigs"
+                ? "bg-emerald-500 text-zinc-950"
+                : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+            }`}
+          >
+            לוח נגנים 🎸
+          </Link>
 
           {userEmail && (
             <div className="hidden items-center gap-2 text-sm md:flex">
@@ -208,6 +218,13 @@ export function Navbar() {
               {planTier.toUpperCase()}
             </span>
           </div>
+          <Link
+            href="/gigs"
+            onClick={() => setMobileOpen(false)}
+            className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-purple-300"
+          >
+            לוח נגנים והופעות 🎸
+          </Link>
 
           <Link
             href="/studio"
