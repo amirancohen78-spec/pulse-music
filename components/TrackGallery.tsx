@@ -89,7 +89,9 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {tracks.map((track) => {
-          const cover = track.cover_url || defaultCoverUrl;
+          const cover =
+            track.cover_url || defaultCoverUrl || "https://unsplash.com";
+
           return (
             <Link
               key={track.id}
@@ -97,14 +99,14 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
               className="group rounded-3xl bg-zinc-900/90 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-600 overflow-hidden shadow-xl transition flex flex-col justify-between"
             >
               <div>
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-950">
+                <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-950">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={cover}
                     alt={track.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                    className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/30 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-transparent to-transparent" />
 
                   <div
                     style={{ backgroundColor: accentHex }}
