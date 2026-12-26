@@ -165,24 +165,33 @@ export const LyricsStoryCard: React.FC<LyricsStoryCardProps> = ({
   const handleNativeShare = async () => {
     setGenerating(true);
     try {
+      const shareText = `"${selectedLines.join(" / ")}"\nמתוך השיר "${trackTitle}" של ${artistName} 🎶\n${typeof window !== "undefined" ? window.location.href : ""}`;
       const blob = await buildStoryBlob();
-      if (!blob) return;
-      const file = new File([blob], `${trackTitle}-story.png`, {
-        type: "image/png",
-      });
 
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          files: [file],
-          title: `${trackTitle} - ${artistName}`,
-          text: `"${selectedLines.join(" / ")}" — מתוך השיר "${trackTitle}" של ${artistName}`,
+      if (blob) {
+        const file = new File([blob], `${trackTitle}-story.png`, {
+          type: "image/png",
         });
-        onTrackEvent?.("lyrics_story_share", { trackTitle });
-      } else {
-        await handleDownloadStory();
+
+        // בנייד: פותח תפריט שיתוף מובנה עם תמונה + טקסט
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `${trackTitle} - ${artistName}`,
+            text: shareText,
+          });
+          onTrackEvent?.("lyrics_story_share", { trackTitle });
+          return;
+        }
       }
+
+      // במחשב: מוריד את התמונה וגם פותח ישירות את וואטסאפ עם הציטוט והקישור
+      await handleDownloadStory();
+      const waUrl = `https://whatsapp.com{encodeURIComponent(shareText)}`;
+      window.open(waUrl, "_blank", "noopener,noreferrer");
+      onTrackEvent?.("lyrics_story_whatsapp_desktop", { trackTitle });
     } catch {
-      // user cancelled share
+      // המשתמש ביטל את השיתוף
     } finally {
       setGenerating(false);
     }
