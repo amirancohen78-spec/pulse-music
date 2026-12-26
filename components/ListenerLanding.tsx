@@ -112,9 +112,7 @@ export function ListenerLanding({
   };
 
   const shownVariants = useMemo(() => {
-    const activeList = isOwner
-      ? localVariants
-      : localVariants.filter((v) => !v.is_archived);
+    const activeList = localVariants.filter((v) => !v.is_archived);
 
     if (activeList.length <= 2) return activeList;
     if (campaign.mode === "focus") return activeList.slice(0, 1);

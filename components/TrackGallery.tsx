@@ -123,7 +123,7 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
   }
 
   // מעריצים רואים רק שירים פעילים; האמן המחובר רואה גם שירים בארכיון
-  const visibleTracks = isOwner ? tracks : tracks.filter((t) => !t.is_archived);
+  const visibleTracks = tracks.filter((t) => !t.is_archived);
 
   if (visibleTracks.length === 0) return null;
 
