@@ -61,6 +61,10 @@ export default function ProfileSettingsForm({
   onSaved,
 }: ProfileSettingsProps) {
   const [saving, setSaving] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState<
+    "general" | "launch" | "tour" | "epk"
+  >("general");
+
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingBanner, setUploadingBanner] = useState(false);
 
@@ -323,409 +327,466 @@ export default function ProfileSettingsForm({
           <span>{saving ? "שומר..." : "שמור שינויים"}</span>
         </button>
       </div>
-      <div className="p-3.5 rounded-2xl bg-[#1DB954]/10 border border-[#1DB954]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="text-xs">
-          <span className="font-bold text-[#1DB954] block">
-            ⚡ מילוי אוטומטי מ-Spotify
-          </span>
-          <span className="text-zinc-400">
-            הדבק למטה קישור בשדה Spotify URL ולחץ לשאיבת תמונה ושם שיר
-          </span>
-        </div>
-        <button
-          type="button"
-          disabled={importingSpotify}
-          onClick={handleSpotifyImport}
-          className="px-4 py-2 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-zinc-950 font-bold text-xs shrink-0 transition cursor-pointer disabled:opacity-50"
-        >
-          {importingSpotify ? "שואב פרטים..." : "שאב פרטים עכשיו"}
-        </button>
+
+      {/* סרגל 4 תתי-לשוניות פנימיות */}
+      <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-zinc-950 border border-zinc-800">
+        {[
+          { key: "general", label: "🎨 כללי, עיצוב ומדיות" },
+          { key: "launch", label: "⏳ השקה, מילים ווואטסאפ" },
+          { key: "tour", label: "🎤 לוח הופעות" },
+          { key: "epk", label: "📰 תיק עיתונות (EPK)" },
+        ].map((tab) => {
+          const isActive = activeSubTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() =>
+                setActiveSubTab(
+                  tab.key as "general" | "launch" | "tour" | "epk",
+                )
+              }
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex-1 sm:flex-none text-center ${
+                isActive
+                  ? "bg-emerald-500 text-zinc-950 shadow-md"
+                  : "text-zinc-400 hover:text-white hover:bg-zinc-900"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-zinc-950 border border-zinc-800">
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-zinc-300">
-            תמונת אמן / פרופיל
-          </label>
-          <div className="flex items-center gap-3">
-            {cover && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={cover}
-                alt="Artist"
-                className="w-14 h-14 rounded-xl object-cover border border-zinc-700"
-              />
-            )}
-            <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-emerald-500/40 text-xs text-emerald-300 cursor-pointer transition">
-              {uploadingCover ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Upload className="w-4 h-4" />
-              )}
-              <span>{uploadingCover ? "מעלה תמונה..." : "העלה תמונת אמן"}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) =>
-                  e.target.files?.[0] &&
-                  handleImageUpload(e.target.files[0], "cover")
-                }
-                className="hidden"
-              />
-            </label>
+      {/* תת-לשונית 1: כללי, עיצוב ומדיות */}
+      <div className={activeSubTab === "general" ? "space-y-6" : "hidden"}>
+        <div className="p-3.5 rounded-2xl bg-[#1DB954]/10 border border-[#1DB954]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs">
+            <span className="font-bold text-[#1DB954] block">
+              ⚡ מילוי אוטומטי מ-Spotify
+            </span>
+            <span className="text-zinc-400">
+              הדבק למטה קישור בשדה Spotify URL ולחץ לשאיבת תמונה ושם שיר
+            </span>
           </div>
-        </div>
-
-        <div className="space-y-2">
-          <label className="block text-xs font-bold text-zinc-300">
-            תמונת רקע משתקפת (Banner)
-          </label>
-          <div className="flex items-center gap-3">
-            {banner && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={banner}
-                alt="Banner"
-                className="w-20 h-14 rounded-xl object-cover border border-zinc-700"
-              />
-            )}
-            <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-purple-500/40 text-xs text-purple-300 cursor-pointer transition">
-              {uploadingBanner ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Upload className="w-4 h-4" />
-              )}
-              <span>{uploadingBanner ? "מעלה רקע..." : "העלה תמונת רקע"}</span>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) =>
-                  e.target.files?.[0] &&
-                  handleImageUpload(e.target.files[0], "banner")
-                }
-                className="hidden"
-              />
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-xs text-zinc-400 mb-1">
-            שם האמן / השיר
-          </label>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-zinc-400 mb-1">
-            כתובת קישור באנגלית (Slug)
-          </label>
-          <input
-            type="text"
-            required
-            dir="ltr"
-            value={slug}
-            onChange={(e) => setSlug(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-zinc-400 mb-1">מצב השקה</label>
-          <select
-            value={releaseMode}
-            onChange={(e) =>
-              setReleaseMode(e.target.value as "pre_save" | "live")
-            }
-            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-          >
-            <option value="live">השיר באוויר (Live)</option>
-            <option value="pre_save">לפני השקה (Pre-Save)</option>
-          </select>
-        </div>
-        <div>
-          <label className="block text-xs text-zinc-400 mb-1.5">
-            צבע ערכת נושא לעמוד האמן
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {Object.values(ARTIST_THEMES).map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => setThemeColor(t.key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition cursor-pointer ${
-                  themeColor === t.key
-                    ? "border-white bg-zinc-800 text-white scale-105"
-                    : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
-                }`}
-              >
-                <span
-                  className="w-3 h-3 rounded-full shrink-0"
-                  style={{ backgroundColor: t.hex }}
-                />
-                <span>{t.label.split(" ")[0]}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {fields.map((f) => (
-          <div key={f.label}>
-            <label className="block text-xs text-zinc-400 mb-1">
-              {f.label}
-            </label>
-            <input
-              type="url"
-              dir="ltr"
-              value={f.val}
-              onChange={(e) => f.set(e.target.value)}
-              placeholder={f.ph}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
-            />
-          </div>
-        ))}
-      </div>
-      <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
-        <h3 className="text-sm font-bold text-emerald-400">
-          ⏳ קמפיין Pre-Save וספירה לאחור
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs text-zinc-400 mb-1">
-              שם הסינגל להשקה
-            </label>
-            <input
-              type="text"
-              value={presaveTitle}
-              onChange={(e) => setPresaveTitle(e.target.value)}
-              placeholder="לדוגמה: כל הלילה"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400 mb-1">
-              תאריך ושעת שחרור
-            </label>
-            <input
-              type="datetime-local"
-              dir="ltr"
-              value={presaveDate}
-              onChange={(e) => setPresaveDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
-        <h3 className="text-sm font-bold text-purple-400">
-          📰 תיק עיתונות דיגיטלי (EPK)
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs text-zinc-400 mb-1">
-              ז׳אנר מוזיקלי
-            </label>
-            <input
-              type="text"
-              value={epkGenre}
-              onChange={(e) => setEpkGenre(e.target.value)}
-              placeholder="פופ ישראלי / רוק / אלקטרוני"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400 mb-1">
-              עיר / מדינה
-            </label>
-            <input
-              type="text"
-              value={epkLocation}
-              onChange={(e) => setEpkLocation(e.target.value)}
-              placeholder="תל אביב, ישראל"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400 mb-1">
-              מייל ליח״צ ובוקינג
-            </label>
-            <input
-              type="email"
-              dir="ltr"
-              value={bookingEmail}
-              onChange={(e) => setBookingEmail(e.target.value)}
-              placeholder="booking@artist.com"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
-            />
-          </div>
-          <div>
-            <label className="block text-xs text-zinc-400 mb-1">
-              טלפון לתיאום ראיונות/הופעות
-            </label>
-            <input
-              type="tel"
-              dir="ltr"
-              value={bookingPhone}
-              onChange={(e) => setBookingPhone(e.target.value)}
-              placeholder="050-0000000"
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
-            />
-          </div>
-        </div>
-        <div>
-          <label className="block text-xs text-zinc-400 mb-1">
-            ביוגרפיה קצרה (קומוניקט לרדיו)
-          </label>
-          <textarea
-            rows={3}
-            value={epkBio}
-            onChange={(e) => setEpkBio(e.target.value)}
-            placeholder="טקסט קצר שאנשי רדיו ועיתונאים יכולים להעתיק בלחיצה..."
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
-          />
-        </div>
-        <div>
-          <label className="block text-xs text-zinc-400 mb-1">
-            נקודות בולטות / הישגים (שורה לכל נקודה)
-          </label>
-          <textarea
-            rows={2}
-            value={epkHighlightsText}
-            onChange={(e) => setEpkHighlightsText(e.target.value)}
-            placeholder={"מעל 100,000 האזנות בספוטיפיי\nהשמעות ברדיו האזורי"}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
-          />
-        </div>
-      </div>
-
-      <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-amber-400">
-            🎤 לוח הופעות וכרטיסים
-          </h3>
           <button
             type="button"
-            onClick={addShow}
-            className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white cursor-pointer"
+            disabled={importingSpotify}
+            onClick={handleSpotifyImport}
+            className="px-4 py-2 rounded-xl bg-[#1DB954] hover:bg-[#1ed760] text-zinc-950 font-bold text-xs shrink-0 transition cursor-pointer disabled:opacity-50"
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>הוסף הופעה</span>
+            {importingSpotify ? "שואב פרטים..." : "שאב פרטים עכשיו"}
           </button>
         </div>
 
-        {shows.map((show) => (
-          <div
-            key={show.id}
-            className="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 rounded-xl bg-zinc-900 border border-zinc-800"
-          >
-            <input
-              type="datetime-local"
-              dir="ltr"
-              value={show.date.slice(0, 16)}
-              onChange={(e) => updateShow(show.id, "date", e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
-            />
-            <input
-              type="text"
-              placeholder="מקום (למשל בארבי)"
-              value={show.venue}
-              onChange={(e) => updateShow(show.id, "venue", e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
-            />
-            <input
-              type="text"
-              placeholder="עיר"
-              value={show.city}
-              onChange={(e) => updateShow(show.id, "city", e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
-            />
-            <input
-              type="url"
-              dir="ltr"
-              placeholder="קישור לכרטיסים"
-              value={show.ticketUrl || ""}
-              onChange={(e) => updateShow(show.id, "ticketUrl", e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white text-left"
-            />
-            <div className="flex gap-1.5">
-              <select
-                value={show.status || "available"}
-                onChange={(e) => updateShow(show.id, "status", e.target.value)}
-                className="flex-1 px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
-              >
-                <option value="available">זמין</option>
-                <option value="low_tickets">כרטיסים אחרונים</option>
-                <option value="free">חינם</option>
-                <option value="sold_out">Sold Out</option>
-              </select>
-              <button
-                type="button"
-                onClick={() => removeShow(show.id)}
-                className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg cursor-pointer"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-2xl bg-zinc-950 border border-zinc-800">
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-zinc-300">
+              תמונת אמן / פרופיל
+            </label>
+            <div className="flex items-center gap-3">
+              {cover && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={cover}
+                  alt="Artist"
+                  className="w-14 h-14 rounded-xl object-cover border border-zinc-700"
+                />
+              )}
+              <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-emerald-500/40 text-xs text-emerald-300 cursor-pointer transition">
+                {uploadingCover ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4" />
+                )}
+                <span>
+                  {uploadingCover ? "מעלה תמונה..." : "העלה תמונת אמן"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    e.target.files?.[0] &&
+                    handleImageUpload(e.target.files[0], "cover")
+                  }
+                  className="hidden"
+                />
+              </label>
             </div>
           </div>
-        ))}
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
-          <h3 className="text-sm font-bold text-pink-400">
-            💬 מילות שיר לכרטיס סטורי
-          </h3>
-          <input
-            type="text"
-            placeholder="שם השיר"
-            value={lyricsTitle}
-            onChange={(e) => setLyricsTitle(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
-          />
-          <textarea
-            rows={4}
-            placeholder="הדבק כאן את מילות השיר (כל שורה בשורה נפרדת)..."
-            value={lyricsText}
-            onChange={(e) => setLyricsText(e.target.value)}
-            className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
-          />
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-zinc-300">
+              תמונת רקע משתקפת (Banner)
+            </label>
+            <div className="flex items-center gap-3">
+              {banner && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={banner}
+                  alt="Banner"
+                  className="w-20 h-14 rounded-xl object-cover border border-zinc-700"
+                />
+              )}
+              <label className="flex-1 flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-dashed border-purple-500/40 text-xs text-purple-300 cursor-pointer transition">
+                {uploadingBanner ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Upload className="w-4 h-4" />
+                )}
+                <span>
+                  {uploadingBanner ? "מעלה רקע..." : "העלה תמונת רקע"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) =>
+                    e.target.files?.[0] &&
+                    handleImageUpload(e.target.files[0], "banner")
+                  }
+                  className="hidden"
+                />
+              </label>
+            </div>
+          </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
-          <h3 className="text-sm font-bold text-[#25D366]">
-            📱 כפתור וואטסאפ מהיר למעריצים
-          </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
-              מספר וואטסאפ (פורמט בינלאומי ללא +)
+              שם האמן / השיר
             </label>
             <input
               type="text"
-              dir="ltr"
-              placeholder="972501234567"
-              value={waPhone}
-              onChange={(e) => setWaPhone(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
             />
           </div>
           <div>
             <label className="block text-xs text-zinc-400 mb-1">
-              קישור לקבוצת/ערוץ וואטסאפ VIP (אופציונלי)
+              כתובת קישור באנגלית (Slug)
             </label>
             <input
-              type="url"
+              type="text"
+              required
               dir="ltr"
-              placeholder="https://whatsapp.com..."
-              value={waCommunity}
-              onChange={(e) => setWaCommunity(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">מצב השקה</label>
+            <select
+              value={releaseMode}
+              onChange={(e) =>
+                setReleaseMode(e.target.value as "pre_save" | "live")
+              }
+              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+            >
+              <option value="live">השיר באוויר (Live)</option>
+              <option value="pre_save">לפני השקה (Pre-Save)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1.5">
+              צבע ערכת נושא לעמוד האמן
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {Object.values(ARTIST_THEMES).map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setThemeColor(t.key)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-2 border transition cursor-pointer ${
+                    themeColor === t.key
+                      ? "border-white bg-zinc-800 text-white scale-105"
+                      : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:text-white"
+                  }`}
+                >
+                  <span
+                    className="w-3 h-3 rounded-full shrink-0"
+                    style={{ backgroundColor: t.hex }}
+                  />
+                  <span>{t.label.split(" ")[0]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {fields.map((f) => (
+            <div key={f.label}>
+              <label className="block text-xs text-zinc-400 mb-1">
+                {f.label}
+              </label>
+              <input
+                type="url"
+                dir="ltr"
+                value={f.val}
+                onChange={(e) => f.set(e.target.value)}
+                placeholder={f.ph}
+                className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* תת-לשונית 2: השקה, Pre-Save, מילים ווואטסאפ */}
+      <div className={activeSubTab === "launch" ? "space-y-6" : "hidden"}>
+        <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <h3 className="text-sm font-bold text-emerald-400">
+            ⏳ קמפיין Pre-Save וספירה לאחור
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                שם הסינגל להשקה
+              </label>
+              <input
+                type="text"
+                value={presaveTitle}
+                onChange={(e) => setPresaveTitle(e.target.value)}
+                placeholder="לדוגמה: כל הלילה"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                תאריך ושעת שחרור
+              </label>
+              <input
+                type="datetime-local"
+                dir="ltr"
+                value={presaveDate}
+                onChange={(e) => setPresaveDate(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+            <h3 className="text-sm font-bold text-pink-400">
+              💬 מילות שיר לכרטיס סטורי
+            </h3>
+            <input
+              type="text"
+              placeholder="שם השיר"
+              value={lyricsTitle}
+              onChange={(e) => setLyricsTitle(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
+            />
+            <textarea
+              rows={4}
+              placeholder="הדבק כאן את מילות השיר (כל שורה בשורה נפרדת)..."
+              value={lyricsText}
+              onChange={(e) => setLyricsText(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
+            />
+          </div>
+
+          <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+            <h3 className="text-sm font-bold text-[#25D366]">
+              📱 כפתור וואטסאפ מהיר למעריצים
+            </h3>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                מספר וואטסאפ (פורמט בינלאומי ללא +)
+              </label>
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="972501234567"
+                value={waPhone}
+                onChange={(e) => setWaPhone(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                קישור לקבוצת/ערוץ וואטסאפ VIP (אופציונלי)
+              </label>
+              <input
+                type="url"
+                dir="ltr"
+                placeholder="https://whatsapp.com..."
+                value={waCommunity}
+                onChange={(e) => setWaCommunity(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* תת-לשונית 3: לוח הופעות וכרטיסים */}
+      <div className={activeSubTab === "tour" ? "space-y-6" : "hidden"}>
+        <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-amber-400">
+              🎤 לוח הופעות וכרטיסים
+            </h3>
+            <button
+              type="button"
+              onClick={addShow}
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-white cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>הוסף הופעה</span>
+            </button>
+          </div>
+
+          {shows.length === 0 ? (
+            <p className="text-xs text-zinc-500 py-4 text-center">
+              עדיין לא הוזנו הופעות. לחץ על &quot;+ הוסף הופעה&quot; כדי לפרסם
+              מועד חדש בעמוד האמן.
+            </p>
+          ) : (
+            shows.map((show) => (
+              <div
+                key={show.id}
+                className="grid grid-cols-1 sm:grid-cols-5 gap-2 p-3 rounded-xl bg-zinc-900 border border-zinc-800"
+              >
+                <input
+                  type="datetime-local"
+                  dir="ltr"
+                  value={show.date.slice(0, 16)}
+                  onChange={(e) => updateShow(show.id, "date", e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
+                />
+                <input
+                  type="text"
+                  placeholder="מקום (למשל בארבי)"
+                  value={show.venue}
+                  onChange={(e) => updateShow(show.id, "venue", e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
+                />
+                <input
+                  type="text"
+                  placeholder="עיר"
+                  value={show.city}
+                  onChange={(e) => updateShow(show.id, "city", e.target.value)}
+                  className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
+                />
+                <input
+                  type="url"
+                  dir="ltr"
+                  placeholder="קישור לכרטיסים"
+                  value={show.ticketUrl || ""}
+                  onChange={(e) =>
+                    updateShow(show.id, "ticketUrl", e.target.value)
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white text-left"
+                />
+                <div className="flex gap-1.5">
+                  <select
+                    value={show.status || "available"}
+                    onChange={(e) =>
+                      updateShow(show.id, "status", e.target.value)
+                    }
+                    className="flex-1 px-2 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-xs text-white"
+                  >
+                    <option value="available">זמין</option>
+                    <option value="low_tickets">כרטיסים אחרונים</option>
+                    <option value="free">חינם</option>
+                    <option value="sold_out">Sold Out</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => removeShow(show.id)}
+                    className="p-1.5 text-red-400 hover:bg-red-500/10 rounded-lg cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+      {/* תת-לשונית 4: תיק עיתונות דיגיטלי (EPK) */}
+      <div className={activeSubTab === "epk" ? "space-y-6" : "hidden"}>
+        <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3">
+          <h3 className="text-sm font-bold text-purple-400">
+            📰 תיק עיתונות דיגיטלי (EPK)
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                ז׳אנר מוזיקלי
+              </label>
+              <input
+                type="text"
+                value={epkGenre}
+                onChange={(e) => setEpkGenre(e.target.value)}
+                placeholder="פופ ישראלי / רוק / אלקטרוני"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                עיר / מדינה
+              </label>
+              <input
+                type="text"
+                value={epkLocation}
+                onChange={(e) => setEpkLocation(e.target.value)}
+                placeholder="תל אביב, ישראל"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                מייל ליח״צ ובוקינג
+              </label>
+              <input
+                type="email"
+                dir="ltr"
+                value={bookingEmail}
+                onChange={(e) => setBookingEmail(e.target.value)}
+                placeholder="booking@artist.com"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                טלפון לתיאום ראיונות/הופעות
+              </label>
+              <input
+                type="tel"
+                dir="ltr"
+                value={bookingPhone}
+                onChange={(e) => setBookingPhone(e.target.value)}
+                placeholder="050-0000000"
+                className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white text-left"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              ביוגרפיה קצרה (קומוניקט לרדיו)
+            </label>
+            <textarea
+              rows={3}
+              value={epkBio}
+              onChange={(e) => setEpkBio(e.target.value)}
+              placeholder="טקסט קצר שאנשי רדיו ועיתונאים יכולים להעתיק בלחיצה..."
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs text-zinc-400 mb-1">
+              נקודות בולטות / הישגים (שורה לכל נקודה)
+            </label>
+            <textarea
+              rows={2}
+              value={epkHighlightsText}
+              onChange={(e) => setEpkHighlightsText(e.target.value)}
+              placeholder={"מעל 100,000 האזנות בספוטיפיי\nהשמעות ברדיו האזורי"}
+              className="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-sm text-white"
             />
           </div>
         </div>
