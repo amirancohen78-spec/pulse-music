@@ -1,7 +1,7 @@
 "use client";
 import { TourDates } from "./TourDates";
 import { TrackGallery } from "./TrackGallery";
-
+import { VipFanPass } from "./VipFanPass";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
@@ -398,6 +398,13 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
         {/* קטגוריה 4: קהילה ושגרירים */}
         {activeCategory === "community" && (
           <>
+            <VipFanPass
+              artistId={artistRecord.id}
+              artistName={artistName}
+              artistSlug={artistRecord.artist_slug}
+              accentHex={theme.hex}
+            />
+
             <FanWall
               artistId={artistRecord.id}
               artistName={artistName}

@@ -35,6 +35,8 @@ import {
 } from "@/components/DashboardSidebar";
 import { AdminSupportManager } from "@/components/AdminSupportManager";
 import { ArtistCalendarWidget } from "@/components/ArtistCalendarWidget";
+import { TeaserVideoGenerator } from "@/components/TeaserVideoGenerator";
+import { CollabBoard } from "@/components/CollabBoard";
 
 interface Artist {
   id: string;
@@ -529,6 +531,11 @@ export default function DashboardPage() {
                   artistSlug={artist.artist_slug}
                   onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
                 />
+                <TeaserVideoGenerator
+                  artistId={artist.id}
+                  artistName={artist.artist_name}
+                  defaultCoverUrl={artist.cover_url}
+                />
 
                 <AIReleaseDoctor artistName={artist.artist_name} />
 
@@ -537,10 +544,21 @@ export default function DashboardPage() {
             )}
             {activeCategory === "community" && (
               <>
+                <CollabBoard
+                  artistId={artist.id}
+                  artistName={artist.artist_name}
+                  artistSlug={artist.artist_slug}
+                />
+
                 <FanWall
                   artistId={artist.id}
                   artistName={artist.artist_name}
                   isAdminMode={true}
+                />
+                <CollabBoard
+                  artistId={artist.id}
+                  artistName={artist.artist_name}
+                  artistSlug={artist.artist_slug}
                 />
 
                 <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
