@@ -163,17 +163,30 @@ export const LyricsStoryCard: React.FC<LyricsStoryCardProps> = ({
   };
 
   const handleNativeShare = async () => {
+    const shareText = `"${selectedLines.join(" / ")}"\nמתוך השיר "${trackTitle}" של ${artistName} 🎶\n${typeof window !== "undefined" ? window.location.href : ""}`;
+
+    // במחשב: פותח מיד את וואטסאפ לפני כל פעולת await כדי למנוע חסימת פופ-אפ בדפדפן
+    const isMobile =
+      typeof navigator !== "undefined" &&
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (!isMobile) {
+      const waUrl = new URL("https://whatsapp.com");
+      waUrl.searchParams.set("text", shareText);
+      window.open(waUrl.toString(), "_blank", "noopener,noreferrer");
+      await handleDownloadStory();
+      onTrackEvent?.("lyrics_story_whatsapp_desktop", { trackTitle });
+      return;
+    }
+
+    // בנייד: משתף את תמונת הסטורי + הטקסט דרך תפריט השיתוף המובנה
     setGenerating(true);
     try {
-      const shareText = `"${selectedLines.join(" / ")}"\nמתוך השיר "${trackTitle}" של ${artistName} 🎶\n${typeof window !== "undefined" ? window.location.href : ""}`;
       const blob = await buildStoryBlob();
-
       if (blob) {
         const file = new File([blob], `${trackTitle}-story.png`, {
           type: "image/png",
         });
-
-        // בנייד: פותח תפריט שיתוף מובנה עם תמונה + טקסט
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           await navigator.share({
             files: [file],
@@ -184,15 +197,9 @@ export const LyricsStoryCard: React.FC<LyricsStoryCardProps> = ({
           return;
         }
       }
-
-      // במחשב: מוריד את התמונה וגם פותח ישירות את וואטסאפ עם הציטוט והקישור
       await handleDownloadStory();
-      const waUrl = "https://whatsapp.com" + encodeURIComponent(shareText);
-
-      window.open(waUrl, "_blank", "noopener,noreferrer");
-      onTrackEvent?.("lyrics_story_whatsapp_desktop", { trackTitle });
     } catch {
-      // המשתמש ביטל את השיתוף
+      // המשתמש ביטל
     } finally {
       setGenerating(false);
     }
