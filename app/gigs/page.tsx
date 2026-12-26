@@ -88,6 +88,8 @@ export default function GigsBoardPage() {
     async function init() {
       const { data: authData } = await supabase.auth.getUser();
       const user = authData?.user;
+      let userIsPro = false;
+
       if (user && active) {
         setUserId(user.id);
         const { data: profile } = await supabase
@@ -106,13 +108,33 @@ export default function GigsBoardPage() {
           sender_name: name,
           sender_contact: user.email || "",
         }));
-        setIsPro(
+
+        userIsPro =
           profile?.plan_tier === "pro" ||
-            profile?.role === "admin" ||
-            user.email === "amirancohen78@gmail.com",
-        );
+          profile?.role === "admin" ||
+          user.email === "amirancohen78@gmail.com";
+        setIsPro(userIsPro);
       }
-      if (active) await loadGigs();
+
+      if (active) {
+        await loadGigs();
+        if (typeof window !== "undefined") {
+          const sp = new URLSearchParams(window.location.search);
+          if (sp.get("newGig") === "1") {
+            setForm((prev) => ({
+              ...prev,
+              gig_date: sp.get("date") || prev.gig_date,
+              start_time: sp.get("time") || prev.start_time,
+              location: sp.get("location") || prev.location,
+            }));
+            if (userIsPro) {
+              setShowNewModal(true);
+            } else {
+              setShowUpgradeModal(true);
+            }
+          }
+        }
+      }
     }
     void init();
     return () => {

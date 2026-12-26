@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Calendar, MapPin, Ticket, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Calendar, MapPin, Ticket, Sparkles, Users } from "lucide-react";
 
 export interface ShowEvent {
   id: string;
@@ -16,6 +17,7 @@ export interface ShowEvent {
 export interface TourDatesProps {
   artistName: string;
   shows: ShowEvent[];
+  isOwner?: boolean;
   onTrackEvent?: (eventName: string, metadata?: Record<string, string>) => void;
 }
 
@@ -37,8 +39,11 @@ const HEBREW_MONTHS = [
 export const TourDates: React.FC<TourDatesProps> = ({
   artistName,
   shows,
+  isOwner = false,
   onTrackEvent,
 }) => {
+  const router = useRouter();
+
   const handleTicketClick = (show: ShowEvent) => {
     if (show.status === "sold_out" || !show.ticketUrl) return;
     onTrackEvent?.("tour_ticket_click", {
@@ -144,6 +149,27 @@ export const TourDates: React.FC<TourDatesProps> = ({
                           : "לרכישת כרטיסים"}
                   </span>
                 </button>
+                {isOwner && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const dateOnly = show.date.split("T")[0] || "";
+                      const timeOnly =
+                        show.date.split("T")[1]?.slice(0, 5) || "21:00";
+                      const params = new URLSearchParams({
+                        newGig: "1",
+                        date: dateOnly,
+                        time: timeOnly,
+                        location: `${show.venue}, ${show.city}`,
+                      });
+                      router.push(`/gigs?${params.toString()}`);
+                    }}
+                    className="px-3.5 py-2.5 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-purple-600/20 hover:bg-purple-600/35 text-purple-300 border border-purple-500/40 transition cursor-pointer shrink-0"
+                  >
+                    <Users className="w-4 h-4" />
+                    <span>חפש נגן להופעה</span>
+                  </button>
+                )}
               </div>
             );
           })}
