@@ -24,6 +24,8 @@ import {
   FileText,
   LayoutDashboard,
   Sparkles,
+  Archive,
+  Trash2,
 } from "lucide-react";
 
 type PublicCategory = "music" | "tour" | "lyrics" | "community" | "epk";
@@ -64,6 +66,34 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
 }) => {
   const [activeCategory, setActiveCategory] = useState<PublicCategory>("music");
   const [isOwner, setIsOwner] = useState(false);
+  const [campaignHidden, setCampaignHidden] = useState(
+    Boolean(campaign?.is_archived),
+  );
+  const [campaignBusy, setCampaignBusy] = useState(false);
+
+  const handleArchiveCampaign = async () => {
+    if (!campaign?.id) return;
+    setCampaignBusy(true);
+    const nextVal = !campaignHidden;
+    const { error } = await supabase
+      .from("campaigns")
+      .update({ is_archived: nextVal })
+      .eq("id", campaign.id);
+    if (!error) setCampaignHidden(nextVal);
+    setCampaignBusy(false);
+  };
+
+  const handleDeleteCampaign = async () => {
+    if (!campaign?.id) return;
+    if (!window.confirm("למחוק לצמיתות את קמפיין ההצבעה הזה?")) return;
+    setCampaignBusy(true);
+    const { error } = await supabase
+      .from("campaigns")
+      .delete()
+      .eq("id", campaign.id);
+    if (!error) setCampaignHidden(true);
+    setCampaignBusy(false);
+  };
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -291,14 +321,53 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
               }}
             />
 
-            {campaign && variants && variants.length > 0 && (
-              <ListenerLanding
-                campaign={campaign}
-                variants={variants}
-                rawSource={rawSource}
-                refBy={refBy}
-              />
-            )}
+            {campaign &&
+              variants &&
+              variants.length > 0 &&
+              (!campaignHidden || isOwner) && (
+                <div
+                  className={`space-y-2 ${campaignHidden ? "opacity-60" : ""}`}
+                >
+                  {isOwner && (
+                    <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs">
+                      <span className="font-bold text-zinc-300">
+                        {campaignHidden
+                          ? "📦 קמפיין הצבעה זה בארכיון (מוסתר מהקהל)"
+                          : "ניהול קמפיין הצבעה"}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={campaignBusy}
+                          onClick={handleArchiveCampaign}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-bold cursor-pointer"
+                        >
+                          <Archive className="w-3.5 h-3.5" />
+                          <span>
+                            {campaignHidden ? "החזר מהארכיון" : "העבר לארכיון"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={campaignBusy}
+                          onClick={handleDeleteCampaign}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 font-bold cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>מחק</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <ListenerLanding
+                    campaign={campaign}
+                    variants={variants}
+                    rawSource={rawSource}
+                    refBy={refBy}
+                  />
+                </div>
+              )}
           </>
         )}
 
