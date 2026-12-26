@@ -365,6 +365,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
                     variants={variants}
                     rawSource={rawSource}
                     refBy={refBy}
+                    isOwner={isOwner}
                   />
                 </div>
               )}

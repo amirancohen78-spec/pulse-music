@@ -8,13 +8,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import { supabase } from "@/lib/supabase";
-import { PreSaveCampaign } from "./PreSaveCampaign";
 import {
   getOrCreateSessionId,
   normalizeSource,
   trackPageView,
   type SourceChannel,
 } from "@/lib/tracking";
+import { Archive, RotateCcw, Trash2 } from "lucide-react";
 
 type Variant = {
   id: string;
@@ -24,6 +24,7 @@ type Variant = {
   spotify_url: string | null;
   youtube_url: string | null;
   apple_music_url: string | null;
+  is_archived?: boolean | null;
 };
 
 type Campaign = {
@@ -36,6 +37,7 @@ type Campaign = {
   meta_pixel_id?: string | null;
   tiktok_pixel_id?: string | null;
 };
+
 const emptySubscribe = () => () => {};
 
 export function ListenerLanding({
@@ -43,11 +45,13 @@ export function ListenerLanding({
   variants,
   rawSource,
   refBy,
+  isOwner = false,
 }: {
   campaign: Campaign;
   variants: Variant[];
   rawSource: string | null;
   refBy: string | null;
+  isOwner?: boolean;
 }) {
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -59,6 +63,8 @@ export function ListenerLanding({
     () => (isClient ? getOrCreateSessionId() : "ssr-session"),
     [isClient],
   );
+  const [localVariants, setLocalVariants] = useState<Variant[]>(variants);
+  const [variantBusyId, setVariantBusyId] = useState<string | null>(null);
   const [votedVariantId, setVotedVariantId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [ambassadorTag, setAmbassadorTag] = useState("");
@@ -68,17 +74,57 @@ export function ListenerLanding({
   const [fanJoined, setFanJoined] = useState(false);
   const [fanLoading, setFanLoading] = useState(false);
   const playStartRef = useRef<Record<string, number>>({});
+
+  const [prevVariants, setPrevVariants] = useState<Variant[]>(variants);
+  if (variants !== prevVariants) {
+    setPrevVariants(variants);
+    setLocalVariants(variants);
+  }
+
+  const handleToggleVariantArchive = async (v: Variant) => {
+    setVariantBusyId(v.id);
+    const nextVal = !v.is_archived;
+    const { error } = await supabase
+      .from("track_variants")
+      .update({ is_archived: nextVal })
+      .eq("id", v.id);
+    if (!error) {
+      setLocalVariants((prev) =>
+        prev.map((item) =>
+          item.id === v.id ? { ...item, is_archived: nextVal } : item,
+        ),
+      );
+    }
+    setVariantBusyId(null);
+  };
+
+  const handleDeleteVariant = async (v: Variant) => {
+    if (!window.confirm(`למחוק לצמיתות את "${v.title}" מהקמפיין?`)) return;
+    setVariantBusyId(v.id);
+    const { error } = await supabase
+      .from("track_variants")
+      .delete()
+      .eq("id", v.id);
+    if (!error) {
+      setLocalVariants((prev) => prev.filter((item) => item.id !== v.id));
+    }
+    setVariantBusyId(null);
+  };
+
   const shownVariants = useMemo(() => {
-    if (variants.length <= 2) return variants;
-    if (campaign.mode === "focus") return variants.slice(0, 1);
+    const activeList = isOwner
+      ? localVariants
+      : localVariants.filter((v) => !v.is_archived);
+
+    if (activeList.length <= 2) return activeList;
+    if (campaign.mode === "focus") return activeList.slice(0, 1);
 
     const seed = sessionId
       .split("")
       .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-    const start = seed % variants.length;
-    return [variants[start], variants[(start + 1) % variants.length]];
-  }, [variants, campaign.mode, sessionId]);
-
+    const start = seed % activeList.length;
+    return [activeList[start], activeList[(start + 1) % activeList.length]];
+  }, [localVariants, isOwner, campaign.mode, sessionId]);
   const shareUrl = useMemo(() => {
     if (!isClient) return "";
     const url = new URL(window.location.href);
@@ -87,6 +133,7 @@ export function ListenerLanding({
     url.searchParams.set("ref", cleanRef || sessionId.slice(0, 8));
     return url.toString();
   }, [isClient, source, sessionId, ambassadorTag]);
+
   useEffect(() => {
     if (!isClient) return;
     trackPageView({ campaignId: campaign.id, source, refBy });
@@ -194,8 +241,10 @@ export function ListenerLanding({
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
+  if (shownVariants.length === 0) return null;
+
   return (
-    <main dir="rtl" className="mx-auto max-w-xl space-y-6 px-4 py-6 sm:px-6">
+    <div dir="rtl" className="w-full max-w-2xl mx-auto space-y-6">
       <header className="space-y-1.5 text-center sm:text-right">
         <span className="inline-block rounded-full border border-purple-500/40 bg-zinc-900 px-3.5 py-1 text-xs font-bold text-purple-300 shadow-sm">
           {campaign.mode === "test"
@@ -203,22 +252,6 @@ export function ListenerLanding({
             : "סינגל נבחר"}{" "}
           · {source}
         </span>
-        <div className="w-full max-w-md mx-auto my-6">
-          <PreSaveCampaign
-            artistName="Amiran Cohen"
-            trackTitle="הסינגל החדש"
-            coverUrl="https://unsplash.com"
-            releaseDate="2026-12-31T20:00:00"
-            spotifyPreSaveUrl="https://spotify.com"
-            appleMusicPreSaveUrl="https://apple.com"
-            onTrackEvent={(eventName, metadata) => {
-              console.log("PreSave event:", eventName, metadata);
-            }}
-            onFanSubscribe={async (contact, type) => {
-              console.log("PreSave fan subscribe:", contact, type);
-            }}
-          />
-        </div>
 
         <h2 className="text-xl font-extrabold text-white sm:text-2xl">
           {campaign.title}
@@ -229,20 +262,32 @@ export function ListenerLanding({
         {shownVariants.map((v, idx) => (
           <article
             key={v.id || idx}
-            className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 shadow-xl backdrop-blur-sm sm:p-5"
+            className={`space-y-4 rounded-2xl border bg-zinc-900/80 p-4 shadow-xl backdrop-blur-sm sm:p-5 ${
+              v.is_archived
+                ? "border-amber-500/40 opacity-75"
+                : "border-zinc-800"
+            }`}
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h3 className="text-base font-bold text-white">
-                <span className="ml-2 text-emerald-400">
-                  #{v.variant_index}
-                </span>
-                {v.title}
-              </h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-bold text-white">
+                  <span className="ml-2 text-emerald-400">
+                    #{v.variant_index}
+                  </span>
+                  {v.title}
+                </h3>
+                {v.is_archived && (
+                  <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold">
+                    בארכיון
+                  </span>
+                )}
+              </div>
+
               <button
                 type="button"
                 disabled={Boolean(votedVariantId)}
                 onClick={() => void handleVote(v.id)}
-                className={`w-full rounded-xl px-4 py-2 text-xs font-bold transition sm:w-auto ${
+                className={`w-full rounded-xl px-4 py-2 text-xs font-bold transition sm:w-auto cursor-pointer ${
                   votedVariantId === v.id
                     ? "bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-500/20"
                     : "border border-zinc-700 bg-zinc-800 text-white hover:border-emerald-500/50 hover:bg-zinc-700 disabled:opacity-40"
@@ -251,6 +296,7 @@ export function ListenerLanding({
                 {votedVariantId === v.id ? "הצבעת לשיר זה ✓" : "הצבע לשיר 🔥"}
               </button>
             </div>
+
             {v.audio_url && (
               <audio
                 controls
@@ -328,10 +374,42 @@ export function ListenerLanding({
                 </a>
               )}
             </div>
+
+            {isOwner && (
+              <div className="pt-2 border-t border-zinc-800/80 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  disabled={variantBusyId === v.id}
+                  onClick={() => handleToggleVariantArchive(v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {v.is_archived ? (
+                    <>
+                      <RotateCcw className="w-3 h-3" />
+                      <span>החזר מהארכיון</span>
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="w-3 h-3" />
+                      <span>העבר לארכיון</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={variantBusyId === v.id}
+                  onClick={() => handleDeleteVariant(v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 text-[11px] font-bold cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>מחק שיר</span>
+                </button>
+              </div>
+            )}
           </article>
         ))}
       </section>
-
       <section className="space-y-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-b from-emerald-950/30 to-zinc-900/90 p-5 shadow-xl">
         <div className="space-y-1">
           <span className="inline-block rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-400">
@@ -379,7 +457,7 @@ export function ListenerLanding({
             <button
               type="submit"
               disabled={fanLoading || (!fanEmail.trim() && !fanPhone.trim())}
-              className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-40"
+              className="w-full rounded-xl bg-emerald-500 py-2.5 text-xs font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-40 cursor-pointer"
             >
               {fanLoading ? "מצרף אותך..." : "צרפו אותי לעדכונים בלעדיים ✨"}
             </button>
@@ -410,13 +488,13 @@ export function ListenerLanding({
             <button
               type="button"
               onClick={handleCopyShare}
-              className="shrink-0 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-purple-500"
+              className="shrink-0 rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-purple-500 cursor-pointer"
             >
               {copied ? "הועתק ✓" : "העתק"}
             </button>
           </div>
         </footer>
       )}
-    </main>
+    </div>
   );
 }
