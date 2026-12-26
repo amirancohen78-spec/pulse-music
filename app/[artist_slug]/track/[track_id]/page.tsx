@@ -486,11 +486,16 @@ export default function TrackDetailsPage() {
           <button
             type="button"
             onClick={() => {
-              const shareText = `האזינו לשיר "${track.title}" של ${artistName} (כולל מילים ואקורדים):\n${window.location.href}`;
-              window.open(
-                `https://wa.me{encodeURIComponent(shareText)}`,
-                "_blank",
-              );
+              const shareText =
+                'האזינו לשיר "' +
+                track.title +
+                '" של ' +
+                artistName +
+                " (כולל מילים ואקורדים):\n" +
+                window.location.href;
+              const whatsappUrl =
+                "https://whatsapp.com" + encodeURIComponent(shareText);
+              window.open(whatsappUrl, "_blank");
             }}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#25D366] text-xs font-extrabold cursor-pointer transition"
           >

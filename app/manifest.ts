@@ -5,7 +5,8 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Pulse Music - פלטפורמה חכמה למוזיקאים",
     short_name: "Pulse Music",
-    description: "אולפן AI ליוצרים, ניטור קמפיינים חי, רדיו מוזיקאים ועמוד אמן חכם",
+    description:
+      "השקות מוזיקה חכמות, גלריית שירים, מילים ואקורדים, סטודיו AI וניהול קהילה לאמנים",
     start_url: "/dashboard",
     display: "standalone",
     orientation: "portrait",
@@ -15,19 +16,19 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "he",
     icons: [
       {
-        src: "/icon",
+        src: "/icon-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon",
+        src: "/icon-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/icon",
+        src: "/icon-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
