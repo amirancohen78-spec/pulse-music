@@ -132,28 +132,6 @@ export const ArtistMarketingTabs: React.FC<ArtistMarketingTabsProps> = ({
           />
         )}
 
-        {activeTab === "tour" && (
-          <TourDates
-            artistName={artist.artist_name}
-            shows={
-              artist.tour_shows && artist.tour_shows.length > 0
-                ? artist.tour_shows
-                : [
-                    {
-                      id: "demo-1",
-                      date: "2027-02-14T21:30:00",
-                      venue: "בארבי",
-                      city: "תל אביב",
-                      ticketUrl: "https://barby.co.il",
-                      status: "available",
-                      priceLabel: "₪85",
-                    },
-                  ]
-            }
-            onTrackEvent={trackEvent}
-          />
-        )}
-
         {activeTab === "lyrics" && (
           <LyricsStoryCard
             artistName={artist.artist_name}

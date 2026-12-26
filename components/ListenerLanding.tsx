@@ -16,8 +16,7 @@ import {
   trackPageView,
   type SourceChannel,
 } from "@/lib/tracking";
-import { TourDates } from "./TourDates";
-import { LyricsStoryCard } from "./LyricsStoryCard";
+
 type Variant = {
   id: string;
   variant_index: number;
@@ -38,8 +37,6 @@ type Campaign = {
   meta_pixel_id?: string | null;
   tiktok_pixel_id?: string | null;
 };
-import { WhatsAppQuickButton } from "./WhatsAppQuickButton";
-
 const emptySubscribe = () => () => {};
 
 export function ListenerLanding({
@@ -255,7 +252,6 @@ export function ListenerLanding({
                 {votedVariantId === v.id ? "הצבעת לשיר זה ✓" : "הצבע לשיר 🔥"}
               </button>
             </div>
-
             {v.audio_url && (
               <audio
                 controls
@@ -280,41 +276,6 @@ export function ListenerLanding({
               />
             )}
 
-            <div className="w-full max-w-2xl mx-auto my-6">
-              <TourDates
-                artistName="Amiran Cohen"
-                shows={[
-                  {
-                    id: "1",
-                    date: "2027-02-14T21:30:00",
-                    venue: "בארבי",
-                    city: "תל אביב",
-                    ticketUrl: "https://barby.co.il",
-                    status: "low_tickets",
-                    priceLabel: "₪85",
-                  },
-                  {
-                    id: "2",
-                    date: "2027-03-04T21:00:00",
-                    venue: "זאפה",
-                    city: "חיפה",
-                    ticketUrl: "https://zappa-club.co.il",
-                    status: "available",
-                    priceLabel: "₪95",
-                  },
-                  {
-                    id: "3",
-                    date: "2027-03-20T22:00:00",
-                    venue: "הצוללת הצהובה",
-                    city: "ירושלים",
-                    status: "sold_out",
-                  },
-                ]}
-                onTrackEvent={(eventName, metadata) => {
-                  console.log("Tour event:", eventName, metadata);
-                }}
-              />
-            </div>
             <div className="grid grid-cols-1 gap-2 text-xs font-semibold sm:flex sm:flex-wrap">
               {v.spotify_url && (
                 <a
@@ -426,32 +387,6 @@ export function ListenerLanding({
           </form>
         )}
       </section>
-      <div className="w-full max-w-2xl mx-auto my-6">
-        <LyricsStoryCard
-          artistName="Amiran Cohen"
-          trackTitle="הסינגל החדש"
-          lyrics={`כל הלילה העיר הזאת לא נרדמת
-ואני מחפש את השקט בתוך הרעש
-עוד צעד אחד קדימה אל האור
-המנגינה הזאת תיקח אותנו רחוק
-גם כשכולם אומרים לעצור
-אנחנו ממשיכים לכתוב את הסיפור`}
-          onTrackEvent={(eventName, metadata) => {
-            console.log("Lyrics card event:", eventName, metadata);
-          }}
-        />
-      </div>
-      <div className="w-full max-w-2xl mx-auto my-6">
-        <WhatsAppQuickButton
-          artistName="Amiran Cohen"
-          phoneNumber="972500000000"
-          communityInviteUrl="https://whatsapp.com"
-          floating={true}
-          onTrackEvent={(eventName, metadata) => {
-            console.log("WhatsApp event:", eventName, metadata);
-          }}
-        />
-      </div>
 
       {shareUrl && (
         <footer className="space-y-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 text-sm">

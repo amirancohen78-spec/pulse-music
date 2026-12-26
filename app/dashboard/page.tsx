@@ -20,14 +20,17 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
-import { AIReleaseDoctor } from "@/components/AIReleaseDoctor";
-
 import FinishedTracksManager from "@/components/FinishedTracksManager";
 import PulseInbox from "@/components/PulseInbox";
 import DistributionGuides from "@/components/DistributionGuides";
 import { PulseFunnelAnalytics } from "@/components/PulseFunnelAnalytics";
 import { AppInstallPrompt } from "@/components/AppInstallPrompt";
 import { FanWall } from "@/components/FanWall";
+import { AIReleaseDoctor } from "@/components/AIReleaseDoctor";
+import {
+  DashboardSidebar,
+  DashboardCategory,
+} from "@/components/DashboardSidebar";
 
 interface Artist {
   id: string;
@@ -70,7 +73,8 @@ export default function DashboardPage() {
   const [source, setSource] = useState<string>("tiktok");
   const [hookLabel, setHookLabel] = useState("");
   const [creating, setCreating] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
+  const [activeCategory, setActiveCategory] =
+    useState<DashboardCategory>("overview");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -284,7 +288,7 @@ export default function DashboardPage() {
       dir="rtl"
       className="min-h-screen bg-zinc-950 text-white p-4 sm:p-8 pb-28"
     >
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-6xl mx-auto space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800 pb-4">
           <div>
             <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">
@@ -306,7 +310,7 @@ export default function DashboardPage() {
             </button>
             <button
               type="button"
-              onClick={() => setShowSettings(!showSettings)}
+              onClick={() => setActiveCategory("settings")}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-medium cursor-pointer"
             >
               <Settings className="w-4 h-4 text-emerald-400" />
@@ -353,157 +357,195 @@ export default function DashboardPage() {
 
         <AppInstallPrompt accentHex="#10b981" />
 
-        {showSettings && (
-          <ProfileSettingsForm
-            artist={artist}
-            onSaved={() => {
-              setShowSettings(false);
-              setRefreshTrigger((p) => p + 1);
-            }}
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          <DashboardSidebar
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
           />
-        )}
 
-        <FanWall
-          artistId={artist.id}
-          artistName={artist.artist_name}
-          isAdminMode={true}
-        />
+          <main className="flex-1 w-full min-w-0 space-y-6">
+            {activeCategory === "overview" && (
+              <>
+                <PulseInbox
+                  artistId={artist.id}
+                  totalViews={campaigns.reduce(
+                    (sum, c) => sum + (c.views || 0),
+                    0,
+                  )}
+                  totalOutbound={campaigns.reduce(
+                    (sum, c) =>
+                      sum +
+                      Object.entries(c).reduce(
+                        (s, [k, v]) =>
+                          k.includes("click") && typeof v === "number"
+                            ? s + v
+                            : s,
+                        0,
+                      ),
+                    0,
+                  )}
+                />
 
-        <PulseInbox
-          artistId={artist.id}
-          totalViews={campaigns.reduce((sum, c) => sum + (c.views || 0), 0)}
-          totalOutbound={campaigns.reduce(
-            (sum, c) =>
-              sum +
-              Object.entries(c).reduce(
-                (s, [k, v]) =>
-                  k.includes("click") && typeof v === "number" ? s + v : s,
-                0,
-              ),
-            0,
-          )}
-        />
-        <DistributionGuides />
+                <PulseCard
+                  views24h={pulseStats.views24h}
+                  hookPlays24h={pulseStats.hookPlays24h}
+                  outboundClicks24h={pulseStats.outbound24h}
+                />
 
-        <AiStudioAnalyzer
-          artistId={artist.id}
-          artistName={artist.artist_name}
-          artistSlug={artist.artist_slug}
-          onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
-        />
+                <PulseFunnelAnalytics
+                  accentHex="#10b981"
+                  metrics={{
+                    views: pulseStats.views24h,
+                    musicClicks:
+                      pulseStats.hookPlays24h + pulseStats.outbound24h,
+                    deepEngagement: pulseStats.outbound24h,
+                    fanLeads: fanLeads.length,
+                  }}
+                />
 
-        <AIReleaseDoctor artistName={artist.artist_name} />
-
-        <PulseCard
-          views24h={pulseStats.views24h}
-          hookPlays24h={pulseStats.hookPlays24h}
-          outboundClicks24h={pulseStats.outbound24h}
-        />
-        <PulseFunnelAnalytics
-          accentHex="#10b981"
-          metrics={{
-            views: pulseStats.views24h,
-            musicClicks: pulseStats.hookPlays24h + pulseStats.outbound24h,
-            deepEngagement: pulseStats.outbound24h,
-            fanLeads: fanLeads.length,
-          }}
-        />
-
-        <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
-          <h2 className="text-sm font-bold text-zinc-300 mb-3">
-            התפלגות לחיצות האזנה לפי מדיה (סה״כ)
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
-            {OUTBOUND_PLATFORMS.map((p) => (
-              <div
-                key={p.id}
-                className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 text-center"
-              >
-                <div className="text-xs text-zinc-400 truncate">
-                  {p.shortLabel}
+                <div className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800">
+                  <h2 className="text-sm font-bold text-zinc-300 mb-3">
+                    התפלגות לחיצות האזנה לפי מדיה (סה״כ)
+                  </h2>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                    {OUTBOUND_PLATFORMS.map((p) => (
+                      <div
+                        key={p.id}
+                        className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 text-center"
+                      >
+                        <div className="text-xs text-zinc-400 truncate">
+                          {p.shortLabel}
+                        </div>
+                        <div className="text-xl font-extrabold text-emerald-400 mt-1">
+                          {platformTotals[p.shortLabel] || 0}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <div className="text-xl font-extrabold text-emerald-400 mt-1">
-                  {platformTotals[p.shortLabel] || 0}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              </>
+            )}
 
-        <form
-          onSubmit={handleCreateCampaign}
-          className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-wrap items-end gap-3"
-        >
-          <div className="flex-1 min-w-[160px]">
-            <label className="block text-xs text-zinc-400 mb-1">
-              מדיה / מקור הגעה
-            </label>
-            <select
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-            >
-              {INBOUND_SOURCES.map((src) => (
-                <option key={src.id} value={src.id}>
-                  {src.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex-[2] min-w-[200px]">
-            <label className="block text-xs text-zinc-400 mb-1">
-              שם ה-Hook / תווית לזיהוי
-            </label>
-            <input
-              type="text"
-              value={hookLabel}
-              onChange={(e) => setHookLabel(e.target.value)}
-              placeholder="לדוגמה: פזמון פתיחה / סטורי יום חמישי..."
-              className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={creating}
-            className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm cursor-pointer disabled:opacity-50"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{creating ? "יוצר..." : "צור קישור מעקב"}</span>
-          </button>
-        </form>
-
-        <CampaignTable artistSlug={artist.artist_slug} campaigns={campaigns} />
-        <MarketingTools
-          artistSlug={artist.artist_slug}
-          campaigns={campaigns}
-          fanLeads={fanLeads}
-        />
-        <FinishedTracksManager artistId={artist.id} />
-
-        <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Users className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-lg font-bold text-white">
-              מעריצים שנרשמו לעדכונים ({fanLeads.length})
-            </h2>
-          </div>
-          {fanLeads.length === 0 ? (
-            <p className="text-sm text-zinc-400">
-              עדיין לא נרשמו מעריצים דרך הטופס בעמוד האמן.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-2">
-              {fanLeads.map((lead) => (
-                <span
-                  key={lead.id}
-                  dir="ltr"
-                  className="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200"
+            {activeCategory === "campaigns" && (
+              <>
+                <form
+                  onSubmit={handleCreateCampaign}
+                  className="p-4 rounded-2xl bg-zinc-900 border border-zinc-800 flex flex-wrap items-end gap-3"
                 >
-                  {lead.contact}
-                </span>
-              ))}
-            </div>
-          )}
+                  <div className="flex-1 min-w-[160px]">
+                    <label className="block text-xs text-zinc-400 mb-1">
+                      מדיה / מקור הגעה
+                    </label>
+                    <select
+                      value={source}
+                      onChange={(e) => setSource(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                    >
+                      {INBOUND_SOURCES.map((src) => (
+                        <option key={src.id} value={src.id}>
+                          {src.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex-[2] min-w-[200px]">
+                    <label className="block text-xs text-zinc-400 mb-1">
+                      שם ה-Hook / תווית לזיהוי
+                    </label>
+                    <input
+                      type="text"
+                      value={hookLabel}
+                      onChange={(e) => setHookLabel(e.target.value)}
+                      placeholder="לדוגמה: פזמון פתיחה / סטורי יום חמישי..."
+                      className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={creating}
+                    className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm cursor-pointer disabled:opacity-50"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>{creating ? "יוצר..." : "צור קישור מעקב"}</span>
+                  </button>
+                </form>
+
+                <CampaignTable
+                  artistSlug={artist.artist_slug}
+                  campaigns={campaigns}
+                />
+
+                <MarketingTools
+                  artistSlug={artist.artist_slug}
+                  campaigns={campaigns}
+                  fanLeads={fanLeads}
+                />
+              </>
+            )}
+            {activeCategory === "ai_studio" && (
+              <>
+                <AiStudioAnalyzer
+                  artistId={artist.id}
+                  artistName={artist.artist_name}
+                  artistSlug={artist.artist_slug}
+                  onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
+                />
+
+                <AIReleaseDoctor artistName={artist.artist_name} />
+
+                <DistributionGuides />
+              </>
+            )}
+
+            {activeCategory === "community" && (
+              <>
+                <FanWall
+                  artistId={artist.id}
+                  artistName={artist.artist_name}
+                  isAdminMode={true}
+                />
+
+                <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Users className="w-5 h-5 text-emerald-400" />
+                    <h2 className="text-lg font-bold text-white">
+                      מעריצים שנרשמו לעדכונים ({fanLeads.length})
+                    </h2>
+                  </div>
+                  {fanLeads.length === 0 ? (
+                    <p className="text-sm text-zinc-400">
+                      עדיין לא נרשמו מעריצים דרך הטופס בעמוד האמן.
+                    </p>
+                  ) : (
+                    <div className="flex flex-wrap gap-2">
+                      {fanLeads.map((lead) => (
+                        <span
+                          key={lead.id}
+                          dir="ltr"
+                          className="px-3 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-200"
+                        >
+                          {lead.contact}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {activeCategory === "settings" && (
+              <>
+                <ProfileSettingsForm
+                  artist={artist}
+                  onSaved={() => {
+                    setRefreshTrigger((p) => p + 1);
+                  }}
+                />
+
+                <FinishedTracksManager artistId={artist.id} />
+              </>
+            )}
+          </main>
         </div>
       </div>
     </div>
