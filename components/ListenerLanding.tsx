@@ -122,15 +122,7 @@ export function ListenerLanding({
       .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
     const start = seed % activeList.length;
     return [activeList[start], activeList[(start + 1) % activeList.length]];
-  }, [localVariants, isOwner, campaign.mode, sessionId]);
-  const shareUrl = useMemo(() => {
-    if (!isClient) return "";
-    const url = new URL(window.location.href);
-    url.searchParams.set("src", source);
-    const cleanRef = ambassadorTag.trim().replace(/[^a-zA-Z0-9_.-]/g, "");
-    url.searchParams.set("ref", cleanRef || sessionId.slice(0, 8));
-    return url.toString();
-  }, [isClient, source, sessionId, ambassadorTag]);
+  }, [localVariants, campaign.mode, sessionId]);
 
   useEffect(() => {
     if (!isClient) return;
