@@ -5,10 +5,10 @@ import { MessageCircle, Users, ArrowUpLeft } from "lucide-react";
 
 export interface WhatsAppQuickButtonProps {
   artistName: string;
-  phoneNumber?: string; // פורמט בינלאומי ללא פלוס, לדוגמה: "972501234567"
-  communityInviteUrl?: string; // קישור לקבוצת עדכונים / ערוץ וואטסאפ (אופציונלי)
+  phoneNumber?: string;
+  communityInviteUrl?: string;
   prefilledMessage?: string;
-  floating?: boolean; // האם להציג גם כפתור צף קבוע בפינת המסך
+  floating?: boolean;
   onTrackEvent?: (eventName: string, metadata?: Record<string, string>) => void;
 }
 
@@ -20,22 +20,34 @@ export const WhatsAppQuickButton: React.FC<WhatsAppQuickButtonProps> = ({
   floating = true,
   onTrackEvent,
 }) => {
-  const cleanPhone = phoneNumber ? phoneNumber.replace(/\D/g, "") : "";
+  const rawDigits = phoneNumber ? phoneNumber.replace(/\D/g, "") : "";
+  const cleanPhone = rawDigits.startsWith("0")
+    ? `972${rawDigits.slice(1)}`
+    : rawDigits;
+
   const directWaUrl = cleanPhone
-    ? `https://wa.me{cleanPhone}?text=${encodeURIComponent(prefilledMessage)}`
+    ? `https://whatsapp.com{cleanPhone}&text=${encodeURIComponent(prefilledMessage)}`
     : "";
 
   const handleOpenWhatsApp = (type: "direct" | "community", url: string) => {
     if (!url) return;
     onTrackEvent?.(`whatsapp_${type}_click`, { artistName });
-    window.open(url, "_blank", "noopener,noreferrer");
+
+    const isMobile =
+      typeof navigator !== "undefined" &&
+      /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
+    if (isMobile) {
+      window.location.href = url;
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
   };
 
   if (!directWaUrl && !communityInviteUrl) return null;
 
   return (
     <>
-      {/* כרטיס וואטסאפ מובנה בתוך העמוד */}
       <div
         dir="rtl"
         className="w-full max-w-2xl mx-auto bg-gradient-to-l from-emerald-950/80 via-zinc-900 to-zinc-900 text-white rounded-3xl border border-emerald-500/30 shadow-2xl p-5 text-right"
@@ -83,7 +95,6 @@ export const WhatsAppQuickButton: React.FC<WhatsAppQuickButtonProps> = ({
         </div>
       </div>
 
-      {/* כפתור צף בפינה השמאלית התחתונה (אופציונלי) */}
       {floating && (directWaUrl || communityInviteUrl) && (
         <button
           type="button"
