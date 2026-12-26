@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.pulse_il.twa",
+        "sha256_cert_fingerprints": ["F5:D6:64:A4:59:EE:D9:D1:18:04:D1:2F:C9:06:7D:E8:2E:98:C2:CC:C9:A8:A5:C6:66:BD:DD:72:F2:B7:5D:C6"]
+      }
+    }]
