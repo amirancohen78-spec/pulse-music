@@ -1,103 +1,137 @@
 import { ImageResponse } from "next/og";
+import { supabase } from "@/lib/supabase";
+import { getArtistTheme } from "@/lib/themes";
 
 export const runtime = "edge";
-export const alt = "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים";
+export const alt = "Pulse Music • Artist Page";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-export default function MainOgImage() {
-  const bars = [
-    35, 65, 45, 90, 100, 70, 50, 85, 95, 60, 40, 80, 90, 55, 35, 85, 95, 65, 45,
-    75, 60, 40, 88, 72, 48, 32,
-  ];
+export default async function Image({
+  params,
+}: {
+  params: Promise<{ artist_slug: string }>;
+}) {
+  const { artist_slug } = await params;
+  const cleanSlug = decodeURIComponent(artist_slug).trim().toLowerCase();
+
+  const { data: artist } = await supabase
+    .from("artists")
+    .select("*")
+    .ilike("artist_slug", cleanSlug)
+    .maybeSingle();
+
+  const artistName = artist?.artist_name || cleanSlug;
+  const trackTitle = artist?.presave_track_title || "הסינגל החדש";
+  const coverUrl = artist?.cover_url || null;
+  const theme = getArtistTheme(artist?.theme_color);
 
   return new ImageResponse(
     <div
       style={{
-        width: "1200px",
-        height: "630px",
+        width: "100%",
+        height: "100%",
         display: "flex",
-        flexDirection: "column",
+        flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: "56px 64px",
-        background:
-          "radial-gradient(circle at 50% 25%, #10b98140 0%, #09090b 70%)",
-        border: "6px solid #10b98155",
-        color: "#ffffff",
+        background: `linear-gradient(135deg, #09090b 0%, #18181b 60%, ${theme.hex}33 100%)`,
+        padding: "60px 75px",
+        color: "white",
         fontFamily: "sans-serif",
-        textAlign: "center",
       }}
     >
-      {/* תגית מותג עליונה */}
+      {/* צד שמאל: תמונת העטיפה */}
       <div
         style={{
           display: "flex",
+          width: "380px",
+          height: "380px",
+          borderRadius: "36px",
+          overflow: "hidden",
+          border: `4px solid ${theme.hex}`,
+          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.8)",
+          backgroundColor: "#27272a",
           alignItems: "center",
-          gap: "12px",
-          padding: "12px 28px",
-          borderRadius: "999px",
-          backgroundColor: "#10b98125",
-          border: "2px solid #10b98170",
-          color: "#34d399",
-          fontSize: "24px",
-          fontWeight: 800,
+          justifyContent: "center",
         }}
       >
-        <span>PULSE MUSIC • SMART ARTIST PLATFORM</span>
+        {coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={coverUrl}
+            alt={artistName}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          />
+        ) : (
+          <span style={{ fontSize: "90px", fontWeight: 900, color: theme.hex }}>
+            {artistName.slice(0, 2).toUpperCase()}
+          </span>
+        )}
       </div>
 
-      {/* כותרת מרכזית */}
+      {/* צד ימין: פרטי השיר והאמן */}
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
-          gap: "16px",
+          alignItems: "flex-end",
+          textAlign: "right",
+          maxWidth: "600px",
+          gap: "18px",
         }}
       >
+        <div
+          style={{
+            display: "flex",
+            backgroundColor: `${theme.hex}26`,
+            color: theme.hex,
+            border: `2px solid ${theme.hex}66`,
+            padding: "8px 22px",
+            borderRadius: "999px",
+            fontSize: "24px",
+            fontWeight: 700,
+          }}
+        >
+          {artist?.release_mode === "pre_save"
+            ? "PRE-SAVE • בקרוב בחוץ"
+            : "OUT NOW • האזינו עכשיו"}
+        </div>
+
         <div
           style={{
             fontSize: "64px",
             fontWeight: 900,
-            lineHeight: 1.15,
-            color: "#ffffff",
+            lineHeight: 1.1,
+            letterSpacing: "-0.02em",
           }}
         >
-          הבית החכם למוזיקאים ויוצרים
+          {artistName}
         </div>
+
         <div
           style={{
-            fontSize: "30px",
+            fontSize: "38px",
             fontWeight: 600,
-            color: "#a1a1aa",
-            maxWidth: "920px",
+            color: "#d4d4d8",
           }}
         >
-          עמוד אמן דינמי • גלריית שירים ואקורדים • קישורי מעקב חיים • אולפן AI
+          {trackTitle}
         </div>
-      </div>
 
-      {/* ויזואליזציית גלי קול תחתונה */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-end",
-          gap: "10px",
-          height: "90px",
-        }}
-      >
-        {bars.map((h, i) => (
-          <div
-            key={i}
-            style={{
-              width: "16px",
-              height: `${Math.round((h / 100) * 90)}px`,
-              borderRadius: "999px",
-              backgroundColor: i % 2 === 0 ? "#10b981" : "#34d399",
-            }}
-          />
-        ))}
+        <div
+          style={{
+            marginTop: "24px",
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            fontSize: "24px",
+            fontWeight: 800,
+            color: theme.hex,
+          }}
+        >
+          <span>PULSE MUSIC</span>
+        </div>
       </div>
     </div>,
     { ...size },
