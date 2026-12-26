@@ -10,6 +10,9 @@ export const metadata: Metadata = {
   title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
   description: "עמוד אמן דינמי, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
   manifest: "/manifest.webmanifest",
+  verification: {
+    google: "sPvb9SPu9h0yPVFcSnPXJBCWrFn5kDD7UNS",
+  },
   icons: {
     icon: [
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
