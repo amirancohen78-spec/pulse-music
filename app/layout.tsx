@@ -3,7 +3,7 @@ import { Heebo } from "next/font/google";
 import "./globals.css";
 import PulseRadioPlayer from "@/components/PulseRadioPlayer";
 import { Navbar } from "@/components/Navbar";
-
+import { SupportWidget } from "@/components/SupportWidget";
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
 export const metadata: Metadata = {

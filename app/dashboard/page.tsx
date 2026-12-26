@@ -33,7 +33,7 @@ import {
   DashboardSidebar,
   DashboardCategory,
 } from "@/components/DashboardSidebar";
-
+import { AdminSupportManager } from "@/components/AdminSupportManager";
 interface Artist {
   id: string;
   artist_slug: string;
@@ -370,6 +370,7 @@ export default function DashboardPage() {
         </div>
 
         <AdminUpgradeManager onApproved={handleManualRefresh} />
+        <AdminSupportManager />
         <AppInstallPrompt accentHex="#10b981" />
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">
