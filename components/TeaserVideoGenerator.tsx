@@ -5,7 +5,6 @@ import { supabase } from "@/lib/supabase";
 import {
   Video,
   Download,
-  Play,
   Square,
   Sparkles,
   Music,
