@@ -124,6 +124,15 @@ export function ListenerLanding({
     return [activeList[start], activeList[(start + 1) % activeList.length]];
   }, [localVariants, campaign.mode, sessionId]);
 
+  const shareUrl = useMemo(() => {
+    if (!isClient) return "";
+    const url = new URL(window.location.href);
+    url.searchParams.set("src", source);
+    const cleanRef = ambassadorTag.trim().replace(/[^a-zA-Z0-9_.-]/g, "");
+    url.searchParams.set("ref", cleanRef || sessionId.slice(0, 8));
+    return url.toString();
+  }, [isClient, source, sessionId, ambassadorTag]);
+
   useEffect(() => {
     if (!isClient) return;
     trackPageView({ campaignId: campaign.id, source, refBy });
