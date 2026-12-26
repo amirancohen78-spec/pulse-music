@@ -187,7 +187,8 @@ export const LyricsStoryCard: React.FC<LyricsStoryCardProps> = ({
 
       // במחשב: מוריד את התמונה וגם פותח ישירות את וואטסאפ עם הציטוט והקישור
       await handleDownloadStory();
-      const waUrl = `https://whatsapp.com{encodeURIComponent(shareText)}`;
+      const waUrl = "https://whatsapp.com" + encodeURIComponent(shareText);
+
       window.open(waUrl, "_blank", "noopener,noreferrer");
       onTrackEvent?.("lyrics_story_whatsapp_desktop", { trackTitle });
     } catch {
