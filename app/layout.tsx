@@ -8,7 +8,7 @@ import { SupportWidget } from "@/components/SupportWidget";
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
 const SITE_URL = "https://" + "pulse-il" + ".vercel.app";
-const OG_IMAGE_URL = SITE_URL + "/opengraph-image";
+const OG_IMAGE_URL = SITE_URL + "/api/og";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
