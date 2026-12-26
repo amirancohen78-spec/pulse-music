@@ -107,7 +107,7 @@ export const SupportWidget: React.FC = () => {
     }
   };
   return (
-    <div dir="rtl" className="fixed bottom-24 left-4 z-50">
+    <div dir="rtl" className="fixed bottom-28 left-4 z-[9999]">
       {/* כפתור פתיחת מרכז התמיכה */}
       {!isOpen && (
         <button

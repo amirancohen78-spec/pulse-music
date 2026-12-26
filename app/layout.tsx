@@ -45,6 +45,7 @@ export default function RootLayout({
         <Navbar />
         {children}
         <PulseRadioPlayer />
+        <SupportWidget />
       </body>
     </html>
   );
