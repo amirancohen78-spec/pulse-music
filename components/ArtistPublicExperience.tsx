@@ -221,198 +221,159 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
         </div>
       </section>
 
-      {/* פריסת תפריט צד + תוכן לפי קטגוריה */}
-      <div className="max-w-5xl mx-auto px-4 flex flex-col lg:flex-row gap-6 items-start">
-        <aside className="w-full lg:w-60 shrink-0">
-          <div className="flex lg:hidden gap-2 overflow-x-auto pb-2 no-scrollbar">
-            {categories.map((cat) => {
-              const isActive = activeCategory === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => setActiveCategory(cat.key)}
-                  style={isActive ? { backgroundColor: theme.hex } : undefined}
-                  className={`px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition cursor-pointer border ${
-                    isActive
-                      ? "text-zinc-950 border-transparent shadow-lg"
-                      : "bg-zinc-900/90 text-zinc-300 border-zinc-800 hover:bg-zinc-800"
-                  }`}
-                >
-                  {cat.icon}
-                  <span>{cat.label}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <nav className="hidden lg:flex flex-col gap-2 p-3 rounded-3xl bg-zinc-900/85 backdrop-blur-md border border-zinc-800 sticky top-16 shadow-xl">
-            {categories.map((cat) => {
-              const isActive = activeCategory === cat.key;
-              return (
-                <button
-                  key={cat.key}
-                  type="button"
-                  onClick={() => setActiveCategory(cat.key)}
-                  style={
-                    isActive
-                      ? {
-                          borderColor: `${theme.hex}66`,
-                          backgroundColor: `${theme.hex}18`,
-                        }
-                      : undefined
-                  }
-                  className={`w-full text-right p-3 rounded-2xl transition cursor-pointer flex items-center gap-3 border ${
-                    isActive
-                      ? "text-white font-extrabold shadow-md"
-                      : "bg-transparent border-transparent text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200 font-semibold"
-                  }`}
-                >
-                  <div
-                    style={
-                      isActive ? { backgroundColor: theme.hex } : undefined
-                    }
-                    className={`p-2 rounded-xl shrink-0 ${
-                      isActive ? "text-zinc-950" : "bg-zinc-800 text-zinc-400"
-                    }`}
-                  >
-                    {cat.icon}
-                  </div>
-                  <span className="text-xs">{cat.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </aside>
-        <main className="flex-1 w-full min-w-0 space-y-6">
-          {/* קטגוריה 1: השקה והאזנה */}
-          {activeCategory === "music" && (
-            <>
-              {artistRecord.hook_preview_url && (
-                <div className="max-w-2xl mx-auto">
-                  <HookPlayer
-                    audioUrl={artistRecord.hook_preview_url}
-                    trackTitle={
-                      artistRecord.presave_track_title || "האזנת הצצה • Hook"
-                    }
-                    accentColor={theme.hex}
-                  />
-                </div>
-              )}
-              <TrackGallery
-                artistId={artistRecord.id}
-                artistSlug={artistRecord.artist_slug}
-                defaultCoverUrl={defaultCover}
-                accentHex={theme.hex}
-              />
-
-              <PreSaveCampaign
-                artistName={artistName}
-                trackTitle={artistRecord.presave_track_title || "הסינגל החדש"}
-                coverUrl={defaultCover}
-                releaseDate={
-                  artistRecord.presave_release_date || "2027-01-15T20:00:00"
-                }
-                spotifyPreSaveUrl={
-                  artistRecord.spotify_url || "https://spotify.com"
-                }
-                appleMusicPreSaveUrl={
-                  artistRecord.apple_music_url || "https://apple.com"
-                }
-                onTrackEvent={trackEvent}
-                onFanSubscribe={async (contact, type) => {
-                  trackEvent("fan_subscribe", {
-                    fan_contact: contact,
-                    contact_type: type,
-                  });
-                }}
-              />
-
-              {campaign && variants && variants.length > 0 && (
-                <ListenerLanding
-                  campaign={campaign}
-                  variants={variants}
-                  rawSource={rawSource}
-                  refBy={refBy}
-                />
-              )}
-            </>
-          )}
-
-          {/* קטגוריה 2: הופעות */}
-          {activeCategory === "tour" && (
-            <TourDates
-              artistName={artistName}
-              shows={artistRecord.tour_shows || []}
-              onTrackEvent={trackEvent}
-            />
-          )}
-
-          {/* קטגוריה 3: מילים וסטורי */}
-          {activeCategory === "lyrics" && (
-            <LyricsStoryCard
-              artistName={artistName}
-              trackTitle={
-                artistRecord.lyrics_track_title ||
-                artistRecord.presave_track_title ||
-                "הסינגל החדש"
-              }
-              lyrics={
-                artistRecord.lyrics_text ||
-                `כל הלילה העיר הזאת לא נרדמת\nואני מחפש את השקט בתוך הרעש\nעוד צעד אחד קדימה אל האור\nהמנגינה הזאת תיקח אותנו רחוק`
-              }
-              onTrackEvent={trackEvent}
-            />
-          )}
-
-          {/* קטגוריה 4: קהילה ושגרירים */}
-          {activeCategory === "community" && (
-            <>
-              <FanWall
-                artistId={artistRecord.id}
-                artistName={artistName}
-                accentHex={theme.hex}
-                isAdminMode={false}
-              />
-              <FanLeaderboard
-                artistId={artistRecord.id}
-                artistName={artistName}
-                accentHex={theme.hex}
-              />
-              <AppInstallPrompt accentHex={theme.hex} />
-            </>
-          )}
-
-          {/* קטגוריה 5: תיק עיתונות דיגיטלי (EPK) */}
-          {activeCategory === "epk" && (
-            <ArtistEPK
-              artistName={artistName}
-              genre={artistRecord.epk_genre || "פופ ישראלי"}
-              location={artistRecord.epk_location || "ישראל"}
-              shortBio={
-                artistBio ||
-                `${artistName} הוא יוצר וזמר המשלב הפקות עדכניות עם כתיבה אישית ונוגעת.`
-              }
-              highlights={
-                artistRecord.epk_highlights &&
-                artistRecord.epk_highlights.length > 0
-                  ? artistRecord.epk_highlights
-                  : ["מוזיקה מקורית", "זמין להופעות וראיונות רדיו"]
-              }
-              pressPhotos={
-                artistRecord.epk_photos && artistRecord.epk_photos.length > 0
-                  ? artistRecord.epk_photos
-                  : [{ id: "cover", url: defaultCover, caption: "תמונת פרומו" }]
-              }
-              singleTitle={artistRecord.presave_track_title || undefined}
-              singleAudioUrl={artistRecord.hook_preview_url || undefined}
-              bookingEmail={artistRecord.booking_email || undefined}
-              bookingPhone={artistRecord.booking_phone || undefined}
-              onTrackEvent={trackEvent}
-            />
-          )}
-        </main>
+      {/* תפריט קטגוריות ממורכז וסימטרי */}
+      <div className="max-w-2xl mx-auto px-4 mb-6">
+        <nav className="flex flex-wrap justify-center gap-2 p-2 rounded-3xl bg-zinc-900/85 backdrop-blur-md border border-zinc-800 shadow-xl">
+          {categories.map((cat) => {
+            const isActive = activeCategory === cat.key;
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                onClick={() => setActiveCategory(cat.key)}
+                style={isActive ? { backgroundColor: theme.hex } : undefined}
+                className={`px-3.5 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                  isActive
+                    ? "text-zinc-950 shadow-md scale-[1.02]"
+                    : "text-zinc-300 hover:bg-zinc-800/80 hover:text-white"
+                }`}
+              >
+                {cat.icon}
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
+
+      {/* תוכן הקטגוריה הנבחרת — כולו ממורכז באותו ציר ובאותו רוחב */}
+      <main className="max-w-2xl mx-auto px-4 space-y-6">
+        {/* קטגוריה 1: השקה והאזנה */}
+        {activeCategory === "music" && (
+          <>
+            {artistRecord.hook_preview_url && (
+              <HookPlayer
+                audioUrl={artistRecord.hook_preview_url}
+                trackTitle={
+                  artistRecord.presave_track_title || "האזנת הצצה • Hook"
+                }
+                accentColor={theme.hex}
+              />
+            )}
+
+            <TrackGallery
+              artistId={artistRecord.id}
+              artistSlug={artistRecord.artist_slug}
+              defaultCoverUrl={defaultCover}
+              accentHex={theme.hex}
+            />
+
+            <PreSaveCampaign
+              artistName={artistName}
+              trackTitle={artistRecord.presave_track_title || "הסינגל החדש"}
+              coverUrl={defaultCover}
+              releaseDate={
+                artistRecord.presave_release_date || "2027-01-15T20:00:00"
+              }
+              spotifyPreSaveUrl={
+                artistRecord.spotify_url || "https://spotify.com"
+              }
+              appleMusicPreSaveUrl={
+                artistRecord.apple_music_url || "https://apple.com"
+              }
+              onTrackEvent={trackEvent}
+              onFanSubscribe={async (contact, type) => {
+                trackEvent("fan_subscribe", {
+                  fan_contact: contact,
+                  contact_type: type,
+                });
+              }}
+            />
+
+            {campaign && variants && variants.length > 0 && (
+              <ListenerLanding
+                campaign={campaign}
+                variants={variants}
+                rawSource={rawSource}
+                refBy={refBy}
+              />
+            )}
+          </>
+        )}
+
+        {/* קטגוריה 2: הופעות */}
+        {activeCategory === "tour" && (
+          <TourDates
+            artistName={artistName}
+            shows={artistRecord.tour_shows || []}
+            onTrackEvent={trackEvent}
+          />
+        )}
+
+        {/* קטגוריה 3: מילים וסטורי */}
+        {activeCategory === "lyrics" && (
+          <LyricsStoryCard
+            artistName={artistName}
+            trackTitle={
+              artistRecord.lyrics_track_title ||
+              artistRecord.presave_track_title ||
+              "הסינגל החדש"
+            }
+            lyrics={
+              artistRecord.lyrics_text ||
+              `כל הלילה העיר הזאת לא נרדמת\nואני מחפש את השקט בתוך הרעש\nעוד צעד אחד קדימה אל האור\nהמנגינה הזאת תיקח אותנו רחוק`
+            }
+            onTrackEvent={trackEvent}
+          />
+        )}
+
+        {/* קטגוריה 4: קהילה ושגרירים */}
+        {activeCategory === "community" && (
+          <>
+            <FanWall
+              artistId={artistRecord.id}
+              artistName={artistName}
+              accentHex={theme.hex}
+              isAdminMode={false}
+            />
+            <FanLeaderboard
+              artistId={artistRecord.id}
+              artistName={artistName}
+              accentHex={theme.hex}
+            />
+            <AppInstallPrompt accentHex={theme.hex} />
+          </>
+        )}
+
+        {/* קטגוריה 5: תיק עיתונות דיגיטלי (EPK) */}
+        {activeCategory === "epk" && (
+          <ArtistEPK
+            artistName={artistName}
+            genre={artistRecord.epk_genre || "פופ ישראלי"}
+            location={artistRecord.epk_location || "ישראל"}
+            shortBio={
+              artistBio ||
+              `${artistName} הוא יוצר וזמר המשלב הפקות עדכניות עם כתיבה אישית ונוגעת.`
+            }
+            highlights={
+              artistRecord.epk_highlights &&
+              artistRecord.epk_highlights.length > 0
+                ? artistRecord.epk_highlights
+                : ["מוזיקה מקורית", "זמין להופעות וראיונות רדיו"]
+            }
+            pressPhotos={
+              artistRecord.epk_photos && artistRecord.epk_photos.length > 0
+                ? artistRecord.epk_photos
+                : [{ id: "cover", url: defaultCover, caption: "תמונת פרומו" }]
+            }
+            singleTitle={artistRecord.presave_track_title || undefined}
+            singleAudioUrl={artistRecord.hook_preview_url || undefined}
+            bookingEmail={artistRecord.booking_email || undefined}
+            bookingPhone={artistRecord.booking_phone || undefined}
+            onTrackEvent={trackEvent}
+          />
+        )}
+      </main>
 
       {/* כפתור וואטסאפ צף למעריצים */}
       {(artistRecord.whatsapp_phone || artistRecord.whatsapp_community_url) && (

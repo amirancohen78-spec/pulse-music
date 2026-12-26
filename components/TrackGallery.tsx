@@ -66,7 +66,7 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
   return (
     <section
       dir="rtl"
-      className="w-full max-w-3xl mx-auto space-y-4 text-right"
+      className="w-full max-w-2xl mx-auto space-y-4 text-right"
     >
       <div className="flex items-center justify-between px-1">
         <div>
@@ -87,7 +87,11 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div
+        className={`grid grid-cols-1 gap-4 ${
+          tracks.length > 1 ? "sm:grid-cols-2" : ""
+        }`}
+      >
         {tracks.map((track) => {
           const cover =
             track.cover_url || defaultCoverUrl || "https://unsplash.com";
