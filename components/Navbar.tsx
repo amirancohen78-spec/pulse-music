@@ -81,7 +81,7 @@ export function Navbar() {
       )}
 
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           <Link
             href="/"
             className="bg-gradient-to-l from-purple-400 to-emerald-400 bg-clip-text text-lg font-black tracking-tight text-transparent sm:text-xl"
@@ -108,7 +108,16 @@ export function Navbar() {
           >
             לוח נגנים 🎸
           </Link>
-
+          <Link
+            href="/privacy"
+            className={`hidden sm:inline-block rounded-lg px-3 py-1.5 text-xs font-medium transition sm:text-sm ${
+              pathname === "/privacy"
+                ? "bg-zinc-800 text-emerald-400 font-bold"
+                : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
+            }`}
+          >
+            מדיניות פרטיות
+          </Link>
           {userEmail && (
             <div className="hidden items-center gap-2 text-sm md:flex">
               <Link
@@ -194,12 +203,20 @@ export function Navbar() {
               </button>
             </>
           ) : (
-            <Link
-              href="/login"
-              className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-400"
-            >
-              התחברות / הרשמה
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link
+                href="/privacy"
+                className="sm:hidden rounded-lg px-2.5 py-1.5 text-xs text-zinc-400 hover:text-white"
+              >
+                מדיניות
+              </Link>
+              <Link
+                href="/login"
+                className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-400"
+              >
+                התחברות / הרשמה
+              </Link>
+            </div>
           )}
         </div>
       </nav>
@@ -239,6 +256,13 @@ export function Navbar() {
             className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-zinc-200"
           >
             הגדרות פרופיל
+          </Link>
+          <Link
+            href="/privacy"
+            onClick={() => setMobileOpen(false)}
+            className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-zinc-300"
+          >
+            מדיניות פרטיות
           </Link>
           {isAdmin && (
             <Link
