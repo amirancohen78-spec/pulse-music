@@ -5,6 +5,7 @@ import "./globals.css";
 import PulseRadioPlayer from "../../components/PulseRadioPlayer";
 import { Navbar } from "../../components/Navbar";
 import { SupportWidget } from "../../components/SupportWidget";
+import Footer from "../../components/Footer";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
@@ -90,6 +91,7 @@ export default function RootLayout({
         </footer>
         <PulseRadioPlayer />
         <SupportWidget />
+        <Footer />
       </body>
     </html>
   );
