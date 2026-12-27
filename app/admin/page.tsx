@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import AdminPrivacyEditor from "@/components/AdminPrivacyEditor";
 
 type ProfileRow = {
   id: string;
@@ -444,6 +445,9 @@ export default function AdminDashboardPage() {
             </div>
           ))}
         </div>
+      </section>
+      <section className="mt-8">
+        <AdminPrivacyEditor />
       </section>
     </main>
   );
