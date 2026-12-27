@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { getArtistTheme } from "@/lib/themes";
 import type { Metadata } from "next";
 import { ArtistPublicExperience } from "@/components/ArtistPublicExperience";
+import DemoFeedbackPlayer from "@/components/DemoFeedbackPlayer";
 
 export const dynamic = "force-dynamic";
 
@@ -118,17 +119,22 @@ export default async function ArtistLandingPage({
     : { data: [] };
 
   return (
-    <ArtistPublicExperience
-      artistRecord={artistRecord}
-      artistName={artistName}
-      artistBio={artistBio}
-      coverUrl={coverUrl}
-      socials={socials}
-      theme={theme}
-      campaign={campaign}
-      variants={variants || []}
-      rawSource={resolvedSearch.src ?? null}
-      refBy={resolvedSearch.ref ?? null}
-    />
+    <div className="bg-zinc-950">
+      <ArtistPublicExperience
+        artistRecord={artistRecord}
+        artistName={artistName}
+        artistBio={artistBio}
+        coverUrl={coverUrl}
+        socials={socials}
+        theme={theme}
+        campaign={campaign}
+        variants={variants || []}
+        rawSource={resolvedSearch.src ?? null}
+        refBy={resolvedSearch.ref ?? null}
+      />
+      <div className="max-w-3xl mx-auto px-4 pb-12">
+        <DemoFeedbackPlayer artistSlug={cleanSlug} />
+      </div>
+    </div>
   );
 }
