@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo } from "next/font/google";
+import Link from "next/link";
 import "./globals.css";
 import PulseRadioPlayer from "../../components/PulseRadioPlayer";
 import { Navbar } from "../../components/Navbar";
@@ -69,11 +70,24 @@ export default function RootLayout({
   return (
     <html lang="he" dir="rtl" suppressHydrationWarning>
       <body
-        className={`${heebo.className} min-h-screen bg-white text-neutral-900 antialiased pb-20`}
+        className={`${heebo.className} min-h-screen flex flex-col bg-white text-neutral-900 antialiased pb-20`}
         suppressHydrationWarning
       >
         <Navbar />
-        {children}
+        <div className="flex-1">{children}</div>
+        <footer className="border-t border-neutral-200 bg-neutral-50 py-6 px-4 text-center text-sm text-neutral-500">
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span>
+              © {new Date().getFullYear()} Pulse Music. כל הזכויות שמורות.
+            </span>
+            <Link
+              href="/privacy"
+              className="text-neutral-700 hover:text-emerald-600 underline transition"
+            >
+              מדיניות פרטיות
+            </Link>
+          </div>
+        </footer>
         <PulseRadioPlayer />
         <SupportWidget />
       </body>

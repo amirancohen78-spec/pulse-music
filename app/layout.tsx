@@ -4,6 +4,7 @@ import "./globals.css";
 import PulseRadioPlayer from "@/components/PulseRadioPlayer";
 import { Navbar } from "@/components/Navbar";
 import { SupportWidget } from "@/components/SupportWidget";
+import { Link } from "lucide-react";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
@@ -74,11 +75,24 @@ export default function RootLayout({
         <meta property="og:image:height" content="630" />
       </head>
       <body
-        className={`${heebo.className} min-h-screen bg-white text-neutral-900 antialiased pb-20`}
+        className={`${heebo.className} min-h-screen flex flex-col bg-zinc-950 text-white antialiased`}
         suppressHydrationWarning
       >
         <Navbar />
-        {children}
+        <div className="flex-1">{children}</div>
+        <footer className="border-t border-zinc-800 bg-zinc-950 pt-6 pb-24 px-4 text-center text-sm text-zinc-400">
+          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span>
+              © {new Date().getFullYear()} Pulse Music. כל הזכויות שמורות.
+            </span>
+            <Link
+              href="/privacy"
+              className="text-zinc-300 hover:text-emerald-400 underline transition"
+            >
+              מדיניות פרטיות
+            </Link>
+          </div>
+        </footer>
         <PulseRadioPlayer />
         <SupportWidget />
       </body>
