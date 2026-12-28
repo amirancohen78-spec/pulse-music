@@ -8,6 +8,7 @@ import LiveGigMode from "./LiveGigMode";
 import ArtistVault from "./ArtistVault";
 import DemoFeedbackPlayer from "./DemoFeedbackPlayer";
 import TopFansBadge from "./TopFansBadge";
+import { FeatureHelpButton, FeaturePlanGate } from "./SmartFeatureAssistant";
 
 export default function ArtistCommunityTabs({
   artistSlug,
@@ -56,9 +57,20 @@ export default function ArtistCommunityTabs({
     <div dir="rtl" className="max-w-3xl mx-auto px-4 pb-16 pt-4">
       {/* כותרת וסרגל לשוניות */}
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-4">
-        <h2 className="text-lg font-black text-white">
-          אזור קהילה, לייב וסקיצות ✨
-        </h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg font-black text-white">
+            אזור קהילה, לייב וסקיצות ✨
+          </h2>
+          <FeatureHelpButton
+            featureId={
+              activeTab === "live"
+                ? "live_gig"
+                : activeTab === "vault"
+                  ? "fan_vault"
+                  : "demo_feedback"
+            }
+          />
+        </div>
 
         <div className="flex flex-wrap gap-1.5 bg-zinc-900 p-1.5 rounded-2xl border border-zinc-800">
           <button
@@ -108,31 +120,46 @@ export default function ArtistCommunityTabs({
         </div>
       </div>
 
-      {/* תוכן הלשונית הנבחרת */}
+      {/* תוכן הלשונית הנבחרת עם בקרת מסלול */}
       <div>
         {activeTab === "live" && (
           <div className="space-y-4">
-            <PremiereParty
-              artistSlug={artistSlug}
-              artistUserId={artistUserId}
-            />
-            <LiveGigMode
-              artistSlug={artistSlug}
-              artistUserId={artistUserId}
-              existingSongs={existingSongs}
-            />
+            <div className="flex justify-end">
+              <FeatureHelpButton featureId="premiere_party" />
+            </div>
+            <FeaturePlanGate featureId="premiere_party">
+              <PremiereParty
+                artistSlug={artistSlug}
+                artistUserId={artistUserId}
+              />
+            </FeaturePlanGate>
+
+            <FeaturePlanGate featureId="live_gig">
+              <LiveGigMode
+                artistSlug={artistSlug}
+                artistUserId={artistUserId}
+                existingSongs={existingSongs}
+              />
+            </FeaturePlanGate>
           </div>
         )}
 
         {activeTab === "vault" && (
           <div className="space-y-4">
-            <ArtistVault artistSlug={artistSlug} artistUserId={artistUserId} />
+            <FeaturePlanGate featureId="fan_vault">
+              <ArtistVault
+                artistSlug={artistSlug}
+                artistUserId={artistUserId}
+              />
+            </FeaturePlanGate>
             <TopFansBadge artistSlug={artistSlug} />
           </div>
         )}
 
         {activeTab === "demos" && (
-          <DemoFeedbackPlayer artistSlug={artistSlug} />
+          <FeaturePlanGate featureId="demo_feedback">
+            <DemoFeedbackPlayer artistSlug={artistSlug} />
+          </FeaturePlanGate>
         )}
       </div>
     </div>

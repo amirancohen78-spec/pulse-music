@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   Mic,
 } from "lucide-react";
+import { FeatureHelpButton } from "@/components/SmartFeatureAssistant";
 
 interface GigReply {
   id: string;
@@ -308,6 +309,13 @@ export default function GigsBoardPage() {
             <h1 className="text-2xl sm:text-3xl font-black">
               לוח דרושים לנגנים, הקלטות והחלפות חירום
             </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl sm:text-3xl font-black">
+                לוח דרושים לנגנים, הקלטות והחלפות חירום
+              </h1>
+              <FeatureHelpButton featureId="gigs_board" />
+            </div>
+
             <p className="text-sm text-zinc-400 mt-1">
               מנויי PRO מפרסמים מודעות להופעות, החלפות ברגע האחרון והקלטות • כל
               הנגנים מגיבים בחינם

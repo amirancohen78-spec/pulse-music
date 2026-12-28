@@ -2,10 +2,6 @@ import { supabase } from "@/lib/supabase";
 import { getArtistTheme } from "@/lib/themes";
 import type { Metadata } from "next";
 import { ArtistPublicExperience } from "@/components/ArtistPublicExperience";
-import DemoFeedbackPlayer from "@/components/DemoFeedbackPlayer";
-import LiveGigMode from "@/components/LiveGigMode";
-import ArtistVault from "@/components/ArtistVault";
-import PremiereParty from "@/components/PremiereParty";
 import ArtistCommunityTabs from "@/components/ArtistCommunityTabs";
 
 export const dynamic = "force-dynamic";

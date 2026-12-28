@@ -18,6 +18,10 @@ import {
   FileText,
 } from "lucide-react";
 import { StageModeViewer } from "@/components/StageModeViewer";
+import {
+  FeatureHelpButton,
+  FeaturePlanGate,
+} from "@/components/SmartFeatureAssistant";
 
 interface FullTrack {
   id: string;
@@ -58,7 +62,6 @@ export default function TrackDetailsPage() {
 
   const [likes, setLikes] = useState(0);
   const [liked, setLiked] = useState(false);
-  const [textTab, setTextTab] = useState<"lyrics" | "chords">("lyrics");
 
   const [comments, setComments] = useState<TrackComment[]>([]);
   const [authorName, setAuthorName] = useState("");
@@ -359,16 +362,21 @@ export default function TrackDetailsPage() {
         {/* מילות השיר ואקורדים + מצב במה */}
         {(track.lyrics || track.chords) && (
           <section className="rounded-3xl bg-zinc-900/90 border border-zinc-800 p-6 space-y-4">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-sky-400 border-b border-zinc-800 pb-3">
-              <FileText className="w-4 h-4" />
-              <h2>מילות השיר ואקורדים לנגנים (כולל מצב במה)</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-extrabold text-sky-400 border-b border-zinc-800 pb-3">
+              <div className="flex items-center gap-2">
+                <FileText className="w-4 h-4" />
+                <h2>מילות השיר ואקורדים לנגנים (כולל מצב במה)</h2>
+              </div>
+              <FeatureHelpButton featureId="stage_mode" />
             </div>
 
-            <StageModeViewer
-              title={track.title}
-              lyrics={track.lyrics}
-              chords={track.chords}
-            />
+            <FeaturePlanGate featureId="stage_mode">
+              <StageModeViewer
+                title={track.title}
+                lyrics={track.lyrics}
+                chords={track.chords}
+              />
+            </FeaturePlanGate>
           </section>
         )}
 
