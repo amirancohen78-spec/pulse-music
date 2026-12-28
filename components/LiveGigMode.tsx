@@ -38,14 +38,17 @@ export default function LiveGigMode({
   const [showSettings, setShowSettings] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const isOwner = Boolean(
-    currentUserId && artistUserId && currentUserId === artistUserId,
+    currentUserId &&
+    (currentUserId === artistUserId || userEmail === "amirancohen78@gmail.com"),
   );
-
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       setCurrentUserId(data.user?.id || null);
+      setUserEmail(data.user?.email || null);
     });
+
     void loadGigData();
     const interval = setInterval(() => void loadRequests(), 8000);
     return () => clearInterval(interval);

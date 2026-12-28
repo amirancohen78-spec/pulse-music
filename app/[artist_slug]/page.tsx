@@ -133,6 +133,14 @@ export default async function ArtistLandingPage({
         rawSource={resolvedSearch.src ?? null}
         refBy={resolvedSearch.ref ?? null}
       />
+      <LiveGigMode
+        artistSlug={cleanSlug}
+        artistUserId={artistRecord.user_id || profile?.id}
+        existingSongs={(variants || [])
+          .map((v: { title?: string }) => v.title || "")
+          .filter(Boolean)}
+      />
+
       <div className="max-w-3xl mx-auto px-4 pb-12">
         <DemoFeedbackPlayer artistSlug={cleanSlug} />
       </div>
