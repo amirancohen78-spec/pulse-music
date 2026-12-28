@@ -5,6 +5,7 @@ import PulseRadioPlayer from "@/components/PulseRadioPlayer";
 import { Navbar } from "@/components/Navbar";
 import { SupportWidget } from "@/components/SupportWidget";
 import { Link } from "lucide-react";
+import { SmartFeatureAssistant } from "@/components/SmartFeatureAssistant";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
@@ -95,6 +96,7 @@ export default function RootLayout({
         </footer>
         <PulseRadioPlayer />
         <SupportWidget />
+        <SmartFeatureAssistant />
       </body>
     </html>
   );
