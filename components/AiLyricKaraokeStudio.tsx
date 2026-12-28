@@ -29,6 +29,8 @@ type FontStyleKey =
   | "handwriting_flow"
   | "classic"
   | "cinema";
+type VideoMoodKey = "none" | "cinematic" | "bw" | "vintage";
+type VideoOverlayKey = "none" | "sparkles" | "stage_glow";
 
 const FONT_OPTIONS: Record<
   FontStyleKey,
@@ -58,6 +60,19 @@ const FONT_OPTIONS: Record<
     label: "קולנועי / מכונת כתיבה",
     cssStyle: { fontFamily: '"Courier New", monospace', fontWeight: 700 },
     canvasFont: 'bold 48px "Courier New", monospace',
+  },
+};
+
+const MOOD_OPTIONS: Record<VideoMoodKey, { label: string; filter: string }> = {
+  none: { label: "מקורי", filter: "none" },
+  cinematic: {
+    label: "קולנועי דרמטי",
+    filter: "contrast(1.2) saturate(1.15) brightness(0.88)",
+  },
+  bw: { label: "שחור-לבן", filter: "grayscale(1) contrast(1.25)" },
+  vintage: {
+    label: "חם ווינטג׳",
+    filter: "sepia(0.35) contrast(1.1) saturate(1.2)",
   },
 };
 
@@ -102,6 +117,8 @@ export default function AiLyricKaraokeStudio({
   const [textPosition, setTextPosition] = useState<TextPosition>("bottom");
   const [textColor, setTextColor] = useState<string>("#ffffff");
   const [fontStyle, setFontStyle] = useState<FontStyleKey>("modern");
+  const [videoMood, setVideoMood] = useState<VideoMoodKey>("none");
+  const [videoOverlay, setVideoOverlay] = useState<VideoOverlayKey>("none");
 
   const [renderingMode, setRenderingMode] = useState<
     "lyric" | "karaoke" | null
@@ -310,6 +327,13 @@ export default function AiLyricKaraokeStudio({
       recorder.start();
       await hiddenAudio.play();
 
+      const particles = Array.from({ length: 28 }, (_, i) => ({
+        x: ((i * 97) % 100) / 100,
+        y: ((i * 53) % 100) / 100,
+        r: 2 + (i % 4),
+        speed: 0.04 + (i % 5) * 0.015,
+      }));
+
       const drawFrame = () => {
         const t = hiddenAudio.currentTime;
         if (hiddenAudio.ended || hiddenAudio.paused || t >= targetDuration) {
@@ -317,9 +341,48 @@ export default function AiLyricKaraokeStudio({
           return;
         }
         setProgress(Math.min(99, Math.round((t / targetDuration) * 100)));
+
+        // אווירת צבע על הווידאו
+        ctx.filter = MOOD_OPTIONS[videoMood].filter;
         ctx.drawImage(hiddenVideo, 0, 0, canvas.width, canvas.height);
+        ctx.filter = "none";
+
         ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // אפקט תאורה / נצנצים עדין
+        if (videoOverlay === "sparkles") {
+          particles.forEach((p, idx) => {
+            const px =
+              ((p.x + Math.sin(t + idx) * 0.02) * canvas.width) % canvas.width;
+            const py = ((((p.y - t * p.speed) % 1) + 1) % 1) * canvas.height;
+            const alpha = 0.35 + 0.55 * Math.abs(Math.sin(t * 2.5 + idx));
+            ctx.beginPath();
+            ctx.arc(px, py, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(253, 224, 71, ${alpha})`;
+            ctx.fill();
+          });
+        } else if (videoOverlay === "stage_glow") {
+          const pulse = 0.14 + 0.1 * Math.sin(t * 3);
+          const grad = ctx.createRadialGradient(
+            canvas.width / 2,
+            canvas.height * 0.2,
+            40,
+            canvas.width / 2,
+            canvas.height * 0.5,
+            canvas.width * 0.7,
+          );
+          const isPurple = Math.floor(t) % 2 === 0;
+          grad.addColorStop(
+            0,
+            isPurple
+              ? `rgba(168, 85, 247, ${pulse + 0.12})`
+              : `rgba(16, 185, 129, ${pulse + 0.12})`,
+          );
+          grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
 
         if (t < 3.5 || t > targetDuration - 3) {
           ctx.fillStyle = "#10b981";
@@ -508,7 +571,6 @@ export default function AiLyricKaraokeStudio({
           />
         </label>
       </div>
-
       <div className="space-y-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-bold text-zinc-300">
@@ -580,11 +642,9 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
-
-      {/* פאנל עיצוב כתוביות: מיקום, צבע וגופן */}
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3 text-xs">
         <span className="block font-extrabold text-zinc-200">
-          4. התאמת עיצוב המילים לסרטון (כדי שהטקסט לא ייבלע):
+          4. התאמת עיצוב המילים ואווירת הסרטון:
         </span>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -653,6 +713,61 @@ export default function AiLyricKaraokeStudio({
             </select>
           </div>
         </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-zinc-800/80">
+          <div>
+            <span className="block text-zinc-400 mb-1.5 font-bold">
+              אווירת צבע לווידאו
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1">
+              {(
+                Object.entries(MOOD_OPTIONS) as [
+                  VideoMoodKey,
+                  { label: string },
+                ][]
+              ).map(([key, opt]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setVideoMood(key)}
+                  className={`py-1.5 px-2 rounded-lg font-bold cursor-pointer border text-[11px] ${
+                    videoMood === key
+                      ? "bg-purple-600 text-white border-purple-400"
+                      : "bg-zinc-900 text-zinc-300 border-zinc-800"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-zinc-400 mb-1.5 font-bold">
+              אפקטי תאורה ושכבה
+            </span>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { id: "none", label: "ללא" },
+                { id: "sparkles", label: "נצנצים ✨" },
+                { id: "stage_glow", label: "זוהר במה 🪩" },
+              ].map((ov) => (
+                <button
+                  key={ov.id}
+                  type="button"
+                  onClick={() => setVideoOverlay(ov.id as VideoOverlayKey)}
+                  className={`py-1.5 px-2 rounded-lg font-bold cursor-pointer border text-[11px] ${
+                    videoOverlay === ov.id
+                      ? "bg-amber-500 text-zinc-950 border-amber-400"
+                      : "bg-zinc-900 text-zinc-300 border-zinc-800"
+                  }`}
+                >
+                  {ov.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
       <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950/90 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -702,8 +817,15 @@ export default function AiLyricKaraokeStudio({
                 muted
                 loop
                 playsInline
-                className="w-full h-full object-cover opacity-65"
+                style={{ filter: MOOD_OPTIONS[videoMood].filter }}
+                className="w-full h-full object-cover opacity-70 transition-all"
               />
+              {videoOverlay === "sparkles" && (
+                <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_30%_30%,rgba(253,224,71,0.22),transparent_40%),radial-gradient(circle_at_75%_65%,rgba(253,224,71,0.2),transparent_35%)] animate-pulse" />
+              )}
+              {videoOverlay === "stage_glow" && (
+                <div className="absolute inset-0 pointer-events-none bg-gradient-to-tr from-purple-600/25 via-transparent to-emerald-500/25 animate-pulse" />
+              )}
               <audio
                 ref={previewAudioRef}
                 src={audioUrl}
@@ -745,7 +867,6 @@ export default function AiLyricKaraokeStudio({
                 >
                   {previewTimeline[previewActiveIdx]?.text || ""}
                 </p>
-
                 {previewTimeline[previewActiveIdx + 1]?.text && (
                   <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
                     {previewTimeline[previewActiveIdx + 1]?.text}
