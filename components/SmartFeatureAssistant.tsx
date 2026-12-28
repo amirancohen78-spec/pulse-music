@@ -182,7 +182,7 @@ export function FeaturePlanGate({
           <span>קרא מדריך AI על הכלי</span>
         </button>
         <Link
-          href="/settings"
+          href="/pricing"
           className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-purple-600 to-emerald-500 px-4 py-2 text-xs font-black text-zinc-950 hover:opacity-90"
         >
           <Crown className="w-3.5 h-3.5" />

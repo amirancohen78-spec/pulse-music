@@ -92,6 +92,7 @@ export default function ArtistStudioWizardPage() {
   );
   const [publishing, setPublishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
 
   useEffect(() => {
     async function init() {
@@ -265,9 +266,11 @@ export default function ArtistStudioWizardPage() {
 
     router.push(`/dashboard/${campaign.id}`);
   }
-
   return (
-    <main dir="rtl" className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
+    <main
+      dir="rtl"
+      className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 pb-28"
+    >
       <header className="border-b border-zinc-800 pb-5">
         <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
           סטודיו לאמן – העלאת 4 שירים, ייעוץ קהל יעד ודף נחיתה
@@ -278,7 +281,37 @@ export default function ArtistStudioWizardPage() {
         </p>
       </header>
 
-      <section className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
+      {/* סרגל שלבים קומפקטי למובייל בלבד */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900 p-1.5 md:hidden sticky top-2 z-20 shadow-xl">
+        {[
+          { step: 1, label: "1. שירים" },
+          { step: 2, label: "2. יועץ AI" },
+          { step: 3, label: "3. עיצוב ופרסום" },
+        ].map((item) => (
+          <button
+            key={item.step}
+            type="button"
+            onClick={() => {
+              setMobileStep(item.step as 1 | 2 | 3);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className={`py-2.5 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              mobileStep === item.step
+                ? "bg-emerald-500 text-zinc-950 shadow"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* שלב 1: פרטי הפרויקט ו-4 שירים */}
+      <section
+        className={`space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6 ${
+          mobileStep === 1 ? "block" : "hidden md:block"
+        }`}
+      >
         <h2 className="text-lg font-bold text-white">
           1. פרטי הפרויקט ו-4 שירים גמורים
         </h2>
@@ -364,15 +397,34 @@ export default function ArtistStudioWizardPage() {
           ))}
         </div>
 
-        <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-          <h3 className="text-sm font-bold text-zinc-200">
-            נתוני סטטיסטיקה מעמודי האמן שלך
-          </h3>
+        <div className="flex justify-end pt-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setMobileStep(2);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-zinc-950 cursor-pointer"
+          >
+            המשך לשלב 2: יועץ AI ←
+          </button>
+        </div>
+      </section>
+      {/* שלב 2: סטטיסטיקה וייעוץ קהל יעד AI */}
+      <div
+        className={`space-y-4 ${
+          mobileStep === 2 ? "block" : "hidden md:block"
+        }`}
+      >
+        <section className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
+          <h2 className="text-lg font-bold text-white">
+            2. נתוני סטטיסטיקה וייעוץ קהל יעד AI
+          </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <label className="text-xs text-zinc-400">
+              <span className="text-xs text-zinc-400">
                 הפלטפורמה החזקה ביותר שלך
-              </label>
+              </span>
               <select
                 value={pageStats.topPlatform}
                 onChange={(e) =>
@@ -387,9 +439,9 @@ export default function ArtistStudioWizardPage() {
               </select>
             </div>
             <div>
-              <label className="text-xs text-zinc-400">
+              <span className="text-xs text-zinc-400">
                 מאזינים חודשיים / עוקבים
-              </label>
+              </span>
               <input
                 value={pageStats.monthlyListeners}
                 onChange={(e) =>
@@ -403,9 +455,9 @@ export default function ArtistStudioWizardPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400">
+              <span className="text-xs text-zinc-400">
                 תובנות קהל קיימות (אופציונלי)
-              </label>
+              </span>
               <input
                 value={pageStats.topAudienceNotes}
                 onChange={(e) =>
@@ -414,65 +466,93 @@ export default function ArtistStudioWizardPage() {
                     topAudienceNotes: e.target.value,
                   })
                 }
-                placeholder="לדוגמה: קהל מתל אביב וחיפה, אוהב קצב"
+                placeholder="לדוגמה: קהל מתל אביב וחיפה"
                 className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-zinc-600"
               />
             </div>
           </div>
-        </div>
 
-        {aiEnabled && (
+          {aiEnabled && (
+            <button
+              type="button"
+              onClick={generateAudienceAdvice}
+              className="w-full rounded-xl bg-purple-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-purple-500/20 transition hover:bg-purple-500 sm:w-auto cursor-pointer"
+            >
+              נתח סטטיסטיקה וקבל ייעוץ קהל יעד ✨
+            </button>
+          )}
+        </section>
+
+        {report && (
+          <section className="space-y-4 rounded-2xl border border-purple-500/40 bg-purple-950/20 p-5 shadow-xl sm:p-6">
+            <h3 className="text-base font-bold text-purple-300">
+              המלצות אסטרטגיה לקהל היעד
+            </h3>
+            <div className="grid gap-3 text-sm sm:grid-cols-2">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
+                <p className="text-xs text-zinc-400">קהל יעד מרכזי</p>
+                <p className="mt-1 font-semibold text-white">
+                  {report.primaryAudience}
+                </p>
+              </div>
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
+                <p className="text-xs text-zinc-400">טווח גילאים מומלץ</p>
+                <p className="mt-1 font-semibold text-white">
+                  {report.ageRange}
+                </p>
+              </div>
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
+                <p className="text-xs text-zinc-400">ערוץ הפצה מוביל</p>
+                <p className="mt-1 font-semibold text-emerald-400">
+                  {report.bestPlatform}
+                </p>
+              </div>
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
+                <p className="text-xs text-zinc-400">השיר המומלץ להובלה</p>
+                <p className="mt-1 font-semibold text-emerald-400">
+                  {report.recommendedLeadTrack}
+                </p>
+              </div>
+            </div>
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-4 text-sm">
+              <p className="text-xs text-zinc-400">
+                זווית שיווקית וכותרת מומלצת לדף הנחיתה
+              </p>
+              <p className="mt-1 font-bold text-white">
+                {report.landingHeadline}
+              </p>
+              <p className="mt-1 text-zinc-300">{report.marketingAngle}</p>
+            </div>
+          </section>
+        )}
+
+        <div className="flex justify-between pt-1 md:hidden">
           <button
             type="button"
-            onClick={generateAudienceAdvice}
-            className="w-full rounded-xl bg-purple-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-purple-500/20 transition hover:bg-purple-500 sm:w-auto"
+            onClick={() => setMobileStep(1)}
+            className="rounded-xl bg-zinc-800 px-4 py-2 text-xs font-bold text-zinc-300 cursor-pointer"
           >
-            נתח סטטיסטיקה וקבל ייעוץ קהל יעד ✨
+            → חזור לשירים
           </button>
-        )}
-      </section>
-      {report && (
-        <section className="space-y-4 rounded-2xl border border-purple-500/40 bg-purple-950/20 p-5 shadow-xl sm:p-6">
-          <h2 className="text-lg font-bold text-purple-300">
-            2. ייעוץ קהל יעד והמלצות אסטרטגיה
-          </h2>
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-              <p className="text-xs text-zinc-400">קהל יעד מרכזי</p>
-              <p className="mt-1 font-semibold text-white">
-                {report.primaryAudience}
-              </p>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-              <p className="text-xs text-zinc-400">טווח גילאים מומלץ</p>
-              <p className="mt-1 font-semibold text-white">{report.ageRange}</p>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-              <p className="text-xs text-zinc-400">ערוץ הפצה מוביל</p>
-              <p className="mt-1 font-semibold text-emerald-400">
-                {report.bestPlatform}
-              </p>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-              <p className="text-xs text-zinc-400">השיר המומלץ להובלה</p>
-              <p className="mt-1 font-semibold text-emerald-400">
-                {report.recommendedLeadTrack}
-              </p>
-            </div>
-          </div>
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-4 text-sm">
-            <p className="text-xs text-zinc-400">
-              זווית שיווקית וכותרת מומלצת לדף הנחיתה
-            </p>
-            <p className="mt-1 font-bold text-white">
-              {report.landingHeadline}
-            </p>
-            <p className="mt-1 text-zinc-300">{report.marketingAngle}</p>
-          </div>
-        </section>
-      )}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileStep(3);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-extrabold text-zinc-950 cursor-pointer"
+          >
+            המשך לשלב 3: עיצוב ←
+          </button>
+        </div>
+      </div>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
+      {/* שלב 3: עיצוב ויצירת דף נחיתה */}
+      <section
+        className={`space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6 ${
+          mobileStep === 3 ? "block" : "hidden md:block"
+        }`}
+      >
         <h2 className="text-lg font-bold text-white">
           3. עיצוב ויצירת דף נחיתה לאמן
         </h2>
@@ -482,7 +562,7 @@ export default function ArtistStudioWizardPage() {
               key={theme}
               type="button"
               onClick={() => setLandingTheme(theme)}
-              className={`rounded-xl px-4 py-2.5 font-medium transition ${
+              className={`rounded-xl px-4 py-2.5 font-medium transition cursor-pointer ${
                 landingTheme === theme
                   ? "bg-emerald-500 font-bold text-zinc-950 shadow-md shadow-emerald-500/20"
                   : "border border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-800"
@@ -500,15 +580,16 @@ export default function ArtistStudioWizardPage() {
             {errorMsg}
           </p>
         )}
+
         <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
           <p className="text-xs font-bold text-purple-400">
             חיבור פיקסלים לקמפיינים ממומנים (אופציונלי) 🎯
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="text-xs text-zinc-400">
+              <span className="text-xs text-zinc-400">
                 Meta Pixel ID (Facebook / Instagram)
-              </label>
+              </span>
               <input
                 dir="ltr"
                 value={metaPixelId}
@@ -518,7 +599,7 @@ export default function ArtistStudioWizardPage() {
               />
             </div>
             <div>
-              <label className="text-xs text-zinc-400">TikTok Pixel ID</label>
+              <span className="text-xs text-zinc-400">TikTok Pixel ID</span>
               <input
                 dir="ltr"
                 value={tiktokPixelId}
@@ -530,14 +611,25 @@ export default function ArtistStudioWizardPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          disabled={publishing || uploadingIndex !== null}
-          onClick={() => void handlePublishLanding()}
-          className="w-full rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto"
-        >
-          {publishing ? "מקים דף נחיתה..." : "צור דף נחיתה ועבור לחדר המצב 🚀"}
-        </button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <button
+            type="button"
+            onClick={() => setMobileStep(2)}
+            className="rounded-xl bg-zinc-800 px-4 py-3 text-xs font-bold text-zinc-300 md:hidden cursor-pointer"
+          >
+            → חזור לשלב 2
+          </button>
+          <button
+            type="button"
+            disabled={publishing || uploadingIndex !== null}
+            onClick={() => void handlePublishLanding()}
+            className="w-full rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto cursor-pointer"
+          >
+            {publishing
+              ? "מקים דף נחיתה..."
+              : "צור דף נחיתה ועבור לחדר המצב 🚀"}
+          </button>
+        </div>
       </section>
     </main>
   );
