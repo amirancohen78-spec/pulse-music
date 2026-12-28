@@ -83,12 +83,22 @@ ${lines.map((line, idx) => `${idx}: ${line}`).join("\n")}
         }),
       });
 
-      const resJson = await geminiRes.json();
+      const resText = await geminiRes.text();
       if (geminiRes.ok) {
-        data = resJson;
-        break;
+        try {
+          data = JSON.parse(resText);
+          break;
+        } catch {
+          lastError = "תשובה לא תקינה מהמודל";
+        }
+      } else {
+        try {
+          const errJson = JSON.parse(resText);
+          lastError = errJson?.error?.message || lastError;
+        } catch {
+          lastError = `שגיאת שרת (${geminiRes.status})`;
+        }
       }
-      lastError = resJson?.error?.message || lastError;
     }
 
     if (!data) {
@@ -100,7 +110,17 @@ ${lines.map((line, idx) => `${idx}: ${line}`).join("\n")}
         content?: { parts?: Array<{ text?: string }> };
       }>) || [];
     const rawText = candidates[0]?.content?.parts?.[0]?.text || "[]";
-    const parsed: { index?: number; time?: number }[] = JSON.parse(rawText);
+
+    // חילוץ מערך ה-JSON גם אם המודל הוסיף טקסט או תגיות markdown מסביב
+    const startIdx = rawText.indexOf("[");
+    const endIdx = rawText.lastIndexOf("]");
+    const cleanJsonStr =
+      startIdx !== -1 && endIdx !== -1
+        ? rawText.slice(startIdx, endIdx + 1)
+        : "[]";
+
+    const parsed: { index?: number; time?: number }[] =
+      JSON.parse(cleanJsonStr);
 
     let lastTime = 0;
     const syncedLines = lines.map((originalText, idx) => {
