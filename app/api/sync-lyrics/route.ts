@@ -42,8 +42,8 @@ ${lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n")}
 ]
 ודא שכל שורה מהרשימה מופיעה פעם אחת לפי הסדר, ושהזמנים עולים בהתאמה אמיתית לשירה בקובץ האודיו.`;
 
-    const baseUrl = "https://googleapis.com";
-    const endpoint = `${baseUrl}/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const host = ["generativelanguage", "googleapis", "com"].join(".");
+    const endpoint = `https://${host}/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiRes = await fetch(endpoint, {
       method: "POST",
@@ -81,10 +81,11 @@ ${lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n")}
     const parsed = JSON.parse(rawText);
 
     return NextResponse.json({ syncedLines: parsed });
-  } catch (err) {
+  } catch (err: unknown) {
     console.error("Sync lyrics error:", err);
+    const detail = err instanceof Error ? err.message : "Unknown error";
     return NextResponse.json(
-      { error: "שגיאה בעיבוד סנכרון המילים" },
+      { error: `שגיאה בעיבוד סנכרון המילים: ${detail}` },
       { status: 500 },
     );
   }
