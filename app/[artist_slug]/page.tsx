@@ -3,6 +3,7 @@ import { getArtistTheme } from "@/lib/themes";
 import type { Metadata } from "next";
 import { ArtistPublicExperience } from "@/components/ArtistPublicExperience";
 import DemoFeedbackPlayer from "@/components/DemoFeedbackPlayer";
+import LiveGigMode from "@/components/LiveGigMode";
 
 export const dynamic = "force-dynamic";
 
@@ -132,6 +133,17 @@ export default async function ArtistLandingPage({
         rawSource={resolvedSearch.src ?? null}
         refBy={resolvedSearch.ref ?? null}
       />
+      <div className="max-w-3xl mx-auto px-4 pb-12">
+        <LiveGigMode
+          artistSlug={cleanSlug}
+          artistUserId={artistRecord.user_id}
+          existingSongs={(variants || [])
+            .map((v: { title?: string }) => v.title || "")
+            .filter(Boolean)}
+        />
+        <DemoFeedbackPlayer artistSlug={cleanSlug} />
+      </div>
+
       <div className="max-w-3xl mx-auto px-4 pb-12">
         <DemoFeedbackPlayer artistSlug={cleanSlug} />
       </div>

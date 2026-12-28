@@ -223,7 +223,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
               href={artistRecord.youtube_url || socials.youtube}
               target="_blank"
               rel="noreferrer"
-              className="rounded-full border border-zinc-700 bg-zinc-900/80 px-3.5 py-1.5 font-medium text-white hover:border-zinc-500"
+              className="rounded-full border border-[#FF0000] bg-[#FF0000] px-3.5 py-1.5 font-bold text-white hover:bg-[#CC0000] transition"
             >
               YouTube
             </a>
