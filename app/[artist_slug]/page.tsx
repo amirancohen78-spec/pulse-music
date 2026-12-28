@@ -134,17 +134,6 @@ export default async function ArtistLandingPage({
         refBy={resolvedSearch.ref ?? null}
       />
       <div className="max-w-3xl mx-auto px-4 pb-12">
-        <LiveGigMode
-          artistSlug={cleanSlug}
-          artistUserId={artistRecord.user_id}
-          existingSongs={(variants || [])
-            .map((v: { title?: string }) => v.title || "")
-            .filter(Boolean)}
-        />
-        <DemoFeedbackPlayer artistSlug={cleanSlug} />
-      </div>
-
-      <div className="max-w-3xl mx-auto px-4 pb-12">
         <DemoFeedbackPlayer artistSlug={cleanSlug} />
       </div>
     </div>
