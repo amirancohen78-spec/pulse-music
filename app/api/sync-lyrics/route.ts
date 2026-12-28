@@ -28,7 +28,7 @@ export async function POST(req: Request) {
 
     const arrayBuffer = await audioFile.arrayBuffer();
     const base64Audio = Buffer.from(arrayBuffer).toString("base64");
-    const mimeType = audioFile.type || "audio/mp3";
+    const mimeType = audioFile.type || "audio/wav";
 
     const prompt = `אתה מומחה לסנכרון כתוביות (LRC / Lyric Sync) לשירים בעברית ובאנגלית.
 האזן היטב לקובץ השיר המצורף, ואתר את השנייה המדויקת (בפורמט עשרוני, למשל 12.4) שבה הזמר מתחיל לשיר כל אחת מהשורות הבאות לפי הסדר:
@@ -41,7 +41,9 @@ ${lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n")}
 ]
 ודא שכל שורה מהרשימה מופיעה פעם אחת לפי הסדר, ושהזמנים עולים בהתאמה אמיתית לשירה בקובץ האודיו.`;
 
-    const geminiRes = await fetch(`https://googleapis.com{apiKey}`, {
+    const endpoint = "https://googleapis.com" + encodeURIComponent(apiKey);
+
+    const geminiRes = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
