@@ -7,6 +7,7 @@ import PremiereParty from "./PremiereParty";
 import LiveGigMode from "./LiveGigMode";
 import ArtistVault from "./ArtistVault";
 import DemoFeedbackPlayer from "./DemoFeedbackPlayer";
+import TopFansBadge from "./TopFansBadge";
 
 export default function ArtistCommunityTabs({
   artistSlug,
@@ -125,6 +126,12 @@ export default function ArtistCommunityTabs({
 
         {activeTab === "vault" && (
           <ArtistVault artistSlug={artistSlug} artistUserId={artistUserId} />
+        )}
+        {activeTab === "vault" && (
+          <div className="space-y-4">
+            <ArtistVault artistSlug={artistSlug} artistUserId={artistUserId} />
+            <TopFansBadge artistSlug={artistSlug} />
+          </div>
         )}
 
         {activeTab === "demos" && (
