@@ -26,42 +26,49 @@ interface DashboardSidebarProps {
 export const DASHBOARD_CATEGORIES: {
   key: DashboardCategory;
   label: string;
+  shortLabel: string;
   subtitle: string;
   icon: React.ReactNode;
 }[] = [
   {
     key: "overview",
     label: "סקירה ונתונים חיים",
+    shortLabel: "נתונים חיים",
     subtitle: "דופק 24 שעות, משפך ופלטפורמות",
     icon: <BarChart3 className="w-4 h-4" />,
   },
   {
     key: "campaigns",
     label: "קישורים וקמפיינים",
+    shortLabel: "קמפיינים",
     subtitle: "יצירת קישורי מעקב וכלי שיווק",
     icon: <Link2 className="w-4 h-4" />,
   },
   {
     key: "ai_studio",
     label: "אולפן AI ושיפור שירים",
+    shortLabel: "אולפן AI",
     subtitle: "דוקטור שירים, סטודיו AI ומדריכים",
     icon: <Sparkles className="w-4 h-4" />,
   },
   {
     key: "community",
     label: "קהילה ומעריצים",
+    shortLabel: "קהילה",
     subtitle: "אישור הקדשות ורשימת נרשמים",
     icon: <HeartHandshake className="w-4 h-4" />,
   },
   {
     key: "settings",
     label: "עמוד אמן, הופעות ומדיות",
+    shortLabel: "עמוד והופעות",
     subtitle: "עיצוב, EPK, הופעות ושירים מוגמרים",
     icon: <Palette className="w-4 h-4" />,
   },
   {
     key: "archive",
     label: "ארכיון שירים וקמפיינים",
+    shortLabel: "ארכיון",
     subtitle: "עריכה, שחזור ומחיקה לצמיתות",
     icon: <Archive className="w-4 h-4" />,
   },
@@ -71,28 +78,39 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
   activeCategory,
   onSelectCategory,
 }) => {
+  const handleMobileSelect = (cat: DashboardCategory) => {
+    onSelectCategory(cat);
+    // גלילה חלקה לראש אזור התוכן בנייד כדי למנוע גלילה ארוכה
+    const contentEl = document.getElementById("dashboard-main-content");
+    if (contentEl) {
+      contentEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
     <aside className="w-full lg:w-64 shrink-0">
-      {/* תצוגת מובייל: פס קטגוריות נגלל לרוחב */}
-      <div className="flex lg:hidden gap-2 overflow-x-auto pb-2 no-scrollbar">
-        {DASHBOARD_CATEGORIES.map((cat) => {
-          const isActive = activeCategory === cat.key;
-          return (
-            <button
-              key={cat.key}
-              type="button"
-              onClick={() => onSelectCategory(cat.key)}
-              className={`px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 whitespace-nowrap transition cursor-pointer border ${
-                isActive
-                  ? "bg-emerald-500 text-zinc-950 border-emerald-400 shadow-lg"
-                  : "bg-zinc-900 text-zinc-300 border-zinc-800 hover:bg-zinc-800"
-              }`}
-            >
-              {cat.icon}
-              <span>{cat.label}</span>
-            </button>
-          );
-        })}
+      {/* תצוגת מובייל: 6 לשוניות ברורות + סרגל מהיר דבוק למעלה */}
+      <div className="lg:hidden space-y-2 mb-4">
+        <div className="grid grid-cols-3 gap-1.5 bg-zinc-900/95 p-2 rounded-2xl border border-zinc-800 shadow-lg">
+          {DASHBOARD_CATEGORIES.map((cat) => {
+            const isActive = activeCategory === cat.key;
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                onClick={() => handleMobileSelect(cat.key)}
+                className={`px-2 py-2.5 rounded-xl text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 text-center transition cursor-pointer border ${
+                  isActive
+                    ? "bg-emerald-500 text-zinc-950 border-emerald-400 shadow-md"
+                    : "bg-zinc-950/80 text-zinc-300 border-zinc-800/80 hover:bg-zinc-800"
+                }`}
+              >
+                {cat.icon}
+                <span className="truncate w-full">{cat.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* תצוגת מחשב: תפריט צד ימני קבוע */}
