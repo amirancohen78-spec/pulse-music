@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey =
+      process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(
         { error: "GEMINI_API_KEY חסר בהגדרות השרת" },
@@ -41,7 +42,8 @@ ${lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n")}
 ]
 ודא שכל שורה מהרשימה מופיעה פעם אחת לפי הסדר, ושהזמנים עולים בהתאמה אמיתית לשירה בקובץ האודיו.`;
 
-    const endpoint = "https://googleapis.com" + encodeURIComponent(apiKey);
+    const baseUrl = "https://googleapis.com";
+    const endpoint = `${baseUrl}/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiRes = await fetch(endpoint, {
       method: "POST",

@@ -232,11 +232,10 @@ export default function AiLyricKaraokeStudio({
       alert(
         '✨ Gemini סנכרן את כל המילים לשיר בהצלחה! לחץ על "הצג קליפ מילים ▶️" לבדיקה.',
       );
-    } catch (err) {
+    } catch (err: unknown) {
       console.error(err);
-      alert(
-        "לא הצלחנו לסנכרן אוטומטית כרגע (ייתכן שהקובץ גדול מ-4MB). אפשר להשתמש בסנכרון הידני בלחיצה.",
-      );
+      const msg = err instanceof Error ? err.message : "שגיאה לא ידועה";
+      alert(`שגיאת סנכרון AI: ${msg}`);
     } finally {
       setIsAiSyncing(false);
     }
