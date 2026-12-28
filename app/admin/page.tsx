@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import AdminPrivacyEditor from "@/components/AdminPrivacyEditor";
+import Link from "next/link";
 
 type ProfileRow = {
   id: string;
@@ -38,6 +39,7 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
@@ -207,10 +209,18 @@ export default function AdminDashboardPage() {
         </div>
         <button
           type="button"
-          onClick={() => void loadAllData()}
-          className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800 sm:w-auto"
+          disabled={refreshing}
+          onClick={async () => {
+            setRefreshing(true);
+            setNotice(null);
+            await loadAllData();
+            setRefreshing(false);
+            setNotice("הנתונים רועננו מהשרת בהצלחה ✓");
+            setTimeout(() => setNotice(null), 3000);
+          }}
+          className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-50 cursor-pointer sm:w-auto"
         >
-          רענן נתונים
+          {refreshing ? "מרענן נתונים..." : "רענן נתונים 🔄"}
         </button>
       </header>
 
@@ -428,12 +438,13 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <a
+                <Link
                   href={`/dashboard/${c.id}`}
                   className="rounded-xl border border-zinc-700 bg-zinc-800 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-700"
                 >
                   דשבורד
-                </a>
+                </Link>
+
                 <button
                   type="button"
                   onClick={() => void deleteCampaign(c.id)}
