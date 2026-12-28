@@ -14,6 +14,9 @@ import {
   Sparkles,
   X,
   Trash2,
+  Search,
+  AlertTriangle,
+  Mic,
 } from "lucide-react";
 
 interface GigReply {
@@ -49,9 +52,33 @@ const INSTRUMENTS = [
   "אחר",
 ];
 
+type GigUrgency = "regular" | "emergency" | "remote";
+
+function parseGigBadge(notes?: string): {
+  type: GigUrgency;
+  cleanNotes: string;
+} {
+  if (!notes) return { type: "regular", cleanNotes: "" };
+  if (notes.startsWith("[EMERGENCY]")) {
+    return {
+      type: "emergency",
+      cleanNotes: notes.replace("[EMERGENCY]", "").trim(),
+    };
+  }
+  if (notes.startsWith("[REMOTE]")) {
+    return { type: "remote", cleanNotes: notes.replace("[REMOTE]", "").trim() };
+  }
+  return { type: "regular", cleanNotes: notes };
+}
+
 export default function GigsBoardPage() {
   const [gigs, setGigs] = useState<GigRequest[]>([]);
   const [filterInst, setFilterInst] = useState("הכל");
+  const [filterCity, setFilterCity] = useState("");
+  const [filterUrgency, setFilterUrgency] = useState<
+    "all" | "emergency" | "remote"
+  >("all");
+
   const [userId, setUserId] = useState<string | null>(null);
   const [userName, setUserName] = useState("מוזיקאי ב-Pulse");
   const [isPro, setIsPro] = useState(false);
@@ -68,6 +95,7 @@ export default function GigsBoardPage() {
     location: "",
     contact_info: "",
     notes: "",
+    urgency: "regular" as GigUrgency,
   });
 
   const [replyForm, setReplyForm] = useState({
@@ -76,6 +104,7 @@ export default function GigsBoardPage() {
     message: "",
   });
   const [submitting, setSubmitting] = useState(false);
+
   const loadGigs = async () => {
     const { data } = await supabase
       .from("gig_requests")
@@ -89,7 +118,6 @@ export default function GigsBoardPage() {
     const expiredIds: string[] = [];
 
     for (const gig of data as GigRequest[]) {
-      // בניית תאריך ושעה מדויקים של תחילת ההופעה
       const gigDateTime = new Date(
         `${gig.gig_date}T${gig.start_time || "23:59"}:00`,
       );
@@ -102,7 +130,6 @@ export default function GigsBoardPage() {
 
     setGigs(activeGigs);
 
-    // מחיקה אוטומטית של מודעות שמועד ההופעה שלהן הגיע/עבר
     if (expiredIds.length > 0) {
       void supabase.from("gig_requests").delete().in("id", expiredIds);
     }
@@ -196,11 +223,26 @@ export default function GigsBoardPage() {
     e.preventDefault();
     if (!userId || !isPro) return;
     setSubmitting(true);
+
+    const prefix =
+      form.urgency === "emergency"
+        ? "[EMERGENCY] "
+        : form.urgency === "remote"
+          ? "[REMOTE] "
+          : "";
+
     const { error } = await supabase.from("gig_requests").insert({
       artist_id: userId,
       artist_name: userName,
-      ...form,
+      instrument: form.instrument,
+      gig_date: form.gig_date,
+      start_time: form.start_time,
+      end_time: form.end_time,
+      location: form.location,
+      contact_info: form.contact_info,
+      notes: `${prefix}${form.notes.trim()}`.trim(),
     });
+
     setSubmitting(false);
     if (!error) {
       setShowNewModal(false);
@@ -212,6 +254,7 @@ export default function GigsBoardPage() {
         location: "",
         contact_info: "",
         notes: "",
+        urgency: "regular",
       });
       await loadGigs();
     } else {
@@ -237,14 +280,23 @@ export default function GigsBoardPage() {
     }
   };
 
-  const filteredGigs =
-    filterInst === "הכל"
-      ? gigs
-      : gigs.filter((g) => g.instrument === filterInst);
+  const filteredGigs = gigs.filter((g) => {
+    if (filterInst !== "הכל" && g.instrument !== filterInst) return false;
+    if (
+      filterCity.trim() &&
+      !g.location.toLowerCase().includes(filterCity.trim().toLowerCase())
+    ) {
+      return false;
+    }
+    const { type } = parseGigBadge(g.notes);
+    if (filterUrgency === "emergency" && type !== "emergency") return false;
+    if (filterUrgency === "remote" && type !== "remote") return false;
+    return true;
+  });
   return (
     <main
       dir="rtl"
-      className="min-h-screen bg-zinc-950 text-white px-4 py-8 text-right"
+      className="min-h-screen bg-zinc-950 text-white px-4 py-8 text-right pb-28"
     >
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-800 pb-6">
@@ -254,157 +306,218 @@ export default function GigsBoardPage() {
               Music
             </span>
             <h1 className="text-2xl sm:text-3xl font-black">
-              לוח דרושים לנגנים והופעות
+              לוח דרושים לנגנים, הקלטות והחלפות חירום
             </h1>
             <p className="text-sm text-zinc-400 mt-1">
-              מנויי PRO מפרסמים מודעות דחופות להופעות • כל הנגנים יכולים להגיב
-              וליצור דיאלוג בחינם
+              מנויי PRO מפרסמים מודעות להופעות, החלפות ברגע האחרון והקלטות • כל
+              הנגנים מגיבים בחינם
             </p>
           </div>
 
           <button
             type="button"
             onClick={handleOpenPost}
-            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-l from-purple-600 to-emerald-500 text-zinc-950 font-black text-sm shadow-lg cursor-pointer hover:opacity-90"
+            className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-l from-purple-600 to-emerald-500 text-zinc-950 font-black text-sm shadow-lg cursor-pointer hover:opacity-90 shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>פרסם דרוש נגן (PRO)</span>
           </button>
         </div>
 
-        {/* סינון לפי כלי נגינה */}
-        <div className="flex flex-wrap gap-2">
-          {INSTRUMENTS.map((inst) => (
-            <button
-              key={inst}
-              type="button"
-              onClick={() => setFilterInst(inst)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
-                filterInst === inst
-                  ? "bg-emerald-500 text-zinc-950"
-                  : "bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
-              }`}
-            >
-              {inst}
-            </button>
-          ))}
-        </div>
+        {/* סרגל סינון */}
+        <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-zinc-400 absolute right-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="סנן לפי עיר או מועדון..."
+                value={filterCity}
+                onChange={(e) => setFilterCity(e.target.value)}
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 pr-9 pl-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
 
-        {/* רשימת מודעות */}
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFilterUrgency("all")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                  filterUrgency === "all"
+                    ? "bg-zinc-200 text-zinc-950"
+                    : "bg-zinc-950 border border-zinc-800 text-zinc-400 hover:text-white"
+                }`}
+              >
+                כל הקריאות
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterUrgency("emergency")}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                  filterUrgency === "emergency"
+                    ? "bg-rose-600 text-white"
+                    : "bg-rose-500/10 border border-rose-500/30 text-rose-300 hover:bg-rose-500/20"
+                }`}
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>החלפות חירום 🚨</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterUrgency("remote")}
+                className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                  filterUrgency === "remote"
+                    ? "bg-sky-500 text-zinc-950"
+                    : "bg-sky-500/10 border border-sky-500/30 text-sky-300 hover:bg-sky-500/20"
+                }`}
+              >
+                <Mic className="w-3.5 h-3.5" />
+                <span>הקלטות מרחוק 🎙️</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {INSTRUMENTS.map((inst) => (
+              <button
+                key={inst}
+                type="button"
+                onClick={() => setFilterInst(inst)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition ${
+                  filterInst === inst
+                    ? "bg-emerald-500 text-zinc-950"
+                    : "bg-zinc-950 border border-zinc-800 text-zinc-300 hover:border-zinc-700"
+                }`}
+              >
+                {inst}
+              </button>
+            ))}
+          </div>
+        </div>
         {filteredGigs.length === 0 ? (
           <div className="rounded-3xl bg-zinc-900/60 border border-zinc-800 p-10 text-center text-zinc-400 text-sm">
-            אין כרגע מודעות פתוחות בקטגוריה זו. מנויי PRO יכולים לפרסם מודעה
-            ראשונה למעלה!
+            לא נמצאו מודעות התואמות לסינון שבחרת. נסה לנקות את הסינון או לפרסם
+            מודעה חדשה!
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredGigs.length === 0 ? (
-              <div className="rounded-3xl bg-zinc-900/60 border border-zinc-800 p-10 text-center text-zinc-400 text-sm">
-                אין כרגע מודעות פתוחות בקטגוריה זו. מנויי PRO יכולים לפרסם מודעה
-                ראשונה למעלה!
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredGigs.map((gig) => (
-                  <div
-                    key={gig.id}
-                    className="rounded-3xl bg-zinc-900 border border-zinc-800 p-5 space-y-4 flex flex-col justify-between"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
+            {filteredGigs.map((gig) => {
+              const { type, cleanNotes } = parseGigBadge(gig.notes);
+              return (
+                <div
+                  key={gig.id}
+                  className={`rounded-3xl border p-5 space-y-4 flex flex-col justify-between transition ${
+                    type === "emergency"
+                      ? "bg-gradient-to-b from-rose-950/30 to-zinc-900 border-rose-500/50"
+                      : type === "remote"
+                        ? "bg-gradient-to-b from-sky-950/25 to-zinc-900 border-sky-500/40"
+                        : "bg-zinc-900 border-zinc-800"
+                  }`}
+                >
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
                           דרוש/ה: {gig.instrument}
                         </span>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs text-zinc-400 font-bold">
-                            פורסם ע״י {gig.artist_name}
+                        {type === "emergency" && (
+                          <span className="px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black animate-pulse">
+                            🚨 החלפת חירום!
                           </span>
-                          {userId === gig.artist_id && (
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteGig(gig.id)}
-                              title="מחק מודעה (נמצא נגן)"
-                              className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          )}
-                        </div>
+                        )}
+                        {type === "remote" && (
+                          <span className="px-2.5 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[11px] font-extrabold">
+                            🎙️ הקלטה מרחוק
+                          </span>
+                        )}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 text-xs text-zinc-300 bg-zinc-950 p-3 rounded-2xl border border-zinc-800">
-                        <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-purple-400" />
-                          <span>{gig.gig_date}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>
-                            {gig.start_time} - {gig.end_time}
-                          </span>
-                        </div>
-                        <div className="col-span-2 flex items-center gap-1.5">
-                          <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                          <span>{gig.location}</span>
-                        </div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-zinc-400 font-bold">
+                          ע״י {gig.artist_name}
+                        </span>
+                        {userId === gig.artist_id && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteGig(gig.id)}
+                            title="מחק מודעה"
+                            className="p-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
+                    </div>
 
-                      {gig.notes && (
-                        <p className="text-xs text-zinc-300 leading-relaxed">
-                          {gig.notes}
-                        </p>
-                      )}
+                    <div className="grid grid-cols-2 gap-2 text-xs text-zinc-300 bg-zinc-950 p-3 rounded-2xl border border-zinc-800">
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-3.5 h-3.5 text-purple-400" />
+                        <span>{gig.gig_date}</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>
+                          {gig.start_time} - {gig.end_time}
+                        </span>
+                      </div>
+                      <div className="col-span-2 flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                        <span>{gig.location}</span>
+                      </div>
+                    </div>
 
-                      {gig.gig_replies && gig.gig_replies.length > 0 && (
-                        <div className="space-y-1.5 pt-2 border-t border-zinc-800">
-                          <span className="text-[11px] font-bold text-zinc-400">
-                            תגובות ודיאלוג ({gig.gig_replies.length}):
-                          </span>
-                          {gig.gig_replies.map((rep) => (
-                            <div
-                              key={rep.id}
-                              className="rounded-xl bg-zinc-950 p-2.5 text-xs border border-zinc-800/80"
-                            >
-                              <div className="flex justify-between font-bold text-emerald-300">
-                                <span>{rep.sender_name}</span>
-                                <span className="text-[10px] text-zinc-400">
-                                  {rep.sender_contact}
-                                </span>
-                              </div>
-                              <p className="text-zinc-300 mt-1">
-                                {rep.message}
-                              </p>
+                    {cleanNotes && (
+                      <p className="text-xs text-zinc-300 leading-relaxed">
+                        {cleanNotes}
+                      </p>
+                    )}
+
+                    {gig.gig_replies && gig.gig_replies.length > 0 && (
+                      <div className="space-y-1.5 pt-2 border-t border-zinc-800">
+                        <span className="text-[11px] font-bold text-zinc-400">
+                          תגובות ({gig.gig_replies.length}):
+                        </span>
+                        {gig.gig_replies.map((rep) => (
+                          <div
+                            key={rep.id}
+                            className="rounded-xl bg-zinc-950 p-2.5 text-xs border border-zinc-800/80"
+                          >
+                            <div className="flex justify-between font-bold text-emerald-300">
+                              <span>{rep.sender_name}</span>
+                              <span className="text-[10px] text-zinc-400">
+                                {rep.sender_contact}
+                              </span>
                             </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="pt-2 border-t border-zinc-800 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-zinc-400 truncate">
-                        קשר: {gig.contact_info}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setReplyGig(gig)}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-extrabold text-white cursor-pointer shrink-0"
-                      >
-                        <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
-                        <span>הגב / צור דיאלוג</span>
-                      </button>
-                    </div>
+                            <p className="text-zinc-300 mt-1">{rep.message}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                ))}
-              </div>
-            )}
+
+                  <div className="pt-2 border-t border-zinc-800 flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-zinc-400 truncate">
+                      קשר: {gig.contact_info}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setReplyGig(gig)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-extrabold text-white cursor-pointer shrink-0"
+                    >
+                      <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>הגב / צור דיאלוג</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         )}
-        {/* מודאל 1: פרסום מודעה למנויי PRO */}
         {showNewModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
             <form
               onSubmit={handleCreateGig}
-              className="w-full max-w-lg rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-4"
+              className="w-full max-w-lg rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-4 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
                 <h2 className="text-lg font-extrabold flex items-center gap-2 text-amber-300">
@@ -420,10 +533,38 @@ export default function GigsBoardPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="sm:col-span-2">
+                  <span className="block text-zinc-400 mb-1.5 font-bold">
+                    סוג הקריאה
+                  </span>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { id: "regular", label: "הופעה רגילה 🎸" },
+                      { id: "emergency", label: "החלפת חירום 🚨" },
+                      { id: "remote", label: "הקלטה מרחוק 🎙️" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          setForm({ ...form, urgency: opt.id as GigUrgency })
+                        }
+                        className={`py-2 px-2 rounded-xl font-bold border text-center cursor-pointer transition ${
+                          form.urgency === opt.id
+                            ? "bg-emerald-500 text-zinc-950 border-emerald-400"
+                            : "bg-zinc-950 text-zinc-300 border-zinc-800"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-zinc-400 mb-1 font-bold">
+                  <span className="block text-zinc-400 mb-1 font-bold">
                     כלי נגינה מבוקש
-                  </label>
+                  </span>
                   <select
                     value={form.instrument}
                     onChange={(e) =>
@@ -439,9 +580,9 @@ export default function GigsBoardPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-zinc-400 mb-1 font-bold">
-                    תאריך ההופעה
-                  </label>
+                  <span className="block text-zinc-400 mb-1 font-bold">
+                    תאריך ההופעה / הקלטה
+                  </span>
                   <input
                     type="date"
                     required
@@ -453,9 +594,9 @@ export default function GigsBoardPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-400 mb-1 font-bold">
+                  <span className="block text-zinc-400 mb-1 font-bold">
                     משעה
-                  </label>
+                  </span>
                   <input
                     type="time"
                     required
@@ -467,9 +608,9 @@ export default function GigsBoardPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-400 mb-1 font-bold">
+                  <span className="block text-zinc-400 mb-1 font-bold">
                     עד שעה
-                  </label>
+                  </span>
                   <input
                     type="time"
                     required
@@ -481,13 +622,13 @@ export default function GigsBoardPage() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-zinc-400 mb-1 font-bold">
+                  <span className="block text-zinc-400 mb-1 font-bold">
                     מיקום / מועדון / עיר
-                  </label>
+                  </span>
                   <input
                     type="text"
                     required
-                    placeholder="למשל: בארבי תל אביב / זאפה ירושלים"
+                    placeholder="למשל: בארבי תל אביב / הקלטה מהבית"
                     value={form.location}
                     onChange={(e) =>
                       setForm({ ...form, location: e.target.value })
@@ -496,9 +637,9 @@ export default function GigsBoardPage() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-zinc-400 mb-1 font-bold">
-                    פרטי יצירת קשר (טלפון / אינסטגרם / וואטסאפ)
-                  </label>
+                  <span className="block text-zinc-400 mb-1 font-bold">
+                    פרטי יצירת קשר
+                  </span>
                   <input
                     type="text"
                     required
@@ -511,12 +652,12 @@ export default function GigsBoardPage() {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-zinc-400 mb-1 font-bold">
-                    פרטים נוספים (סגנון, תשלום, חזרות)
-                  </label>
+                  <span className="block text-zinc-400 mb-1 font-bold">
+                    פרטים נוספים
+                  </span>
                   <textarea
                     rows={2}
-                    placeholder="הופעה מקורית בתשלום מלא, כולל חזרה אחת לפני..."
+                    placeholder="הופעה מקורית בתשלום מלא..."
                     value={form.notes}
                     onChange={(e) =>
                       setForm({ ...form, notes: e.target.value })
@@ -536,8 +677,6 @@ export default function GigsBoardPage() {
             </form>
           </div>
         )}
-
-        {/* מודאל 2: חסימה למנויי חינם והצעת שדרוג ל-PRO */}
         {showUpgradeModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
             <div className="w-full max-w-md rounded-3xl bg-zinc-900 border border-amber-500/40 p-6 text-center space-y-4">
@@ -546,8 +685,8 @@ export default function GigsBoardPage() {
                 פרסום מודעות זמין למנויי PRO בלבד
               </h2>
               <p className="text-xs text-zinc-300 leading-relaxed">
-                כמשתמש רשום תוכל להגיב לכל מודעה וליצור קשר עם אמנים בחינם. כדי
-                לפרסם קריאות לנגנים להופעות שלך, שדרג למנוי PRO.
+                כמשתמש רשום תוכל להגיב לכל מודעה בחינם. כדי לפרסם קריאות לנגנים,
+                שדרג למנוי PRO.
               </p>
               <div className="flex gap-2 pt-2">
                 <Link
@@ -568,7 +707,6 @@ export default function GigsBoardPage() {
           </div>
         )}
 
-        {/* מודאל 3: תגובה ויצירת דיאלוג (פתוח לכולם) */}
         {replyGig && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
             <form
@@ -589,9 +727,9 @@ export default function GigsBoardPage() {
               </div>
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block text-zinc-400 mb-1 font-bold">
+                  <span className="block text-zinc-400 mb-1 font-bold">
                     השם שלך
-                  </label>
+                  </span>
                   <input
                     type="text"
                     required
@@ -606,9 +744,9 @@ export default function GigsBoardPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-400 mb-1 font-bold">
+                  <span className="block text-zinc-400 mb-1 font-bold">
                     טלפון / אימייל לחזרה
-                  </label>
+                  </span>
                   <input
                     type="text"
                     required
@@ -623,13 +761,13 @@ export default function GigsBoardPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-400 mb-1 font-bold">
-                    הודעה לאמן (ניסיון, קישור לנגינה, זמינות)
-                  </label>
+                  <span className="block text-zinc-400 mb-1 font-bold">
+                    הודעה לאמן
+                  </span>
                   <textarea
                     rows={3}
                     required
-                    placeholder="היי! אני פנוי בתאריך הזה, מנגן 6 שנים על בס..."
+                    placeholder="היי! אני פנוי בתאריך הזה..."
                     value={replyForm.message}
                     onChange={(e) =>
                       setReplyForm({ ...replyForm, message: e.target.value })
