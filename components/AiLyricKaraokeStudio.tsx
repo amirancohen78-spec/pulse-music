@@ -80,9 +80,7 @@ export default function AiLyricKaraokeStudio({
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setAudioUrl(URL.createObjectURL(file));
     setAudioName(file.name);
-    if (!songTitle) {
-      setSongTitle(file.name.replace(/\.[^/.]+$/, ""));
-    }
+    if (!songTitle) setSongTitle(file.name.replace(/\.[^/.]+$/, ""));
   };
 
   const handleVideoSelect = (file?: File) => {
@@ -114,13 +112,20 @@ export default function AiLyricKaraokeStudio({
     if (!lineText) return;
 
     setSyncedLines((prev) => [...prev, { text: lineText, time: currentTime }]);
-
     if (syncIndex + 1 >= linesList.length) {
       setIsSyncing(false);
       syncAudioRef.current.pause();
     } else {
       setSyncIndex((prev) => prev + 1);
     }
+  };
+
+  const handlePreviewTapSync = () => {
+    if (!previewMode || !previewAudioRef.current) return;
+    const t = previewAudioRef.current.currentTime;
+    const nextIdx = syncedLines.length;
+    if (nextIdx >= linesList.length) return;
+    setSyncedLines((prev) => [...prev, { text: linesList[nextIdx], time: t }]);
   };
 
   const buildAutoSync = (duration: number): SyncedLine[] => {
@@ -159,13 +164,11 @@ export default function AiLyricKaraokeStudio({
       alert("אנא העלה שיר מוגמר, סרטון רקע ומילות שיר.");
       return;
     }
-
     setPreviewMode(null);
     if (outputUrl) {
       URL.revokeObjectURL(outputUrl);
       setOutputUrl(null);
     }
-
     setRenderingMode(mode);
     setProgress(2);
 
@@ -180,7 +183,6 @@ export default function AiLyricKaraokeStudio({
       const hiddenAudio = document.createElement("audio");
       hiddenAudio.src = audioUrl;
       hiddenAudio.crossOrigin = "anonymous";
-
       await new Promise<void>((resolve) => {
         if (hiddenAudio.readyState >= 1) resolve();
         else hiddenAudio.onloadedmetadata = () => resolve();
@@ -197,9 +199,7 @@ export default function AiLyricKaraokeStudio({
       const ctx = canvas.getContext("2d")!;
 
       const audioCtx = new AudioContext();
-      if (audioCtx.state === "suspended") {
-        await audioCtx.resume();
-      }
+      if (audioCtx.state === "suspended") await audioCtx.resume();
       const source = audioCtx.createMediaElementSource(hiddenAudio);
       const dest = audioCtx.createMediaStreamDestination();
 
@@ -208,7 +208,6 @@ export default function AiLyricKaraokeStudio({
         const merger = audioCtx.createChannelMerger(2);
         const invertGain = audioCtx.createGain();
         invertGain.gain.value = -1;
-
         source.connect(splitter);
         splitter.connect(merger, 0, 0);
         splitter.connect(invertGain, 1);
@@ -228,7 +227,6 @@ export default function AiLyricKaraokeStudio({
         ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"].find((m) =>
           MediaRecorder.isTypeSupported(m),
         ) || "";
-
       const isMp4 = preferredMime.includes("mp4");
       const chunks: BlobPart[] = [];
       const recorder = preferredMime
@@ -267,9 +265,7 @@ export default function AiLyricKaraokeStudio({
           if (recorder.state !== "inactive") recorder.stop();
           return;
         }
-
         setProgress(Math.min(99, Math.round((t / targetDuration) * 100)));
-
         ctx.drawImage(hiddenVideo, 0, 0, canvas.width, canvas.height);
         ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -283,11 +279,9 @@ export default function AiLyricKaraokeStudio({
             canvas.width / 2,
             110,
           );
-
           ctx.fillStyle = "#ffffff";
           ctx.font = "900 54px sans-serif";
           ctx.fillText(`${artistName} - ${songTitle}`, canvas.width / 2, 180);
-
           if (credits) {
             ctx.fillStyle = "#d4d4d8";
             ctx.font = "600 24px sans-serif";
@@ -303,7 +297,6 @@ export default function AiLyricKaraokeStudio({
 
         const currentLine = timeline[activeIdx]?.text || "";
         const nextLine = timeline[activeIdx + 1]?.text || "";
-
         ctx.textAlign = "center";
         ctx.font = "900 52px sans-serif";
         ctx.fillStyle = mode === "karaoke" ? "#fbbf24" : "#ffffff";
@@ -349,7 +342,7 @@ export default function AiLyricKaraokeStudio({
     } catch (err) {
       console.error(err);
       setRenderingMode(null);
-      alert("אירעה שגיאה בהפקת הקובץ. נסה להשתמש בתצוגה המקדימה החיה למעלה.");
+      alert("אירעה שגיאה בהפקת הקובץ. נסה להשתמש בתצוגה המקדימה החיה למטה.");
     }
   };
 
@@ -519,40 +512,47 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
-      {audioUrl && videoUrl && linesList.length > 0 && (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-950/90 p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-400">
-              <Eye className="w-4 h-4" />
-              <span>תצוגה מקדימה מיידית (0 שניות המתנה):</span>
-            </span>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => toggleInstantPreview("lyric")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  previewMode === "lyric"
-                    ? "bg-emerald-500 text-zinc-950"
-                    : "bg-zinc-800 text-white hover:bg-zinc-700"
-                }`}
-              >
-                {previewMode === "lyric" ? "עצור תצוגה" : "הצג קליפ מילים ▶️"}
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleInstantPreview("karaoke")}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  previewMode === "karaoke"
-                    ? "bg-amber-400 text-zinc-950"
-                    : "bg-zinc-800 text-amber-300 hover:bg-zinc-700"
-                }`}
-              >
-                {previewMode === "karaoke" ? "עצור קריוקי" : "הצג קריוקי 🎤"}
-              </button>
-            </div>
+      <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950/90 p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-400">
+            <Eye className="w-4 h-4" />
+            <span>תצוגה מקדימה חיה וסנכרון מילים (0 שניות המתנה):</span>
+          </span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => toggleInstantPreview("lyric")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                previewMode === "lyric"
+                  ? "bg-emerald-500 text-zinc-950"
+                  : "bg-zinc-800 text-white hover:bg-zinc-700"
+              }`}
+            >
+              {previewMode === "lyric" ? "עצור תצוגה" : "הצג קליפ מילים ▶️"}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleInstantPreview("karaoke")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                previewMode === "karaoke"
+                  ? "bg-amber-400 text-zinc-950"
+                  : "bg-zinc-800 text-amber-300 hover:bg-zinc-700"
+              }`}
+            >
+              {previewMode === "karaoke" ? "עצור קריוקי" : "הצג קריוקי 🎤"}
+            </button>
           </div>
+        </div>
 
-          {previewMode && (
+        {!previewMode && (
+          <p className="text-[11px] text-zinc-400">
+            העלה שיר, סרטון רקע ומילות שיר למעלה, ולחץ על אחד הכפתורים כדי לצפות
+            בקליפ חי ולסנכרן את השורות בלחיצה!
+          </p>
+        )}
+
+        {previewMode && audioUrl && videoUrl && (
+          <div className="space-y-3">
             <div className="relative overflow-hidden rounded-2xl border border-zinc-800 aspect-video bg-black flex items-center justify-center">
               <video
                 ref={previewVideoRef}
@@ -593,9 +593,37 @@ export default function AiLyricKaraokeStudio({
                 )}
               </div>
             </div>
-          )}
-        </div>
-      )}
+
+            {syncedLines.length < linesList.length ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
+                <span className="text-xs text-amber-200 font-bold">
+                  שורה הבאה לסנכרון ({syncedLines.length + 1}/{linesList.length}
+                  ): &quot;{linesList[syncedLines.length]}&quot;
+                </span>
+                <button
+                  type="button"
+                  onClick={handlePreviewTapSync}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-black text-zinc-950 cursor-pointer"
+                >
+                  <MousePointerClick className="w-4 h-4" />
+                  <span>הקש כשהשורה מתחילה ⏱️</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300 font-bold">
+                <span>✓ כל השורות מסונכרנות מדויק לקצב השיר!</span>
+                <button
+                  type="button"
+                  onClick={() => setSyncedLines([])}
+                  className="underline text-zinc-300 hover:text-white cursor-pointer"
+                >
+                  אפס סנכרון
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs">
         <span className="font-bold text-zinc-300">
