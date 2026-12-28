@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ArtistPublicExperience } from "@/components/ArtistPublicExperience";
 import DemoFeedbackPlayer from "@/components/DemoFeedbackPlayer";
 import LiveGigMode from "@/components/LiveGigMode";
+import ArtistVault from "@/components/ArtistVault";
 
 export const dynamic = "force-dynamic";
 
@@ -140,6 +141,20 @@ export default async function ArtistLandingPage({
           .map((v: { title?: string }) => v.title || "")
           .filter(Boolean)}
       />
+      <div className="max-w-3xl mx-auto px-4 pb-12">
+        <LiveGigMode
+          artistSlug={cleanSlug}
+          artistUserId={artistRecord.user_id || profile?.id}
+          existingSongs={(variants || [])
+            .map((v: { title?: string }) => v.title || "")
+            .filter(Boolean)}
+        />
+        <ArtistVault
+          artistSlug={cleanSlug}
+          artistUserId={artistRecord.user_id || profile?.id}
+        />
+        <DemoFeedbackPlayer artistSlug={cleanSlug} />
+      </div>
 
       <div className="max-w-3xl mx-auto px-4 pb-12">
         <DemoFeedbackPlayer artistSlug={cleanSlug} />
