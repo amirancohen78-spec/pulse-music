@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Radio, Lock, Headphones } from "lucide-react";
+import { Radio, Lock, Headphones, Film } from "lucide-react";
 import PremiereParty from "./PremiereParty";
 import LiveGigMode from "./LiveGigMode";
 import ArtistVault from "./ArtistVault";
 import DemoFeedbackPlayer from "./DemoFeedbackPlayer";
 import TopFansBadge from "./TopFansBadge";
+import AiLyricKaraokeStudio from "./AiLyricKaraokeStudio";
 import { FeatureHelpButton, FeaturePlanGate } from "./SmartFeatureAssistant";
 
 export default function ArtistCommunityTabs({
@@ -19,9 +20,9 @@ export default function ArtistCommunityTabs({
   artistUserId?: string;
   existingSongs?: string[];
 }) {
-  const [activeTab, setActiveTab] = useState<"live" | "vault" | "demos">(
-    "live",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "live" | "vault" | "demos" | "clip"
+  >("live");
   const [hasLiveActivity, setHasLiveActivity] = useState(false);
   const [hasVaultActivity, setHasVaultActivity] = useState(false);
 
@@ -55,7 +56,6 @@ export default function ArtistCommunityTabs({
 
   return (
     <div dir="rtl" className="max-w-3xl mx-auto px-4 pb-16 pt-4">
-      {/* כותרת וסרגל לשוניות */}
       <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-4">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-black text-white">
@@ -67,7 +67,9 @@ export default function ArtistCommunityTabs({
                 ? "live_gig"
                 : activeTab === "vault"
                   ? "fan_vault"
-                  : "demo_feedback"
+                  : activeTab === "clip"
+                    ? "clip_creator"
+                    : "demo_feedback"
             }
           />
         </div>
@@ -117,10 +119,22 @@ export default function ArtistCommunityTabs({
             <Headphones className="w-3.5 h-3.5" />
             <span>סקיצות ומשוב</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("clip")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              activeTab === "clip"
+                ? "bg-emerald-500 text-zinc-950 shadow-md shadow-emerald-500/20"
+                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+            }`}
+          >
+            <Film className="w-3.5 h-3.5" />
+            <span>יצירת קליפ 🎬</span>
+          </button>
         </div>
       </div>
 
-      {/* תוכן הלשונית הנבחרת עם בקרת מסלול */}
       <div>
         {activeTab === "live" && (
           <div className="space-y-4">
@@ -159,6 +173,12 @@ export default function ArtistCommunityTabs({
         {activeTab === "demos" && (
           <FeaturePlanGate featureId="demo_feedback">
             <DemoFeedbackPlayer artistSlug={artistSlug} />
+          </FeaturePlanGate>
+        )}
+
+        {activeTab === "clip" && (
+          <FeaturePlanGate featureId="clip_creator">
+            <AiLyricKaraokeStudio defaultArtistName={artistSlug} />
           </FeaturePlanGate>
         )}
       </div>
