@@ -23,31 +23,40 @@ interface SyncedLine {
 }
 
 type TextPosition = "top" | "center" | "bottom";
-type FontStyleKey = "modern" | "handwriting" | "classic" | "cinema";
+type FontStyleKey =
+  | "modern"
+  | "handwriting_letter"
+  | "handwriting_flow"
+  | "classic"
+  | "cinema";
 
 const FONT_OPTIONS: Record<
   FontStyleKey,
-  { label: string; cssFont: string; canvasFont: string }
+  { label: string; cssStyle: React.CSSProperties; canvasFont: string }
 > = {
   modern: {
     label: "מודרני עבה",
-    cssFont: "font-sans font-black",
+    cssStyle: { fontWeight: 900 },
     canvasFont: "900 52px sans-serif",
   },
-  handwriting: {
-    label: "כתיב יד אמנותי ✍️",
-    cssFont: "font-serif italic font-bold",
-    canvasFont:
-      'italic bold 54px "Comic Sans MS", "Segoe Print", cursive, serif',
+  handwriting_letter: {
+    label: "כתב יד מכתבים קליגרפי ✒️",
+    cssStyle: { fontFamily: '"Solitreo", cursive', fontWeight: 400 },
+    canvasFont: '56px "Solitreo", cursive',
+  },
+  handwriting_flow: {
+    label: "כתב יד זורם ואישי ✍️",
+    cssStyle: { fontFamily: '"Gveret Levin", cursive', fontWeight: 400 },
+    canvasFont: '54px "Gveret Levin", cursive',
   },
   classic: {
     label: "קלאסי יוקרתי",
-    cssFont: "font-serif font-extrabold",
+    cssStyle: { fontFamily: "Georgia, serif", fontWeight: 800 },
     canvasFont: 'bold 52px Georgia, "Times New Roman", serif',
   },
   cinema: {
     label: "קולנועי / מכונת כתיבה",
-    cssFont: "font-mono font-bold",
+    cssStyle: { fontFamily: '"Courier New", monospace', fontWeight: 700 },
     canvasFont: 'bold 48px "Courier New", monospace',
   },
 };
@@ -722,6 +731,7 @@ export default function AiLyricKaraokeStudio({
                 </span>
                 <p
                   style={{
+                    ...FONT_OPTIONS[fontStyle].cssStyle,
                     color:
                       previewMode === "karaoke" && textColor === "#ffffff"
                         ? "#fbbf24"
@@ -731,10 +741,11 @@ export default function AiLyricKaraokeStudio({
                         ? "0 0 8px rgba(255,255,255,0.95), 0 0 16px rgba(255,255,255,0.9)"
                         : "0 2px 10px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
                   }}
-                  className={`text-lg sm:text-2xl ${FONT_OPTIONS[fontStyle].cssFont}`}
+                  className="text-xl sm:text-3xl"
                 >
                   {previewTimeline[previewActiveIdx]?.text || ""}
                 </p>
+
                 {previewTimeline[previewActiveIdx + 1]?.text && (
                   <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
                     {previewTimeline[previewActiveIdx + 1]?.text}

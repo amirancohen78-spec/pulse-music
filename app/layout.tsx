@@ -74,6 +74,7 @@ export default function RootLayout({
         <meta property="og:image" content={OG_IMAGE_URL} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
+        <link rel="stylesheet" href="https://googleapis.com" />
       </head>
       <body
         className={`${heebo.className} min-h-screen flex flex-col bg-zinc-950 text-white antialiased`}
