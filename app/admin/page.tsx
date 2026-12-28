@@ -40,6 +40,9 @@ export default function AdminDashboardPage() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [adminTab, setAdminTab] = useState<
+    "overview" | "users" | "campaigns" | "privacy"
+  >("overview");
 
   const [profiles, setProfiles] = useState<ProfileRow[]>([]);
   const [campaigns, setCampaigns] = useState<CampaignRow[]>([]);
@@ -197,7 +200,10 @@ export default function AdminDashboardPage() {
     );
   }
   return (
-    <main dir="rtl" className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+    <main
+      dir="rtl"
+      className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 pb-28"
+    >
       <header className="flex flex-col gap-4 border-b border-zinc-800 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
@@ -209,257 +215,295 @@ export default function AdminDashboardPage() {
         </div>
         <button
           type="button"
-          disabled={refreshing}
-          onClick={async () => {
-            setRefreshing(true);
-            setNotice(null);
-            await loadAllData();
-            setRefreshing(false);
-            setNotice("הנתונים רועננו מהשרת בהצלחה ✓");
-            setTimeout(() => setNotice(null), 3000);
-          }}
-          className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-50 cursor-pointer sm:w-auto"
+          onClick={() => void loadAllData()}
+          className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:bg-zinc-800 sm:w-auto cursor-pointer"
         >
-          {refreshing ? "מרענן נתונים..." : "רענן נתונים 🔄"}
+          רענן נתונים 🔄
         </button>
       </header>
 
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
-          <p className="text-xs text-zinc-400">אמנים ומשתמשים</p>
-          <p className="mt-1 text-2xl font-black text-white">
-            {profiles.length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
-          <p className="text-xs text-zinc-400">קמפיינים במערכת</p>
-          <p className="mt-1 text-2xl font-black text-emerald-400">
-            {campaigns.length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
-          <p className="text-xs text-zinc-400">סה״כ אירועי האזנה וקליקים</p>
-          <p className="mt-1 text-2xl font-black text-purple-400">
-            {stats.totalEvents}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
-          <p className="text-xs text-zinc-400">סה״כ הצבעות מאזינים</p>
-          <p className="mt-1 text-2xl font-black text-white">
-            {stats.totalVotes}
-          </p>
-        </div>
-      </section>
-
-      <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
-        <h2 className="mb-4 text-lg font-bold text-white">
-          הגדרות מערכת גלובליות (רקע)
-        </h2>
-        <form onSubmit={handleSaveSettings} className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
-              <input
-                type="checkbox"
-                checked={settings.allow_registrations}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    allow_registrations: e.target.checked,
-                  })
-                }
-                className="accent-emerald-500"
-              />
-              אפשר הרשמת אמנים חדשים
-            </label>
-
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
-              <input
-                type="checkbox"
-                checked={settings.ai_advisor_enabled}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    ai_advisor_enabled: e.target.checked,
-                  })
-                }
-                className="accent-emerald-500"
-              />
-              מנוע ייעוץ קהל יעד (AI) פעיל
-            </label>
-
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
-              <input
-                type="checkbox"
-                checked={settings.maintenance_mode}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    maintenance_mode: e.target.checked,
-                  })
-                }
-                className="accent-purple-500"
-              />
-              מצב תחזוקה (חסימת גישה)
-            </label>
-
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
-              <span>מקסימום שירים:</span>
-              <input
-                type="number"
-                min={1}
-                max={10}
-                value={settings.max_tracks_per_campaign}
-                onChange={(e) =>
-                  setSettings({
-                    ...settings,
-                    max_tracks_per_campaign: Number(e.target.value) || 4,
-                  })
-                }
-                className="w-16 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-center text-white"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium text-zinc-300">
-              הודעת מערכת גלובלית (באנר לאמנים)
-            </label>
-            <input
-              value={settings.global_announcement}
-              onChange={(e) =>
-                setSettings({
-                  ...settings,
-                  global_announcement: e.target.value,
-                })
-              }
-              placeholder="השאר ריק כדי להסתיר, או כתוב הודעה שתוצג למשתמשים..."
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
-            />
-          </div>
-
-          {notice && (
-            <p className="text-sm font-medium text-emerald-400">{notice}</p>
-          )}
-
+      {/* סרגל 4 לשוניות קומפקטי לנייד ומסודר למחשב */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border border-zinc-800 bg-zinc-900 p-2 sticky top-2 z-20 shadow-xl">
+        {[
+          { id: "overview", label: "📊 סקירה והגדרות" },
+          { id: "users", label: `👥 משתמשים (${profiles.length})` },
+          { id: "campaigns", label: `🎵 קמפיינים (${campaigns.length})` },
+          { id: "privacy", label: "🛡️ פרטיות ותקנון" },
+        ].map((tab) => (
           <button
-            type="submit"
-            disabled={savingSettings}
-            className="w-full rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto"
+            key={tab.id}
+            type="button"
+            onClick={() => {
+              setAdminTab(
+                tab.id as "overview" | "users" | "campaigns" | "privacy",
+              );
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className={`py-2.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              adminTab === tab.id
+                ? "bg-emerald-500 text-zinc-950 shadow-md"
+                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+            }`}
           >
-            {savingSettings ? "שומר..." : "שמור הגדרות מערכת"}
+            {tab.label}
           </button>
-        </form>
-      </section>
-      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
-        <h2 className="text-lg font-bold text-white">ניהול משתמשים ואמנים</h2>
-        <div className="divide-y divide-zinc-800">
-          {profiles.map((p) => (
-            <div
-              key={p.id}
-              className="flex flex-col gap-3 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="font-bold text-white">
-                  {p.full_name || "ללא שם"}{" "}
-                  <span className="text-xs font-normal text-zinc-400" dir="ltr">
-                    ({p.email}) · Slug: {p.artist_slug || "-"}
-                  </span>
-                </p>
-                <p className="mt-1 text-xs text-zinc-400">
-                  תפקיד:{" "}
-                  <strong
-                    className={
-                      p.role === "admin" ? "text-purple-400" : "text-zinc-200"
-                    }
-                  >
-                    {p.role}
-                  </strong>{" "}
-                  · מסלול:{" "}
-                  <strong
-                    className={
-                      p.plan === "pro" ? "text-amber-400" : "text-zinc-400"
-                    }
-                  >
-                    {p.plan === "pro" ? "PRO ⭐" : "Free"}
-                  </strong>{" "}
-                  · סטטוס:{" "}
-                  <strong
-                    className={
-                      p.status === "active"
-                        ? "text-emerald-400"
-                        : "text-red-400"
-                    }
-                  >
-                    {p.status}
-                  </strong>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  onClick={() => void toggleUserPlan(p.id, p.plan || "free")}
-                  className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500/20"
-                >
-                  {p.plan === "pro" ? "החזר ל-Free" : "שדרג ל-Pro ⭐"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void toggleUserRole(p.id, p.role)}
-                  className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
-                >
-                  שנה ל-{p.role === "admin" ? "אמן" : "אדמין"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void toggleUserStatus(p.id, p.status)}
-                  className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700"
-                >
-                  {p.status === "active" ? "השעה חשבון" : "הפעל חשבון"}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+        ))}
+      </div>
 
-      <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
-        <h2 className="text-lg font-bold text-white">כל הקמפיינים באתר</h2>
-        <div className="divide-y divide-zinc-800">
-          {campaigns.map((c) => (
-            <div
-              key={c.id}
-              className="flex flex-col gap-3 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div>
-                <p className="font-bold text-white">{c.title}</p>
-                <p className="mt-1 text-xs text-zinc-400">
-                  Slug: {c.slug} · מצב:{" "}
-                  <strong className="text-emerald-400">{c.mode}</strong>
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Link
-                  href={`/dashboard/${c.id}`}
-                  className="rounded-xl border border-zinc-700 bg-zinc-800 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-700"
-                >
-                  דשבורד
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => void deleteCampaign(c.id)}
-                  className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/20"
-                >
-                  מחק
-                </button>
-              </div>
+      {adminTab === "overview" && (
+        <>
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
+              <p className="text-xs text-zinc-400">אמנים ומשתמשים</p>
+              <p className="mt-1 text-2xl font-black text-white">
+                {profiles.length}
+              </p>
             </div>
-          ))}
-        </div>
-      </section>
-      <section className="mt-8">
-        <AdminPrivacyEditor />
-      </section>
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
+              <p className="text-xs text-zinc-400">קמפיינים במערכת</p>
+              <p className="mt-1 text-2xl font-black text-emerald-400">
+                {campaigns.length}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
+              <p className="text-xs text-zinc-400">סה״כ אירועי האזנה וקליקים</p>
+              <p className="mt-1 text-2xl font-black text-purple-400">
+                {stats.totalEvents}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 shadow-lg">
+              <p className="text-xs text-zinc-400">סה״כ הצבעות מאזינים</p>
+              <p className="mt-1 text-2xl font-black text-white">
+                {stats.totalVotes}
+              </p>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
+            <h2 className="mb-4 text-lg font-bold text-white">
+              הגדרות מערכת גלובליות (רקע)
+            </h2>
+            <form onSubmit={handleSaveSettings} className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
+                  <input
+                    type="checkbox"
+                    checked={settings.allow_registrations}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        allow_registrations: e.target.checked,
+                      })
+                    }
+                    className="accent-emerald-500"
+                  />
+                  אפשר הרשמת אמנים חדשים
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
+                  <input
+                    type="checkbox"
+                    checked={settings.ai_advisor_enabled}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        ai_advisor_enabled: e.target.checked,
+                      })
+                    }
+                    className="accent-emerald-500"
+                  />
+                  מנוע ייעוץ קהל יעד (AI) פעיל
+                </label>
+
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
+                  <input
+                    type="checkbox"
+                    checked={settings.maintenance_mode}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        maintenance_mode: e.target.checked,
+                      })
+                    }
+                    className="accent-purple-500"
+                  />
+                  מצב תחזוקה (חסימת גישה)
+                </label>
+
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5 text-sm text-zinc-200">
+                  <span>מקסימום שירים:</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={settings.max_tracks_per_campaign}
+                    onChange={(e) =>
+                      setSettings({
+                        ...settings,
+                        max_tracks_per_campaign: Number(e.target.value) || 4,
+                      })
+                    }
+                    className="w-16 rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-center text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-zinc-300">
+                  הודעת מערכת גלובלית (באנר לאמנים)
+                </label>
+                <input
+                  value={settings.global_announcement}
+                  onChange={(e) =>
+                    setSettings({
+                      ...settings,
+                      global_announcement: e.target.value,
+                    })
+                  }
+                  placeholder="השאר ריק כדי להסתיר, או כתוב הודעה שתוצג למשתמשים..."
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+
+              {notice && (
+                <p className="text-sm font-medium text-emerald-400">{notice}</p>
+              )}
+
+              <button
+                type="submit"
+                disabled={savingSettings}
+                className="w-full rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto cursor-pointer"
+              >
+                {savingSettings ? "שומר..." : "שמור הגדרות מערכת"}
+              </button>
+            </form>
+          </section>
+        </>
+      )}
+      {adminTab === "users" && (
+        <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
+          <h2 className="text-lg font-bold text-white">ניהול משתמשים ואמנים</h2>
+          <div className="divide-y divide-zinc-800">
+            {profiles.map((p) => (
+              <div
+                key={p.id}
+                className="flex flex-col gap-3 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-bold text-white">
+                    {p.full_name || "ללא שם"}{" "}
+                    <span
+                      className="text-xs font-normal text-zinc-400"
+                      dir="ltr"
+                    >
+                      ({p.email}) · Slug: {p.artist_slug || "-"}
+                    </span>
+                  </p>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    תפקיד:{" "}
+                    <strong
+                      className={
+                        p.role === "admin" ? "text-purple-400" : "text-zinc-200"
+                      }
+                    >
+                      {p.role}
+                    </strong>{" "}
+                    · מסלול:{" "}
+                    <strong
+                      className={
+                        p.plan === "pro" ? "text-amber-400" : "text-zinc-400"
+                      }
+                    >
+                      {p.plan === "pro" ? "PRO ⭐" : "Free"}
+                    </strong>{" "}
+                    · סטטוס:{" "}
+                    <strong
+                      className={
+                        p.status === "active"
+                          ? "text-emerald-400"
+                          : "text-red-400"
+                      }
+                    >
+                      {p.status}
+                    </strong>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void toggleUserPlan(p.id, p.plan || "free")}
+                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500/20 cursor-pointer"
+                  >
+                    {p.plan === "pro" ? "החזר ל-Free" : "שדרג ל-Pro ⭐"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void toggleUserRole(p.id, p.role)}
+                    className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700 cursor-pointer"
+                  >
+                    שנה ל-{p.role === "admin" ? "אמן" : "אדמין"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void toggleUserPlan(p.id, p.plan || "free")}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void toggleUserStatus(p.id, p.status)}
+                    className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700 cursor-pointer"
+                  >
+                    {p.status === "active" ? "השעה חשבון" : "הפעל חשבון"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {adminTab === "campaigns" && (
+        <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
+          <h2 className="text-lg font-bold text-white">כל הקמפיינים באתר</h2>
+          <div className="divide-y divide-zinc-800">
+            {campaigns.map((c) => (
+              <div
+                key={c.id}
+                className="flex flex-col gap-3 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-bold text-white">{c.title}</p>
+                  <p className="mt-1 text-xs text-zinc-400">
+                    Slug: {c.slug} · מצב:{" "}
+                    <strong className="text-emerald-400">{c.mode}</strong>
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`/dashboard/${c.id}`}
+                    className="rounded-xl border border-zinc-700 bg-zinc-800 px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-zinc-700"
+                  >
+                    דשבורד
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void deleteCampaign(c.id)}
+                    className="rounded-xl border border-red-500/30 bg-red-500/10 px-3.5 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/20 cursor-pointer"
+                  >
+                    מחק
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {adminTab === "privacy" && (
+        <section className="mt-4">
+          <AdminPrivacyEditor />
+        </section>
+      )}
     </main>
   );
 }
