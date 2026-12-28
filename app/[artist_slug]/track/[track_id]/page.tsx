@@ -17,6 +17,7 @@ import {
   Loader2,
   FileText,
 } from "lucide-react";
+import { StageModeViewer } from "@/components/StageModeViewer";
 
 interface FullTrack {
   id: string;
@@ -254,7 +255,7 @@ export default function TrackDetailsPage() {
                     href={track.youtube_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3.5 py-2 rounded-full bg-red-500/20 border border-red-500/40 text-red-300 font-bold text-xs"
+                    className="px-3.5 py-2 rounded-full bg-[#FF0000] hover:bg-[#CC0000] text-white font-bold text-xs transition"
                   >
                     YouTube
                   </a>
@@ -355,60 +356,19 @@ export default function TrackDetailsPage() {
             )}
           </section>
         )}
-
-        {/* מילות השיר ואקורדים */}
+        {/* מילות השיר ואקורדים + מצב במה */}
         {(track.lyrics || track.chords) && (
           <section className="rounded-3xl bg-zinc-900/90 border border-zinc-800 p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-sky-400">
-                <FileText className="w-4 h-4" />
-                <h2>מילות השיר ואקורדים לנגנים</h2>
-              </div>
-
-              {track.lyrics && track.chords && (
-                <div className="flex gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
-                  <button
-                    type="button"
-                    onClick={() => setTextTab("lyrics")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      textTab === "lyrics"
-                        ? "bg-sky-500 text-zinc-950"
-                        : "text-zinc-400 hover:text-white"
-                    }`}
-                  >
-                    מילים
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setTextTab("chords")}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold cursor-pointer ${
-                      textTab === "chords"
-                        ? "bg-sky-500 text-zinc-950"
-                        : "text-zinc-400 hover:text-white"
-                    }`}
-                  >
-                    אקורדים
-                  </button>
-                </div>
-              )}
+            <div className="flex items-center gap-2 text-sm font-extrabold text-sky-400 border-b border-zinc-800 pb-3">
+              <FileText className="w-4 h-4" />
+              <h2>מילות השיר ואקורדים לנגנים (כולל מצב במה)</h2>
             </div>
 
-            {textTab === "lyrics" && track.lyrics ? (
-              <pre className="whitespace-pre-wrap font-sans text-sm text-zinc-200 leading-relaxed bg-zinc-950/70 p-4 rounded-2xl border border-zinc-800/80">
-                {track.lyrics}
-              </pre>
-            ) : track.chords ? (
-              <pre
-                dir="ltr"
-                className="whitespace-pre-wrap font-mono text-sm text-sky-200 leading-relaxed bg-zinc-950/70 p-4 rounded-2xl border border-zinc-800/80 text-left"
-              >
-                {track.chords}
-              </pre>
-            ) : (
-              <pre className="whitespace-pre-wrap font-sans text-sm text-zinc-200 leading-relaxed bg-zinc-950/70 p-4 rounded-2xl border border-zinc-800/80">
-                {track.lyrics}
-              </pre>
-            )}
+            <StageModeViewer
+              title={track.title}
+              lyrics={track.lyrics}
+              chords={track.chords}
+            />
           </section>
         )}
 
