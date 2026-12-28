@@ -22,6 +22,44 @@ interface SyncedLine {
   time: number;
 }
 
+type TextPosition = "top" | "center" | "bottom";
+type FontStyleKey = "modern" | "handwriting" | "classic" | "cinema";
+
+const FONT_OPTIONS: Record<
+  FontStyleKey,
+  { label: string; cssFont: string; canvasFont: string }
+> = {
+  modern: {
+    label: "מודרני עבה",
+    cssFont: "font-sans font-black",
+    canvasFont: "900 52px sans-serif",
+  },
+  handwriting: {
+    label: "כתיב יד אמנותי ✍️",
+    cssFont: "font-serif italic font-bold",
+    canvasFont:
+      'italic bold 54px "Comic Sans MS", "Segoe Print", cursive, serif',
+  },
+  classic: {
+    label: "קלאסי יוקרתי",
+    cssFont: "font-serif font-extrabold",
+    canvasFont: 'bold 52px Georgia, "Times New Roman", serif',
+  },
+  cinema: {
+    label: "קולנועי / מכונת כתיבה",
+    cssFont: "font-mono font-bold",
+    canvasFont: 'bold 48px "Courier New", monospace',
+  },
+};
+
+const COLOR_OPTIONS = [
+  { label: "לבן צח", value: "#ffffff" },
+  { label: "זהב יוקרתי", value: "#fbbf24" },
+  { label: "ירוק ניאון", value: "#34d399" },
+  { label: "תכלת חשמלי", value: "#38bdf8" },
+  { label: "שחור (לרקע בהיר)", value: "#09090b" },
+];
+
 export default function AiLyricKaraokeStudio({
   defaultArtistName = "",
 }: {
@@ -52,6 +90,9 @@ export default function AiLyricKaraokeStudio({
   const [clipDurationLimit, setClipDurationLimit] = useState<"full" | "30s">(
     "full",
   );
+  const [textPosition, setTextPosition] = useState<TextPosition>("bottom");
+  const [textColor, setTextColor] = useState<string>("#ffffff");
+  const [fontStyle, setFontStyle] = useState<FontStyleKey>("modern");
 
   const [renderingMode, setRenderingMode] = useState<
     "lyric" | "karaoke" | null
@@ -62,7 +103,6 @@ export default function AiLyricKaraokeStudio({
 
   const syncAudioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
   const linesList = rawLyrics
     .split("\n")
     .map((l) => l.trim())
@@ -76,6 +116,7 @@ export default function AiLyricKaraokeStudio({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   const handleAudioSelect = (file?: File) => {
     if (!file) return;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -268,7 +309,7 @@ export default function AiLyricKaraokeStudio({
         }
         setProgress(Math.min(99, Math.round((t / targetDuration) * 100)));
         ctx.drawImage(hiddenVideo, 0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         if (t < 3.5 || t > targetDuration - 3) {
@@ -278,15 +319,15 @@ export default function AiLyricKaraokeStudio({
           ctx.fillText(
             mode === "karaoke" ? "🎤 גרסת קריוקי רשמית" : "🎬 קליפ מילים רשמי",
             canvas.width / 2,
-            110,
+            70,
           );
           ctx.fillStyle = "#ffffff";
-          ctx.font = "900 54px sans-serif";
-          ctx.fillText(`${artistName} - ${songTitle}`, canvas.width / 2, 180);
+          ctx.font = "900 48px sans-serif";
+          ctx.fillText(`${artistName} - ${songTitle}`, canvas.width / 2, 130);
           if (credits) {
             ctx.fillStyle = "#d4d4d8";
-            ctx.font = "600 24px sans-serif";
-            ctx.fillText(credits, canvas.width / 2, 230);
+            ctx.font = "600 22px sans-serif";
+            ctx.fillText(credits, canvas.width / 2, 170);
           }
         }
 
@@ -298,12 +339,31 @@ export default function AiLyricKaraokeStudio({
 
         const currentLine = timeline[activeIdx]?.text || "";
         const nextLine = timeline[activeIdx + 1]?.text || "";
+
+        const yPos =
+          textPosition === "top"
+            ? 230
+            : textPosition === "bottom"
+              ? canvas.height - 130
+              : canvas.height / 2 + 20;
+
         ctx.textAlign = "center";
-        ctx.font = "900 52px sans-serif";
-        ctx.fillStyle = mode === "karaoke" ? "#fbbf24" : "#ffffff";
-        ctx.shadowColor = "rgba(0,0,0,0.9)";
-        ctx.shadowBlur = 16;
-        ctx.fillText(currentLine, canvas.width / 2, canvas.height / 2 + 20);
+        ctx.font = FONT_OPTIONS[fontStyle].canvasFont;
+        ctx.fillStyle =
+          mode === "karaoke" && textColor === "#ffffff" ? "#fbbf24" : textColor;
+
+        ctx.lineWidth = 7;
+        ctx.strokeStyle =
+          textColor === "#09090b"
+            ? "rgba(255,255,255,0.9)"
+            : "rgba(0,0,0,0.92)";
+        ctx.shadowColor = "rgba(0,0,0,0.85)";
+        ctx.shadowBlur = 14;
+
+        if (currentLine) {
+          ctx.strokeText(currentLine, canvas.width / 2, yPos);
+          ctx.fillText(currentLine, canvas.width / 2, yPos);
+        }
 
         if (mode === "karaoke" && currentLine) {
           const lineStart = timeline[activeIdx]?.time || 0;
@@ -313,26 +373,25 @@ export default function AiLyricKaraokeStudio({
             Math.max(0, (t - lineStart) / Math.max(0.5, lineEnd - lineStart)),
           );
           const barW = 460;
-          ctx.fillStyle = "rgba(255,255,255,0.2)";
-          ctx.fillRect(
-            canvas.width / 2 - barW / 2,
-            canvas.height / 2 + 45,
-            barW,
-            8,
-          );
+          ctx.fillStyle = "rgba(255,255,255,0.25)";
+          ctx.fillRect(canvas.width / 2 - barW / 2, yPos + 24, barW, 8);
           ctx.fillStyle = "#fbbf24";
-          ctx.fillRect(
-            canvas.width / 2 - barW / 2,
-            canvas.height / 2 + 45,
-            barW * ratio,
-            8,
-          );
+          ctx.fillRect(canvas.width / 2 - barW / 2, yPos + 24, barW * ratio, 8);
         }
 
         if (nextLine) {
-          ctx.font = "600 30px sans-serif";
-          ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-          ctx.fillText(nextLine, canvas.width / 2, canvas.height / 2 + 105);
+          ctx.font = "600 28px sans-serif";
+          ctx.fillStyle =
+            textColor === "#09090b"
+              ? "rgba(0,0,0,0.75)"
+              : "rgba(255, 255, 255, 0.72)";
+          ctx.strokeStyle =
+            textColor === "#09090b"
+              ? "rgba(255,255,255,0.75)"
+              : "rgba(0,0,0,0.85)";
+          ctx.lineWidth = 4;
+          ctx.strokeText(nextLine, canvas.width / 2, yPos + 68);
+          ctx.fillText(nextLine, canvas.width / 2, yPos + 68);
         }
 
         ctx.shadowBlur = 0;
@@ -369,8 +428,7 @@ export default function AiLyricKaraokeStudio({
               <Sparkles className="w-4 h-4 text-amber-400" />
             </h3>
             <p className="text-xs text-zinc-400">
-              העלה שיר מוגמר + סרטון רקע + מילים, צפה מיד והפק קליפ רשמי +
-              קריוקי
+              העלה שיר מוגמר + סרטון רקע + מילים, עצב והפק קליפ רשמי + קריוקי
             </p>
           </div>
         </div>
@@ -513,6 +571,80 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
+
+      {/* פאנל עיצוב כתוביות: מיקום, צבע וגופן */}
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3 text-xs">
+        <span className="block font-extrabold text-zinc-200">
+          4. התאמת עיצוב המילים לסרטון (כדי שהטקסט לא ייבלע):
+        </span>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <span className="block text-zinc-400 mb-1.5 font-bold">
+              מיקום המלל במסך
+            </span>
+            <div className="grid grid-cols-3 gap-1">
+              {[
+                { id: "top", label: "למעלה" },
+                { id: "center", label: "מרכז" },
+                { id: "bottom", label: "למטה" },
+              ].map((pos) => (
+                <button
+                  key={pos.id}
+                  type="button"
+                  onClick={() => setTextPosition(pos.id as TextPosition)}
+                  className={`py-1.5 rounded-lg font-bold cursor-pointer border ${
+                    textPosition === pos.id
+                      ? "bg-emerald-500 text-zinc-950 border-emerald-400"
+                      : "bg-zinc-900 text-zinc-300 border-zinc-800"
+                  }`}
+                >
+                  {pos.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-zinc-400 mb-1.5 font-bold">
+              צבע מלל (+ קו מתאר מגן)
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              {COLOR_OPTIONS.map((c) => (
+                <button
+                  key={c.value}
+                  type="button"
+                  title={c.label}
+                  onClick={() => setTextColor(c.value)}
+                  style={{ backgroundColor: c.value }}
+                  className={`w-7 h-7 rounded-full border-2 cursor-pointer transition ${
+                    textColor === c.value
+                      ? "border-emerald-400 scale-110"
+                      : "border-zinc-600"
+                  }`}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="block text-zinc-400 mb-1.5 font-bold">
+              סגנון גופן
+            </span>
+            <select
+              value={fontStyle}
+              onChange={(e) => setFontStyle(e.target.value as FontStyleKey)}
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-white"
+            >
+              {Object.entries(FONT_OPTIONS).map(([key, opt]) => (
+                <option key={key} value={key}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
       <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950/90 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-400">
@@ -561,7 +693,7 @@ export default function AiLyricKaraokeStudio({
                 muted
                 loop
                 playsInline
-                className="w-full h-full object-cover opacity-60"
+                className="w-full h-full object-cover opacity-65"
               />
               <audio
                 ref={previewAudioRef}
@@ -574,21 +706,37 @@ export default function AiLyricKaraokeStudio({
                 }
                 onEnded={() => setPreviewMode(null)}
               />
-              <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center pointer-events-none">
-                <span className="text-[11px] font-bold text-emerald-400 mb-2">
+              <div
+                className={`absolute inset-0 flex flex-col items-center p-5 text-center pointer-events-none ${
+                  textPosition === "top"
+                    ? "justify-start pt-6"
+                    : textPosition === "bottom"
+                      ? "justify-end pb-6"
+                      : "justify-center"
+                }`}
+              >
+                <span className="text-[11px] font-bold text-emerald-400 mb-1">
                   {previewMode === "karaoke"
                     ? "🎤 מצב קריוקי פעיל"
                     : "🎬 קליפ מילים רשמי"}
                 </span>
                 <p
-                  className={`text-lg sm:text-2xl font-black drop-shadow-lg ${
-                    previewMode === "karaoke" ? "text-amber-300" : "text-white"
-                  }`}
+                  style={{
+                    color:
+                      previewMode === "karaoke" && textColor === "#ffffff"
+                        ? "#fbbf24"
+                        : textColor,
+                    textShadow:
+                      textColor === "#09090b"
+                        ? "0 0 8px rgba(255,255,255,0.95), 0 0 16px rgba(255,255,255,0.9)"
+                        : "0 2px 10px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
+                  }}
+                  className={`text-lg sm:text-2xl ${FONT_OPTIONS[fontStyle].cssFont}`}
                 >
                   {previewTimeline[previewActiveIdx]?.text || ""}
                 </p>
                 {previewTimeline[previewActiveIdx + 1]?.text && (
-                  <p className="text-xs sm:text-sm text-white/60 mt-2">
+                  <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
                     {previewTimeline[previewActiveIdx + 1]?.text}
                   </p>
                 )}
@@ -633,17 +781,6 @@ export default function AiLyricKaraokeStudio({
         <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setClipDurationLimit("30s")}
-            className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${
-              clipDurationLimit === "30s"
-                ? "bg-emerald-500 text-zinc-950"
-                : "bg-zinc-800 text-zinc-400"
-            }`}
-          >
-            רילס / טיקטוק מהיר (30 שנ׳) ⚡
-          </button>
-          <button
-            type="button"
             onClick={() => setClipDurationLimit("full")}
             className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${
               clipDurationLimit === "full"
@@ -652,6 +789,17 @@ export default function AiLyricKaraokeStudio({
             }`}
           >
             השיר המלא 🎬
+          </button>
+          <button
+            type="button"
+            onClick={() => setClipDurationLimit("30s")}
+            className={`px-3 py-1.5 rounded-xl font-bold cursor-pointer ${
+              clipDurationLimit === "30s"
+                ? "bg-emerald-500 text-zinc-950"
+                : "bg-zinc-800 text-zinc-400"
+            }`}
+          >
+            רילס / טיקטוק מהיר (30 שנ׳) ⚡
           </button>
         </div>
       </div>
