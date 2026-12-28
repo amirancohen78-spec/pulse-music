@@ -48,44 +48,60 @@ ${lines.map((line, idx) => `${idx}: ${line}`).join("\n")}
 ]`;
 
     const host = ["generativelanguage", "googleapis", "com"].join(".");
-    const endpoint = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const models = [
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash-lite",
+      "gemini-3.5-flash",
+    ];
 
-    const geminiRes = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: prompt },
-              {
-                inline_data: {
-                  mime_type: mimeType,
-                  data: base64Audio,
+    let data: Record<string, unknown> | null = null;
+    let lastError = "המודל עמוס כרגע, נסה שוב בעוד מספר שניות.";
+
+    for (const model of models) {
+      const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const geminiRes = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: base64Audio,
+                  },
                 },
-              },
-            ],
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.05,
+            responseMimeType: "application/json",
           },
-        ],
-        generationConfig: {
-          temperature: 0.05,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
+        }),
+      });
 
-    const data = await geminiRes.json();
-    if (!geminiRes.ok) {
-      return NextResponse.json(
-        { error: data?.error?.message || "שגיאה בפנייה ל-Gemini" },
-        { status: 500 },
-      );
+      const resJson = await geminiRes.json();
+      if (geminiRes.ok) {
+        data = resJson;
+        break;
+      }
+      lastError = resJson?.error?.message || lastError;
     }
 
-    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
+    if (!data) {
+      return NextResponse.json({ error: lastError }, { status: 503 });
+    }
+
+    const candidates =
+      (data.candidates as Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>) || [];
+    const rawText = candidates[0]?.content?.parts?.[0]?.text || "[]";
     const parsed: { index?: number; time?: number }[] = JSON.parse(rawText);
 
-    // מיפוי מדויק חזרה למילות המקור של האמן כדי שלא תשתנה אף מילה
     let lastTime = 0;
     const syncedLines = lines.map((originalText, idx) => {
       const found = parsed.find((item) => item.index === idx) || parsed[idx];
