@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import AdminPrivacyEditor from "@/components/AdminPrivacyEditor";
-import Link from "next/link";
 
 type ProfileRow = {
   id: string;
@@ -39,7 +38,6 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [adminTab, setAdminTab] = useState<
     "overview" | "users" | "campaigns" | "privacy"
   >("overview");
