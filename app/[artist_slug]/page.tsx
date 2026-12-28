@@ -121,6 +121,8 @@ export default async function ArtistLandingPage({
         .order("variant_index", { ascending: true })
     : { data: [] };
 
+  const ownerId = artistRecord.user_id || profile?.id;
+
   return (
     <div className="bg-zinc-950">
       <ArtistPublicExperience
@@ -136,47 +138,15 @@ export default async function ArtistLandingPage({
         refBy={resolvedSearch.ref ?? null}
       />
       <div className="max-w-3xl mx-auto px-4 pb-12">
-        <PremiereParty
-          artistSlug={cleanSlug}
-          artistUserId={artistRecord.user_id || profile?.id}
-        />
+        <PremiereParty artistSlug={cleanSlug} artistUserId={ownerId} />
         <LiveGigMode
           artistSlug={cleanSlug}
-          artistUserId={artistRecord.user_id || profile?.id}
+          artistUserId={ownerId}
           existingSongs={(variants || [])
             .map((v: { title?: string }) => v.title || "")
             .filter(Boolean)}
         />
-        <ArtistVault
-          artistSlug={cleanSlug}
-          artistUserId={artistRecord.user_id || profile?.id}
-        />
-        <DemoFeedbackPlayer artistSlug={cleanSlug} />
-      </div>
-
-      <LiveGigMode
-        artistSlug={cleanSlug}
-        artistUserId={artistRecord.user_id || profile?.id}
-        existingSongs={(variants || [])
-          .map((v: { title?: string }) => v.title || "")
-          .filter(Boolean)}
-      />
-      <div className="max-w-3xl mx-auto px-4 pb-12">
-        <LiveGigMode
-          artistSlug={cleanSlug}
-          artistUserId={artistRecord.user_id || profile?.id}
-          existingSongs={(variants || [])
-            .map((v: { title?: string }) => v.title || "")
-            .filter(Boolean)}
-        />
-        <ArtistVault
-          artistSlug={cleanSlug}
-          artistUserId={artistRecord.user_id || profile?.id}
-        />
-        <DemoFeedbackPlayer artistSlug={cleanSlug} />
-      </div>
-
-      <div className="max-w-3xl mx-auto px-4 pb-12">
+        <ArtistVault artistSlug={cleanSlug} artistUserId={ownerId} />
         <DemoFeedbackPlayer artistSlug={cleanSlug} />
       </div>
     </div>
