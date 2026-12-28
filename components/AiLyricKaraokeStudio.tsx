@@ -83,7 +83,6 @@ const COLOR_OPTIONS = [
   { label: "תכלת חשמלי", value: "#38bdf8" },
   { label: "שחור (לרקע בהיר)", value: "#09090b" },
 ];
-
 export default function AiLyricKaraokeStudio({
   defaultArtistName = "",
 }: {
@@ -131,6 +130,7 @@ export default function AiLyricKaraokeStudio({
 
   const syncAudioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
   const linesList = rawLyrics
     .split("\n")
     .map((l) => l.trim())
@@ -145,6 +145,18 @@ export default function AiLyricKaraokeStudio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!previewMode) return;
+    let rafId = 0;
+    const tick = () => {
+      if (previewAudioRef.current) {
+        setPreviewTime(previewAudioRef.current.currentTime);
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [previewMode]);
   const handleAudioSelect = (file?: File) => {
     if (!file) return;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -167,7 +179,7 @@ export default function AiLyricKaraokeStudio({
     const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
     await audioCtx.close();
 
-    const targetRate = 8000;
+    const targetRate = 12000;
     const length = Math.ceil(audioBuffer.duration * targetRate);
     const offlineCtx = new OfflineAudioContext(1, length, targetRate);
     const source = offlineCtx.createBufferSource();
@@ -185,10 +197,7 @@ export default function AiLyricKaraokeStudio({
     };
     writeStr(0, "RIFF");
     view.setUint32(4, 36 + samples.length * 2, true);
-    view.setUint8(8, 87);
-    view.setUint8(9, 65);
-    view.setUint8(10, 86);
-    view.setUint8(11, 69);
+    writeStr(8, "WAVE");
     writeStr(12, "fmt ");
     view.setUint32(16, 16, true);
     view.setUint16(20, 1, true);
@@ -215,10 +224,18 @@ export default function AiLyricKaraokeStudio({
     }
     setIsAiSyncing(true);
     try {
+      const audioEl = document.createElement("audio");
+      audioEl.src = audioUrl!;
+      await new Promise<void>((r) => {
+        if (audioEl.readyState >= 1) r();
+        else audioEl.onloadedmetadata = () => r();
+      });
+
       const lightAudioBlob = await compressAudioForAi(audioFileObj);
       const formData = new FormData();
       formData.append("audio", lightAudioBlob, "compressed.wav");
       formData.append("lyrics", rawLyrics);
+      formData.append("duration", String(audioEl.duration || 0));
 
       const res = await fetch("/api/sync-lyrics", {
         method: "POST",
@@ -760,7 +777,6 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
-
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3 text-xs">
         <span className="block font-extrabold text-zinc-200">
           4. התאמת עיצוב המילים ואווירת הסרטון:

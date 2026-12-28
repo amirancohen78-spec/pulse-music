@@ -14,6 +14,7 @@ export async function POST(req: Request) {
     const formData = await req.formData();
     const audioFile = formData.get("audio") as File | null;
     const lyricsRaw = (formData.get("lyrics") as string) || "";
+    const durationSec = Number(formData.get("duration") || 0);
 
     if (!audioFile || !lyricsRaw.trim()) {
       return NextResponse.json(
@@ -31,16 +32,20 @@ export async function POST(req: Request) {
     const base64Audio = Buffer.from(arrayBuffer).toString("base64");
     const mimeType = audioFile.type || "audio/wav";
 
-    const prompt = `אתה מומחה לסנכרון כתוביות (LRC / Lyric Sync) לשירים בעברית ובאנגלית.
-האזן היטב לקובץ השיר המצורף, ואתר את השנייה המדויקת (בפורמט עשרוני, למשל 12.4) שבה הזמר מתחיל לשיר כל אחת מהשורות הבאות לפי הסדר:
+    const prompt = `אתה מומחה לסנכרון כתוביות (LRC) לשירים בעברית ובאנגלית.
+אורך השיר המלא הוא ${durationSec > 0 ? durationSec.toFixed(1) : "כמה"} שניות.
+האזן לכל השיר מתחילתו ועד סופו, ואתר את השנייה המדויקת (מספר עשרוני, למשל 14.2) שבה הזמר מתחיל לשיר כל אחת מ-${lines.length} השורות הבאות לפי הסדר:
 
-${lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n")}
+${lines.map((line, idx) => `${idx}: ${line}`).join("\n")}
 
-החזר אך ורק מערך JSON תקני (ללא טקסט נוסף, ללא סימני markdown) במבנה הבא:
+חוקים קריטיים:
+1. החזר מערך JSON באורך של בדיוק ${lines.length} איברים (איבר לכל אינדקס מ-0 עד ${lines.length - 1}).
+2. אל תדלג על אף שורה ואל תעצור באמצע השיר.
+3. הזמנים ("time") חייבים להיות בסדר עולה ובתוך טווח אורך השיר (0 עד ${durationSec > 0 ? durationSec.toFixed(1) : 300}).
+4. מבנה הפלט המדויק (JSON בלבד ללא markdown):
 [
-  { "text": "השורה המדויקת", "time": 12.4 }
-]
-ודא שכל שורה מהרשימה מופיעה פעם אחת לפי הסדר, ושהזמנים עולים בהתאמה אמיתית לשירה בקובץ האודיו.`;
+  { "index": 0, "time": 12.4 }
+]`;
 
     const host = ["generativelanguage", "googleapis", "com"].join(".");
     const endpoint = `https://${host}/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -63,7 +68,7 @@ ${lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n")}
           },
         ],
         generationConfig: {
-          temperature: 0.1,
+          temperature: 0.05,
           responseMimeType: "application/json",
         },
       }),
@@ -78,9 +83,19 @@ ${lines.map((line, idx) => `${idx + 1}. ${line}`).join("\n")}
     }
 
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-    const parsed = JSON.parse(rawText);
+    const parsed: { index?: number; time?: number }[] = JSON.parse(rawText);
 
-    return NextResponse.json({ syncedLines: parsed });
+    // מיפוי מדויק חזרה למילות המקור של האמן כדי שלא תשתנה אף מילה
+    let lastTime = 0;
+    const syncedLines = lines.map((originalText, idx) => {
+      const found = parsed.find((item) => item.index === idx) || parsed[idx];
+      let t = typeof found?.time === "number" ? found.time : lastTime + 2.5;
+      if (t < lastTime) t = lastTime + 0.5;
+      lastTime = t;
+      return { text: originalText, time: t };
+    });
+
+    return NextResponse.json({ syncedLines });
   } catch (err: unknown) {
     console.error("Sync lyrics error:", err);
     const detail = err instanceof Error ? err.message : "Unknown error";
