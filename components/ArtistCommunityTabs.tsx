@@ -125,9 +125,6 @@ export default function ArtistCommunityTabs({
         )}
 
         {activeTab === "vault" && (
-          <ArtistVault artistSlug={artistSlug} artistUserId={artistUserId} />
-        )}
-        {activeTab === "vault" && (
           <div className="space-y-4">
             <ArtistVault artistSlug={artistSlug} artistUserId={artistUserId} />
             <TopFansBadge artistSlug={artistSlug} />
