@@ -6,6 +6,7 @@ import DemoFeedbackPlayer from "@/components/DemoFeedbackPlayer";
 import LiveGigMode from "@/components/LiveGigMode";
 import ArtistVault from "@/components/ArtistVault";
 import PremiereParty from "@/components/PremiereParty";
+import ArtistCommunityTabs from "@/components/ArtistCommunityTabs";
 
 export const dynamic = "force-dynamic";
 
@@ -138,16 +139,13 @@ export default async function ArtistLandingPage({
         refBy={resolvedSearch.ref ?? null}
       />
       <div className="max-w-3xl mx-auto px-4 pb-12">
-        <PremiereParty artistSlug={cleanSlug} artistUserId={ownerId} />
-        <LiveGigMode
+        <ArtistCommunityTabs
           artistSlug={cleanSlug}
           artistUserId={ownerId}
           existingSongs={(variants || [])
             .map((v: { title?: string }) => v.title || "")
             .filter(Boolean)}
         />
-        <ArtistVault artistSlug={cleanSlug} artistUserId={ownerId} />
-        <DemoFeedbackPlayer artistSlug={cleanSlug} />
       </div>
     </div>
   );

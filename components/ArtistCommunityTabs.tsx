@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { Radio, Lock, Headphones } from "lucide-react";
+import PremiereParty from "./PremiereParty";
+import LiveGigMode from "./LiveGigMode";
+import ArtistVault from "./ArtistVault";
+import DemoFeedbackPlayer from "./DemoFeedbackPlayer";
+
+export default function ArtistCommunityTabs({
+  artistSlug,
+  artistUserId,
+  existingSongs = [],
+}: {
+  artistSlug: string;
+  artistUserId?: string;
+  existingSongs?: string[];
+}) {
+  const [activeTab, setActiveTab] = useState<"live" | "vault" | "demos">(
+    "live",
+  );
+  const [hasLiveActivity, setHasLiveActivity] = useState(false);
+  const [hasVaultActivity, setHasVaultActivity] = useState(false);
+
+  useEffect(() => {
+    async function checkBadges() {
+      const [{ data: gig }, { data: premiere }, { data: vault }] =
+        await Promise.all([
+          supabase
+            .from("live_gigs")
+            .select("is_live")
+            .eq("artist_slug", artistSlug)
+            .maybeSingle(),
+          supabase
+            .from("artist_premieres")
+            .select("is_active")
+            .eq("artist_slug", artistSlug)
+            .maybeSingle(),
+          supabase
+            .from("artist_vault")
+            .select("is_active")
+            .eq("artist_slug", artistSlug)
+            .maybeSingle(),
+        ]);
+
+      setHasLiveActivity(Boolean(gig?.is_live || premiere?.is_active));
+      setHasVaultActivity(Boolean(vault?.is_active));
+    }
+
+    void checkBadges();
+  }, [artistSlug]);
+
+  return (
+    <div dir="rtl" className="max-w-3xl mx-auto px-4 pb-16 pt-4">
+      {/* כותרת וסרגל לשוניות */}
+      <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+        <h2 className="text-lg font-black text-white">
+          אזור קהילה, לייב וסקיצות ✨
+        </h2>
+
+        <div className="flex flex-wrap gap-1.5 bg-zinc-900 p-1.5 rounded-2xl border border-zinc-800">
+          <button
+            type="button"
+            onClick={() => setActiveTab("live")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              activeTab === "live"
+                ? "bg-rose-600 text-white shadow-md shadow-rose-600/20"
+                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+            }`}
+          >
+            <Radio className="w-3.5 h-3.5" />
+            <span>לייב והשקות</span>
+            {hasLiveActivity && (
+              <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("vault")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              activeTab === "vault"
+                ? "bg-amber-500 text-zinc-950 shadow-md shadow-amber-500/20"
+                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+            }`}
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span>כספת VIP</span>
+            {hasVaultActivity && (
+              <span className="h-2 w-2 rounded-full bg-amber-400" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("demos")}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+              activeTab === "demos"
+                ? "bg-purple-600 text-white shadow-md shadow-purple-600/20"
+                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+            }`}
+          >
+            <Headphones className="w-3.5 h-3.5" />
+            <span>סקיצות ומשוב</span>
+          </button>
+        </div>
+      </div>
+
+      {/* תוכן הלשונית הנבחרת */}
+      <div>
+        {activeTab === "live" && (
+          <div className="space-y-4">
+            <PremiereParty
+              artistSlug={artistSlug}
+              artistUserId={artistUserId}
+            />
+            <LiveGigMode
+              artistSlug={artistSlug}
+              artistUserId={artistUserId}
+              existingSongs={existingSongs}
+            />
+          </div>
+        )}
+
+        {activeTab === "vault" && (
+          <ArtistVault artistSlug={artistSlug} artistUserId={artistUserId} />
+        )}
+
+        {activeTab === "demos" && (
+          <DemoFeedbackPlayer artistSlug={artistSlug} />
+        )}
+      </div>
+    </div>
+  );
+}
