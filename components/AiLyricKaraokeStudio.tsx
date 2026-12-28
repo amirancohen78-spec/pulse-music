@@ -50,8 +50,9 @@ export default function AiLyricKaraokeStudio({
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   const [clipDurationLimit, setClipDurationLimit] = useState<"full" | "30s">(
-    "30s",
+    "full",
   );
+
   const [renderingMode, setRenderingMode] = useState<
     "lyric" | "karaoke" | null
   >(null);
