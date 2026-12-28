@@ -94,12 +94,14 @@ export default function AiLyricKaraokeStudio({
   const [credits, setCredits] = useState("");
   const [rawLyrics, setRawLyrics] = useState("");
 
+  const [audioFileObj, setAudioFileObj] = useState<File | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [audioName, setAudioName] = useState("");
   const [videoName, setVideoName] = useState("");
 
   const [syncedLines, setSyncedLines] = useState<SyncedLine[]>([]);
+  const [isAiSyncing, setIsAiSyncing] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncIndex, setSyncIndex] = useState(0);
 
@@ -146,6 +148,7 @@ export default function AiLyricKaraokeStudio({
   const handleAudioSelect = (file?: File) => {
     if (!file) return;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioFileObj(file);
     setAudioUrl(URL.createObjectURL(file));
     setAudioName(file.name);
     if (!songTitle) setSongTitle(file.name.replace(/\.[^/.]+$/, ""));
@@ -156,6 +159,39 @@ export default function AiLyricKaraokeStudio({
     if (videoUrl) URL.revokeObjectURL(videoUrl);
     setVideoUrl(URL.createObjectURL(file));
     setVideoName(file.name);
+  };
+
+  const handleAiAutoSync = async () => {
+    if (!audioFileObj || linesList.length === 0) {
+      alert("אנא העלה קובץ שיר והזן את מילות השיר לפני הסנכרון האוטומטי.");
+      return;
+    }
+    setIsAiSyncing(true);
+    try {
+      const formData = new FormData();
+      formData.append("audio", audioFileObj);
+      formData.append("lyrics", rawLyrics);
+
+      const res = await fetch("/api/sync-lyrics", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.syncedLines)) {
+        throw new Error(data.error || "שגיאה בסנכרון");
+      }
+      setSyncedLines(data.syncedLines);
+      alert(
+        '✨ Gemini סנכרן את כל המילים לשיר בהצלחה! לחץ על "הצג קליפ מילים ▶️" לבדיקה.',
+      );
+    } catch (err) {
+      console.error(err);
+      alert(
+        "לא הצלחנו לסנכרן אוטומטית כרגע (ייתכן שהקובץ גדול מ-4MB). אפשר להשתמש בסנכרון הידני בלחיצה.",
+      );
+    } finally {
+      setIsAiSyncing(false);
+    }
   };
 
   const startLiveSync = () => {
@@ -175,11 +211,11 @@ export default function AiLyricKaraokeStudio({
 
   const handleTapNextLine = () => {
     if (!isSyncing || !syncAudioRef.current) return;
-    const currentTime = syncAudioRef.current.currentTime;
+    const adjustedTime = Math.max(0, syncAudioRef.current.currentTime - 0.45);
     const lineText = linesList[syncIndex];
     if (!lineText) return;
 
-    setSyncedLines((prev) => [...prev, { text: lineText, time: currentTime }]);
+    setSyncedLines((prev) => [...prev, { text: lineText, time: adjustedTime }]);
     if (syncIndex + 1 >= linesList.length) {
       setIsSyncing(false);
       syncAudioRef.current.pause();
@@ -190,14 +226,37 @@ export default function AiLyricKaraokeStudio({
 
   const handlePreviewTapSync = () => {
     if (!previewMode || !previewAudioRef.current) return;
-    const t = previewAudioRef.current.currentTime;
+    const adjustedTime = Math.max(
+      0,
+      previewAudioRef.current.currentTime - 0.45,
+    );
     const nextIdx = syncedLines.length;
     if (nextIdx >= linesList.length) return;
-    setSyncedLines((prev) => [...prev, { text: linesList[nextIdx], time: t }]);
+    setSyncedLines((prev) => [
+      ...prev,
+      { text: linesList[nextIdx], time: adjustedTime },
+    ]);
   };
 
+  useEffect(() => {
+    if (!previewMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.code === "Space" &&
+        document.activeElement?.tagName !== "TEXTAREA" &&
+        document.activeElement?.tagName !== "INPUT"
+      ) {
+        e.preventDefault();
+        handlePreviewTapSync();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewMode, syncedLines.length, linesList.length]);
+
   const buildAutoSync = (duration: number): SyncedLine[] => {
-    if (syncedLines.length === linesList.length) return syncedLines;
+    if (syncedLines.length > 0) return syncedLines;
     const usableDuration = Math.max(duration - 3, 8);
     const step = usableDuration / Math.max(linesList.length, 1);
     return linesList.map((text, idx) => ({
@@ -342,7 +401,6 @@ export default function AiLyricKaraokeStudio({
         }
         setProgress(Math.min(99, Math.round((t / targetDuration) * 100)));
 
-        // אווירת צבע על הווידאו
         ctx.filter = MOOD_OPTIONS[videoMood].filter;
         ctx.drawImage(hiddenVideo, 0, 0, canvas.width, canvas.height);
         ctx.filter = "none";
@@ -350,7 +408,6 @@ export default function AiLyricKaraokeStudio({
         ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // אפקט תאורה / נצנצים עדין
         if (videoOverlay === "sparkles") {
           particles.forEach((p, idx) => {
             const px =
@@ -451,7 +508,7 @@ export default function AiLyricKaraokeStudio({
           ctx.fillRect(canvas.width / 2 - barW / 2, yPos + 24, barW * ratio, 8);
         }
 
-        if (nextLine) {
+        if (nextLine && mode === "karaoke") {
           ctx.font = "600 28px sans-serif";
           ctx.fillStyle =
             textColor === "#09090b"
@@ -500,7 +557,8 @@ export default function AiLyricKaraokeStudio({
               <Sparkles className="w-4 h-4 text-amber-400" />
             </h3>
             <p className="text-xs text-zinc-400">
-              העלה שיר מוגמר + סרטון רקע + מילים, עצב והפק קליפ רשמי + קריוקי
+              העלה שיר מוגמר + סרטון רקע + מילים, סנכרן עם AI והפק קליפ רשמי +
+              קריוקי
             </p>
           </div>
         </div>
@@ -577,18 +635,31 @@ export default function AiLyricKaraokeStudio({
             3. הדבק את מילות השיר (כל שורה בשורה נפרדת):
           </span>
           {audioUrl && linesList.length > 0 && (
-            <button
-              type="button"
-              onClick={startLiveSync}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-zinc-950 cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>
-                {syncedLines.length === linesList.length
-                  ? "סונכרן בהצלחה ✓ (סנכרן שוב)"
-                  : "סנכרן שורות לפי הקצב"}
-              </span>
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={isAiSyncing}
+                onClick={() => void handleAiAutoSync()}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-xs font-extrabold text-white cursor-pointer disabled:opacity-50"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>
+                  {isAiSyncing
+                    ? "AI מאזין ומסנכרן..."
+                    : syncedLines.length > 0
+                      ? "סונכרן ✓ (סנכרן שוב עם AI)"
+                      : "סנכרן אוטומטית עם AI ✨"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={startLiveSync}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-zinc-950 cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>סנכרון ידני בלחיצה</span>
+              </button>
+            </div>
           )}
         </div>
 
@@ -642,6 +713,7 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
+
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3 text-xs">
         <span className="block font-extrabold text-zinc-200">
           4. התאמת עיצוב המילים ואווירת הסרטון:
@@ -803,8 +875,8 @@ export default function AiLyricKaraokeStudio({
 
         {!previewMode && (
           <p className="text-[11px] text-zinc-400">
-            העלה שיר, סרטון רקע ומילות שיר למעלה, ולחץ על אחד הכפתורים כדי לצפות
-            בקליפ חי ולסנכרן את השורות בלחיצה!
+            העלה שיר, סרטון רקע ומילות שיר למעלה, סנכרן עם AI או לחץ על אחד
+            הכפתורים כדי לצפות בקליפ חי!
           </p>
         )}
 
@@ -867,11 +939,12 @@ export default function AiLyricKaraokeStudio({
                 >
                   {previewTimeline[previewActiveIdx]?.text || ""}
                 </p>
-                {previewTimeline[previewActiveIdx + 1]?.text && (
-                  <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
-                    {previewTimeline[previewActiveIdx + 1]?.text}
-                  </p>
-                )}
+                {previewMode === "karaoke" &&
+                  previewTimeline[previewActiveIdx + 1]?.text && (
+                    <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
+                      {previewTimeline[previewActiveIdx + 1]?.text}
+                    </p>
+                  )}
               </div>
             </div>
 
@@ -887,7 +960,7 @@ export default function AiLyricKaraokeStudio({
                   className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-black text-zinc-950 cursor-pointer"
                 >
                   <MousePointerClick className="w-4 h-4" />
-                  <span>הקש כשהשורה מתחילה ⏱️</span>
+                  <span>הקש (או Space) כשהשורה מתחילה ⏱️</span>
                 </button>
               </div>
             ) : (
@@ -905,7 +978,6 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
-
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs">
         <span className="font-bold text-zinc-300">
           משך הקליפ לייצוא והורדה:
