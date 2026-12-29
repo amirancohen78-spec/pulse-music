@@ -8,6 +8,8 @@ import {
   SlidersHorizontal,
   Volume2,
   MapPin,
+  Copy,
+  Check,
 } from "lucide-react";
 
 export interface MatrixLine {
@@ -31,6 +33,61 @@ function formatSec(sec: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
 }
 
+function parseTimeInput(raw: string): number | null {
+  const clean = raw.trim();
+  if (!clean) return null;
+  if (clean.includes(":")) {
+    const parts = clean.split(":");
+    if (parts.length !== 2) return null;
+    const mins = Number(parts[0]);
+    const secs = Number(parts[1]);
+    if (Number.isNaN(mins) || Number.isNaN(secs)) return null;
+    return Math.max(0, mins * 60 + secs);
+  }
+  const num = Number(clean);
+  return Number.isNaN(num) ? null : Math.max(0, num);
+}
+
+function TimeEditBox({
+  valueSec,
+  onCommit,
+}: {
+  valueSec: number;
+  onCommit: (newSec: number) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const commitValue = () => {
+    if (draft === null) return;
+    const parsed = parseTimeInput(draft);
+    setDraft(null);
+    if (parsed !== null) {
+      onCommit(parsed);
+    }
+  };
+
+  return (
+    <input
+      type="text"
+      dir="ltr"
+      value={draft ?? formatSec(valueSec)}
+      onFocus={(e) => {
+        setDraft(formatSec(valueSec));
+        requestAnimationFrame(() => e.target.select());
+      }}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commitValue}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          e.currentTarget.blur();
+        }
+      }}
+      title="הקלד או הדבק זמן (למשל 00:22.4 או 22.4) ולחץ Enter"
+      className="w-20 text-center font-mono text-xs font-bold text-emerald-300 bg-zinc-950 px-1.5 py-1 rounded-lg border border-zinc-700 focus:border-emerald-400 focus:outline-none"
+    />
+  );
+}
+
 export default function LyricTimelineMatrix({
   audioUrl,
   linesList,
@@ -41,6 +98,7 @@ export default function LyricTimelineMatrix({
   const [duration, setDuration] = useState(180);
   const [currentTime, setCurrentTime] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [copiedClock, setCopiedClock] = useState(false);
 
   useEffect(() => {
     if (linesList.length === 0) return;
@@ -73,6 +131,7 @@ export default function LyricTimelineMatrix({
   if (!audioUrl || linesList.length === 0) {
     return null;
   }
+
   const togglePlay = () => {
     const el = audioRef.current;
     if (!el) return;
@@ -91,6 +150,15 @@ export default function LyricTimelineMatrix({
     const next = Math.max(0, Math.min(duration, el.currentTime + delta));
     el.currentTime = next;
     setCurrentTime(next);
+  };
+
+  const handleCopyCurrentClock = async () => {
+    const formatted = formatSec(currentTime);
+    try {
+      await navigator.clipboard.writeText(formatted);
+      setCopiedClock(true);
+      setTimeout(() => setCopiedClock(false), 1500);
+    } catch {}
   };
 
   const auditionLine = (startTime: number) => {
@@ -134,19 +202,36 @@ export default function LyricTimelineMatrix({
     });
     onChangeSyncedLines(updated);
   };
-
   return (
     <div className="rounded-2xl border border-emerald-500/40 bg-zinc-950/90 p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
         <div className="flex items-center gap-2">
           <SlidersHorizontal className="w-4 h-4 text-emerald-400" />
           <span className="text-xs sm:text-sm font-black text-white">
-            מטריצת סרגל זמן — תזמון מדויק לכל שורה
+            מטריצת סרגל זמן — הקלד או הדבק זמן מדויק לכל שורה
           </span>
         </div>
-        <span className="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30">
-          {formatSec(currentTime)} / {formatSec(duration)}
-        </span>
+
+        <div className="flex items-center gap-2">
+          <span
+            dir="ltr"
+            className="font-mono text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30"
+          >
+            {formatSec(currentTime)} / {formatSec(duration)}
+          </span>
+          <button
+            type="button"
+            onClick={() => void handleCopyCurrentClock()}
+            className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer"
+          >
+            {copiedClock ? (
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
+            ) : (
+              <Copy className="w-3.5 h-3.5 text-emerald-400" />
+            )}
+            <span>{copiedClock ? "הועתק!" : "העתק זמן שעון"}</span>
+          </button>
+        </div>
       </div>
 
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3 space-y-2.5">
@@ -186,7 +271,8 @@ export default function LyricTimelineMatrix({
           </button>
 
           <span className="text-[11px] text-zinc-400 mr-auto">
-            טיפ: לחץ על 🔊 ליד שורה כדי לשמוע רק אותה ולדייק את הסרגל
+            טיפ: עצור את השיר, העתק/הקלד את השעה בתיבת הכניסה או לחץ על
+            &quot;כאן&quot; 📍
           </span>
         </div>
 
@@ -204,6 +290,7 @@ export default function LyricTimelineMatrix({
           className="w-full accent-emerald-400 cursor-pointer"
         />
       </div>
+
       <div className="max-h-96 overflow-y-auto space-y-2 pr-1">
         {syncedLines.map((line, idx) => {
           const isCurrent =
@@ -238,23 +325,11 @@ export default function LyricTimelineMatrix({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => updateLineTime(idx, line.time - 0.2)}
-                    className="rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2 py-1 font-bold text-zinc-200 cursor-pointer"
-                  >
-                    -0.2s
-                  </button>
-                  <span className="font-mono font-bold text-emerald-300 bg-zinc-950 px-2 py-1 rounded-lg border border-zinc-800">
-                    כניסה: {formatSec(line.time)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => updateLineTime(idx, line.time + 0.2)}
-                    className="rounded-lg bg-zinc-800 hover:bg-zinc-700 px-2 py-1 font-bold text-zinc-200 cursor-pointer"
-                  >
-                    +0.2s
-                  </button>
+                  <span className="text-zinc-400 font-bold">כניסה:</span>
+                  <TimeEditBox
+                    valueSec={line.time}
+                    onCommit={(newSec) => updateLineTime(idx, newSec)}
+                  />
                   <button
                     type="button"
                     title="הצמד כניסה למיקום הנגן הנוכחי"
@@ -264,51 +339,28 @@ export default function LyricTimelineMatrix({
                     <MapPin className="w-3 h-3" />
                     <span>כאן</span>
                   </button>
+
+                  <span className="text-zinc-400 font-bold mr-1">היעלמות:</span>
+                  <TimeEditBox
+                    valueSec={line.endTime ?? line.time + 3}
+                    onCommit={(newSec) => updateLineEnd(idx, newSec)}
+                  />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-2 pt-1">
-                <div className="sm:col-span-9 flex items-center gap-2">
-                  <span className="text-[10px] text-zinc-400 whitespace-nowrap">
-                    מיקום בשיר:
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={duration}
-                    step={0.1}
-                    value={line.time}
-                    onChange={(e) =>
-                      updateLineTime(idx, Number(e.target.value))
-                    }
-                    className="w-full accent-purple-500 cursor-pointer"
-                  />
-                </div>
-
-                <div className="sm:col-span-3 flex items-center justify-end gap-1 text-[10px] text-zinc-400">
-                  <span>היעלמות:</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateLineEnd(idx, (line.endTime ?? line.time + 3) - 0.3)
-                    }
-                    className="rounded bg-zinc-800 hover:bg-zinc-700 px-1.5 py-0.5 text-zinc-200 cursor-pointer"
-                  >
-                    -
-                  </button>
-                  <span className="font-mono text-zinc-200">
-                    {formatSec(line.endTime ?? line.time + 3)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateLineEnd(idx, (line.endTime ?? line.time + 3) + 0.3)
-                    }
-                    className="rounded bg-zinc-800 hover:bg-zinc-700 px-1.5 py-0.5 text-zinc-200 cursor-pointer"
-                  >
-                    +
-                  </button>
-                </div>
+              <div className="flex items-center gap-2 pt-0.5">
+                <span className="text-[10px] text-zinc-500 whitespace-nowrap">
+                  סרגל מהיר:
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={duration}
+                  step={0.1}
+                  value={line.time}
+                  onChange={(e) => updateLineTime(idx, Number(e.target.value))}
+                  className="w-full accent-purple-500 cursor-pointer"
+                />
               </div>
             </div>
           );
