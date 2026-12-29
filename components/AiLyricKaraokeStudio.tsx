@@ -89,6 +89,7 @@ const COLOR_OPTIONS = [
   { label: "תכלת חשמלי", value: "#38bdf8" },
   { label: "שחור (לרקע בהיר)", value: "#09090b" },
 ];
+
 export default function AiLyricKaraokeStudio({
   defaultArtistName = "",
 }: {
@@ -136,7 +137,6 @@ export default function AiLyricKaraokeStudio({
 
   const syncAudioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-
   const linesList = rawLyrics
     .split("\n")
     .map((l) => l.trim())
@@ -163,6 +163,7 @@ export default function AiLyricKaraokeStudio({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [previewMode]);
+
   const handleAudioSelect = (file?: File) => {
     if (!file) return;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -262,7 +263,6 @@ export default function AiLyricKaraokeStudio({
       if (!res.ok || !Array.isArray(data.syncedLines)) {
         throw new Error(data.error || "שגיאה בסנכרון");
       }
-
       setSyncedLines(data.syncedLines);
       alert(
         '✨ Gemini סנכרן את כל המילים לשיר בהצלחה! לחץ על "הצג קליפ מילים ▶️" לבדיקה.',
@@ -275,7 +275,6 @@ export default function AiLyricKaraokeStudio({
       setIsAiSyncing(false);
     }
   };
-
   const startLiveSync = () => {
     if (!audioUrl || linesList.length === 0) {
       alert("אנא העלה קובץ שיר והזן את מילות השיר לפני הסנכרון.");
@@ -368,6 +367,7 @@ export default function AiLyricKaraokeStudio({
       }
     }, 50);
   };
+
   const generateClip = async (mode: "lyric" | "karaoke") => {
     if (!audioUrl || !videoUrl || linesList.length === 0) {
       alert("אנא העלה שיר מוגמר, סרטון רקע ומילות שיר.");
@@ -382,20 +382,34 @@ export default function AiLyricKaraokeStudio({
     setProgress(2);
 
     try {
+      const audioCtx = new AudioContext();
+      if (audioCtx.state === "suspended") await audioCtx.resume();
+
       const hiddenVideo = document.createElement("video");
       hiddenVideo.src = videoUrl;
       hiddenVideo.muted = true;
       hiddenVideo.loop = true;
       hiddenVideo.playsInline = true;
-      await hiddenVideo.play();
 
       const hiddenAudio = document.createElement("audio");
       hiddenAudio.src = audioUrl;
       hiddenAudio.crossOrigin = "anonymous";
-      await new Promise<void>((resolve) => {
-        if (hiddenAudio.readyState >= 1) resolve();
-        else hiddenAudio.onloadedmetadata = () => resolve();
-      });
+
+      await Promise.all([
+        hiddenVideo.play(),
+        new Promise<void>((resolve) => {
+          if (hiddenAudio.readyState >= 1) resolve();
+          else hiddenAudio.onloadedmetadata = () => resolve();
+        }),
+      ]);
+
+      const selectedFamily = FONT_OPTIONS[fontStyle].fontFamilyName;
+      try {
+        await Promise.race([
+          document.fonts.load(`54px "${selectedFamily}"`),
+          new Promise((r) => setTimeout(r, 800)),
+        ]);
+      } catch {}
 
       const fullDuration = hiddenAudio.duration || 30;
       const targetDuration =
@@ -407,8 +421,6 @@ export default function AiLyricKaraokeStudio({
       canvas.height = 720;
       const ctx = canvas.getContext("2d")!;
 
-      const audioCtx = new AudioContext();
-      if (audioCtx.state === "suspended") await audioCtx.resume();
       const source = audioCtx.createMediaElementSource(hiddenAudio);
       const dest = audioCtx.createMediaStreamDestination();
 
@@ -442,11 +454,14 @@ export default function AiLyricKaraokeStudio({
         ? new MediaRecorder(combinedStream, { mimeType: preferredMime })
         : new MediaRecorder(combinedStream);
 
+      let renderTimer: ReturnType<typeof setInterval> | null = null;
+
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) chunks.push(e.data);
       };
 
       recorder.onstop = () => {
+        if (renderTimer) clearInterval(renderTimer);
         const blob = new Blob(chunks, {
           type: isMp4 ? "video/mp4" : "video/webm",
         });
@@ -465,16 +480,14 @@ export default function AiLyricKaraokeStudio({
         void audioCtx.close();
       };
 
+      recorder.start();
+      await hiddenAudio.play();
       const particles = Array.from({ length: 28 }, (_, i) => ({
         x: ((i * 97) % 100) / 100,
         y: ((i * 53) % 100) / 100,
         r: 2 + (i % 4),
         speed: 0.04 + (i % 5) * 0.015,
       }));
-      const selectedFamily = FONT_OPTIONS[fontStyle].fontFamilyName;
-      try {
-        await document.fonts.load(`54px "${selectedFamily}"`);
-      } catch {}
 
       const drawFrame = () => {
         const t = hiddenAudio.currentTime;
@@ -567,7 +580,6 @@ export default function AiLyricKaraokeStudio({
               ? "bold"
               : "400";
         ctx.font = `${weightPrefix} 54px "${FONT_OPTIONS[fontStyle].fontFamilyName}", cursive, sans-serif`;
-
         ctx.fillStyle =
           mode === "karaoke" && textColor === "#ffffff" ? "#fbbf24" : textColor;
 
@@ -614,10 +626,10 @@ export default function AiLyricKaraokeStudio({
         }
 
         ctx.shadowBlur = 0;
-        requestAnimationFrame(drawFrame);
       };
 
-      requestAnimationFrame(drawFrame);
+      drawFrame();
+      renderTimer = setInterval(drawFrame, 33);
     } catch (err) {
       console.error(err);
       setRenderingMode(null);
@@ -719,6 +731,7 @@ export default function AiLyricKaraokeStudio({
           />
         </label>
       </div>
+
       <div className="space-y-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-bold text-zinc-300">
@@ -930,6 +943,7 @@ export default function AiLyricKaraokeStudio({
           </div>
         </div>
       </div>
+
       <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950/90 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-400">
@@ -968,7 +982,6 @@ export default function AiLyricKaraokeStudio({
             הכפתורים כדי לצפות בקליפ חי!
           </p>
         )}
-
         {previewMode && audioUrl && videoUrl && (
           <div className="space-y-3">
             <div className="relative overflow-hidden rounded-2xl border border-zinc-800 aspect-video bg-black flex items-center justify-center">
@@ -1067,6 +1080,7 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs">
         <span className="font-bold text-zinc-300">
           משך הקליפ לייצוא והורדה:
