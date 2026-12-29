@@ -122,14 +122,11 @@ ${lines.map((line, idx) => `${idx}: ${line}`).join("\n")}
     const parsed: { index?: number; time?: number }[] =
       JSON.parse(cleanJsonStr);
 
-    // מיפוי מדויק חזרה למילות המקור עם הקדמת תגובה של 0.6 שניות
+    // מיפוי מדויק חזרה למילות המקור בתזמון הטבעי
     let lastTime = 0;
     const syncedLines = lines.map((originalText, idx) => {
       const found = parsed.find((item) => item.index === idx) || parsed[idx];
-      let t =
-        typeof found?.time === "number"
-          ? Math.max(0, found.time - 0.6)
-          : lastTime + 2.5;
+      let t = typeof found?.time === "number" ? found.time : lastTime + 2.5;
       if (t < lastTime) t = lastTime + 0.4;
       lastTime = t;
       return { text: originalText, time: t };
