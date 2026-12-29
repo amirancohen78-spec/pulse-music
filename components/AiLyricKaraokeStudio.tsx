@@ -42,21 +42,22 @@ const FONT_OPTIONS: Record<
     fontFamilyName: "sans-serif",
   },
   handwriting_letter: {
-    label: "כתב יד מכתבים קליגרפי ✒️",
+    label: "כתב יד עגול ומודרני ✍️",
     cssStyle: {
-      fontFamily: 'var(--font-solitreo), "Solitreo", cursive',
-      fontWeight: 400,
+      fontFamily: 'var(--font-playpen), "Playpen Sans Hebrew", cursive',
+      fontWeight: 600,
     },
-    fontFamilyName: "Solitreo",
+    fontFamilyName: "Playpen Sans Hebrew",
   },
   handwriting_flow: {
-    label: "כתב יד זורם ואישי ✍️",
+    label: "כתב יד אמנותי גבוה ✨",
     cssStyle: {
-      fontFamily: 'var(--font-gveret-levin), "Gveret Levin", cursive',
-      fontWeight: 400,
+      fontFamily: 'var(--font-amatic), "Amatic SC", cursive',
+      fontWeight: 700,
     },
-    fontFamilyName: "Gveret Levin",
+    fontFamilyName: "Amatic SC",
   },
+
   classic: {
     label: "קלאסי יוקרתי",
     cssStyle: { fontFamily: "Georgia, serif", fontWeight: 800 },

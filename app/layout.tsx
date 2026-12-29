@@ -1,23 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo } from "next/font/google";
+import { Heebo, Playpen_Sans_Hebrew, Amatic_SC } from "next/font/google";
 import "./globals.css";
 import PulseRadioPlayer from "@/components/PulseRadioPlayer";
 import { Navbar } from "@/components/Navbar";
 import { SupportWidget } from "@/components/SupportWidget";
-import { Link } from "lucide-react";
+import Link from "next/link";
 import { SmartFeatureAssistant } from "@/components/SmartFeatureAssistant";
-import { Gveret_Levin, Solitreo } from "next/font/google";
 
-const gveretLevin = Gveret_Levin({
-  weight: "400",
+const playpen = Playpen_Sans_Hebrew({
+  weight: ["500", "700"],
   subsets: ["hebrew", "latin"],
-  variable: "--font-gveret-levin",
+  variable: "--font-playpen",
 });
 
-const solitreo = Solitreo({
-  weight: "400",
+const amatic = Amatic_SC({
+  weight: ["700"],
   subsets: ["hebrew", "latin"],
-  variable: "--font-solitreo",
+  variable: "--font-amatic",
 });
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
@@ -85,13 +84,12 @@ export default function RootLayout({
     <html
       lang="he"
       dir="rtl"
-      className={`${gveretLevin.variable} ${solitreo.variable}`}
+      className={`${playpen.variable} ${amatic.variable}`}
     >
       <head>
         <meta property="og:image" content={OG_IMAGE_URL} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
-        <link rel="stylesheet" href="https://googleapis.com" />
       </head>
       <body
         className={`${heebo.className} min-h-screen flex flex-col bg-zinc-950 text-white antialiased`}
