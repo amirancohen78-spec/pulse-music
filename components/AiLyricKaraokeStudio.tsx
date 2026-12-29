@@ -4,24 +4,16 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Film,
   MicOff,
-  Play,
-  Square,
   Download,
   Sparkles,
   Music,
   Video,
   CheckCircle2,
   Loader2,
-  MousePointerClick,
   Eye,
 } from "lucide-react";
 import { FeatureHelpButton } from "./SmartFeatureAssistant";
-
-interface SyncedLine {
-  text: string;
-  time: number;
-  endTime?: number;
-}
+import LyricTimelineMatrix, { MatrixLine } from "./LyricTimelineMatrix";
 
 type TextPosition = "top" | "center" | "bottom";
 type FontStyleKey =
@@ -101,16 +93,12 @@ export default function AiLyricKaraokeStudio({
   const [credits, setCredits] = useState("");
   const [rawLyrics, setRawLyrics] = useState("");
 
-  const [audioFileObj, setAudioFileObj] = useState<File | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [audioName, setAudioName] = useState("");
   const [videoName, setVideoName] = useState("");
 
-  const [syncedLines, setSyncedLines] = useState<SyncedLine[]>([]);
-  const [isAiSyncing, setIsAiSyncing] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncIndex, setSyncIndex] = useState(0);
+  const [syncedLines, setSyncedLines] = useState<MatrixLine[]>([]);
 
   const [previewMode, setPreviewMode] = useState<"lyric" | "karaoke" | null>(
     null,
@@ -136,7 +124,6 @@ export default function AiLyricKaraokeStudio({
   const [outputUrl, setOutputUrl] = useState<string | null>(null);
   const [outputLabel, setOutputLabel] = useState("");
 
-  const syncAudioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const linesList = rawLyrics
@@ -169,7 +156,6 @@ export default function AiLyricKaraokeStudio({
   const handleAudioSelect = (file?: File) => {
     if (!file) return;
     if (audioUrl) URL.revokeObjectURL(audioUrl);
-    setAudioFileObj(file);
     setAudioUrl(URL.createObjectURL(file));
     setAudioName(file.name);
     if (!songTitle) setSongTitle(file.name.replace(/\.[^/.]+$/, ""));
@@ -182,161 +168,7 @@ export default function AiLyricKaraokeStudio({
     setVideoName(file.name);
   };
 
-  const compressAudioForAi = async (file: File): Promise<Blob> => {
-    const arrayBuffer = await file.arrayBuffer();
-    const audioCtx = new AudioContext();
-    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
-    await audioCtx.close();
-
-    const targetRate = 10000;
-    const maxDuration = Math.min(audioBuffer.duration, 360);
-    const length = Math.ceil(maxDuration * targetRate);
-    const offlineCtx = new OfflineAudioContext(1, length, targetRate);
-    const source = offlineCtx.createBufferSource();
-    source.buffer = audioBuffer;
-    source.connect(offlineCtx.destination);
-    source.start(0);
-    const rendered = await offlineCtx.startRendering();
-
-    const samples = rendered.getChannelData(0);
-    const wavBuffer = new ArrayBuffer(44 + samples.length * 2);
-    const view = new DataView(wavBuffer);
-    const writeStr = (offset: number, str: string) => {
-      for (let i = 0; i < str.length; i++)
-        view.setUint8(offset + i, str.charCodeAt(i));
-    };
-    writeStr(0, "RIFF");
-    view.setUint32(4, 36 + samples.length * 2, true);
-    writeStr(8, "WAVE");
-    writeStr(12, "fmt ");
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, targetRate, true);
-    view.setUint32(28, targetRate * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeStr(36, "data");
-    view.setUint32(40, samples.length * 2, true);
-
-    let offset = 44;
-    for (let i = 0; i < samples.length; i++, offset += 2) {
-      const s = Math.max(-1, Math.min(1, samples[i]));
-      view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
-    }
-    return new Blob([wavBuffer], { type: "audio/wav" });
-  };
-  const handleAiAutoSync = async () => {
-    if (!audioFileObj || linesList.length === 0) {
-      alert("אנא העלה קובץ שיר והזן את מילות השיר לפני הסנכרון האוטומטי.");
-      return;
-    }
-    setIsAiSyncing(true);
-    try {
-      const audioEl = document.createElement("audio");
-      audioEl.src = audioUrl!;
-      await new Promise<void>((r) => {
-        if (audioEl.readyState >= 1) r();
-        else audioEl.onloadedmetadata = () => r();
-      });
-
-      const lightAudioBlob = await compressAudioForAi(audioFileObj);
-      const formData = new FormData();
-      formData.append("audio", lightAudioBlob, "compressed.wav");
-      formData.append("lyrics", rawLyrics);
-      formData.append("duration", String(audioEl.duration || 0));
-
-      const res = await fetch("/api/sync-lyrics", {
-        method: "POST",
-        body: formData,
-      });
-      const rawResText = await res.text();
-      let data: { syncedLines?: SyncedLine[]; error?: string } = {};
-      try {
-        data = JSON.parse(rawResText);
-      } catch {
-        throw new Error(
-          res.status === 413
-            ? "קובץ השיר כבד מדי לשרת (מעל 4.5MB)"
-            : `שגיאת שרת (${res.status}): ${rawResText.slice(0, 80)}`,
-        );
-      }
-      if (!res.ok || !Array.isArray(data.syncedLines)) {
-        throw new Error(data.error || "שגיאה בסנכרון");
-      }
-      setSyncedLines(data.syncedLines);
-      alert("✨ Gemini סנכרן את כל המילים לשיר (כולל הפסקות בין בתים) בהצלחה!");
-    } catch (err: unknown) {
-      console.error(err);
-      const msg = err instanceof Error ? err.message : "שגיאה לא ידועה";
-      alert(`שגיאת סנכרון AI: ${msg}`);
-    } finally {
-      setIsAiSyncing(false);
-    }
-  };
-
-  const startLiveSync = () => {
-    if (!audioUrl || linesList.length === 0) {
-      alert("אנא העלה קובץ שיר והזן את מילות השיר לפני הסנכרון.");
-      return;
-    }
-    setPreviewMode(null);
-    setSyncedLines([]);
-    setSyncIndex(0);
-    setIsSyncing(true);
-    if (syncAudioRef.current) {
-      syncAudioRef.current.currentTime = 0;
-      void syncAudioRef.current.play();
-    }
-  };
-
-  const handleTapNextLine = () => {
-    if (!isSyncing || !syncAudioRef.current) return;
-    const adjustedTime = Math.max(0, syncAudioRef.current.currentTime - 0.35);
-    const lineText = linesList[syncIndex];
-    if (!lineText) return;
-
-    setSyncedLines((prev) => [...prev, { text: lineText, time: adjustedTime }]);
-    if (syncIndex + 1 >= linesList.length) {
-      setIsSyncing(false);
-      syncAudioRef.current.pause();
-    } else {
-      setSyncIndex((prev) => prev + 1);
-    }
-  };
-
-  const handlePreviewTapSync = () => {
-    if (!previewMode || !previewAudioRef.current) return;
-    const adjustedTime = Math.max(
-      0,
-      previewAudioRef.current.currentTime - 0.35,
-    );
-    const nextIdx = syncedLines.length;
-    if (nextIdx >= linesList.length) return;
-    setSyncedLines((prev) => [
-      ...prev,
-      { text: linesList[nextIdx], time: adjustedTime },
-    ]);
-  };
-
-  useEffect(() => {
-    if (!previewMode) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (
-        e.code === "Space" &&
-        document.activeElement?.tagName !== "TEXTAREA" &&
-        document.activeElement?.tagName !== "INPUT"
-      ) {
-        e.preventDefault();
-        handlePreviewTapSync();
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewMode, syncedLines.length, linesList.length]);
-
-  const buildAutoSync = (duration: number): SyncedLine[] => {
+  const getTimeline = (duration: number): MatrixLine[] => {
     if (syncedLines.length > 0) return syncedLines;
     const usableDuration = Math.max(duration - 3, 8);
     const step = usableDuration / Math.max(linesList.length, 1);
@@ -415,7 +247,7 @@ export default function AiLyricKaraokeStudio({
       const fullDuration = hiddenAudio.duration || 30;
       const targetDuration =
         clipDurationLimit === "30s" ? Math.min(30, fullDuration) : fullDuration;
-      const timeline = buildAutoSync(targetDuration);
+      const timeline = getTimeline(targetDuration);
 
       const canvas = canvasRef.current!;
       canvas.width = 1280;
@@ -483,6 +315,7 @@ export default function AiLyricKaraokeStudio({
 
       recorder.start();
       await hiddenAudio.play();
+
       const particles = Array.from({ length: 28 }, (_, i) => ({
         x: ((i * 97) % 100) / 100,
         y: ((i * 53) % 100) / 100,
@@ -649,7 +482,7 @@ export default function AiLyricKaraokeStudio({
     }
   };
 
-  const previewTimeline = buildAutoSync(previewDuration);
+  const previewTimeline = getTimeline(previewDuration);
   let previewActiveIdx = -1;
   for (let i = 0; i < previewTimeline.length; i++) {
     if (previewTime >= previewTimeline[i].time) previewActiveIdx = i;
@@ -688,8 +521,8 @@ export default function AiLyricKaraokeStudio({
               <Sparkles className="w-4 h-4 text-amber-400" />
             </h3>
             <p className="text-xs text-zinc-400">
-              העלה שיר מוגמר + סרטון רקע + מילים, סנכרן עם AI והפק קליפ רשמי +
-              קריוקי
+              העלה שיר מוגמר + סרטון רקע + מילים, תזמן במטריצת סרגל הזמן והפק
+              קליפ רשמי + קריוקי
             </p>
           </div>
         </div>
@@ -760,40 +593,11 @@ export default function AiLyricKaraokeStudio({
           />
         </label>
       </div>
-      <div className="space-y-2 text-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-bold text-zinc-300">
-            3. הדבק את מילות השיר (כל שורה בשורה נפרדת):
-          </span>
-          {audioUrl && linesList.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={isAiSyncing}
-                onClick={() => void handleAiAutoSync()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 px-3 py-1.5 text-xs font-extrabold text-white cursor-pointer disabled:opacity-50"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>
-                  {isAiSyncing
-                    ? "AI מאזין ומסנכרן..."
-                    : syncedLines.length > 0
-                      ? "סונכרן ✓ (סנכרן שוב עם AI)"
-                      : "סנכרן אוטומטית עם AI ✨"}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={startLiveSync}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-extrabold text-zinc-950 cursor-pointer"
-              >
-                <Play className="w-3.5 h-3.5" />
-                <span>סנכרון ידני בלחיצה</span>
-              </button>
-            </div>
-          )}
-        </div>
 
+      <div className="space-y-2 text-xs">
+        <span className="block font-bold text-zinc-300">
+          3. הדבק את מילות השיר (כל שורה בשורה נפרדת):
+        </span>
         <textarea
           rows={4}
           value={rawLyrics}
@@ -806,44 +610,14 @@ export default function AiLyricKaraokeStudio({
           }
           className="w-full rounded-2xl border border-zinc-800 bg-zinc-950 p-3.5 text-sm text-white leading-relaxed"
         />
-
-        {audioUrl && (
-          <audio ref={syncAudioRef} src={audioUrl} className="hidden" />
-        )}
-
-        {isSyncing && (
-          <div className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-center space-y-2">
-            <p className="text-xs text-amber-200 font-bold">
-              השיר מתנגן! הקש בכל פעם שמתחילה השורה הבאה ({syncIndex + 1}/
-              {linesList.length}):
-            </p>
-            <p className="text-base font-black text-white">
-              &quot;{linesList[syncIndex]}&quot;
-            </p>
-            <div className="flex justify-center gap-2">
-              <button
-                type="button"
-                onClick={handleTapNextLine}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-5 py-2.5 text-xs font-black text-zinc-950 cursor-pointer"
-              >
-                <MousePointerClick className="w-4 h-4" />
-                <span>הקש עכשיו לשורה זו! ⏱️</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsSyncing(false);
-                  syncAudioRef.current?.pause();
-                }}
-                className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-2 text-xs font-bold text-zinc-300 cursor-pointer"
-              >
-                <Square className="w-3.5 h-3.5" />
-                <span>עצור</span>
-              </button>
-            </div>
-          </div>
-        )}
       </div>
+
+      <LyricTimelineMatrix
+        audioUrl={audioUrl}
+        linesList={linesList}
+        syncedLines={syncedLines}
+        onChangeSyncedLines={setSyncedLines}
+      />
 
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3 text-xs">
         <span className="block font-extrabold text-zinc-200">
@@ -976,7 +750,7 @@ export default function AiLyricKaraokeStudio({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-400">
             <Eye className="w-4 h-4" />
-            <span>תצוגה מקדימה חיה וסנכרון מילים (0 שניות המתנה):</span>
+            <span>תצוגה מקדימה חיה של הקליפ (0 שניות המתנה):</span>
           </span>
           <div className="flex gap-2">
             <button
@@ -1006,109 +780,78 @@ export default function AiLyricKaraokeStudio({
 
         {!previewMode && (
           <p className="text-[11px] text-zinc-400">
-            העלה שיר, סרטון רקע ומילות שיר למעלה, סנכרן עם AI או לחץ על אחד
-            הכפתורים כדי לצפות בקליפ חי!
+            תזמן את השורות במטריצה למעלה ולחץ על אחד הכפתורים כדי לצפות בקליפ
+            חי!
           </p>
         )}
 
         {previewMode && audioUrl && videoUrl && (
-          <div className="space-y-3">
-            <div className="relative overflow-hidden rounded-2xl border border-zinc-800 aspect-video bg-black flex items-center justify-center">
-              <video
-                ref={previewVideoRef}
-                src={videoUrl}
-                muted
-                loop
-                playsInline
-                style={{ filter: MOOD_OPTIONS[videoMood].filter }}
-                className="w-full h-full object-cover opacity-70 transition-all"
-              />
-              {videoOverlay === "sparkles" && (
-                <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_30%_30%,rgba(253,224,71,0.22),transparent_40%),radial-gradient(circle_at_75%_65%,rgba(253,224,71,0.2),transparent_35%)] animate-pulse" />
-              )}
-              {videoOverlay === "stage_glow" && (
-                <div className="absolute inset-0 pointer-events-none bg-gradient-to-tr from-purple-600/25 via-transparent to-emerald-500/25 animate-pulse" />
-              )}
-              <audio
-                ref={previewAudioRef}
-                src={audioUrl}
-                onLoadedMetadata={(e) =>
-                  setPreviewDuration(e.currentTarget.duration || 30)
-                }
-                onTimeUpdate={(e) =>
-                  setPreviewTime(e.currentTarget.currentTime)
-                }
-                onEnded={() => setPreviewMode(null)}
-              />
-              <div
-                className={`absolute inset-0 flex flex-col items-center p-5 text-center pointer-events-none ${
-                  textPosition === "top"
-                    ? "justify-start pt-6"
-                    : textPosition === "bottom"
-                      ? "justify-end pb-6"
-                      : "justify-center"
-                }`}
-              >
-                <span className="text-[11px] font-bold text-emerald-400 mb-1">
-                  {previewMode === "karaoke"
-                    ? "🎤 מצב קריוקי פעיל"
-                    : "🎬 קליפ מילים רשמי"}
-                </span>
-                <p
-                  style={{
-                    ...FONT_OPTIONS[fontStyle].cssStyle,
-                    color:
-                      previewMode === "karaoke" && textColor === "#ffffff"
-                        ? "#fbbf24"
-                        : textColor,
-                    textShadow:
-                      textColor === "#09090b"
-                        ? "0 0 8px rgba(255,255,255,0.95), 0 0 16px rgba(255,255,255,0.9)"
-                        : "0 2px 10px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
-                  }}
-                  className="text-xl sm:text-3xl min-h-[2.25rem]"
-                >
-                  {isPreviewLineActive ? previewActiveItem?.text || "" : ""}
-                </p>
-                {previewMode === "karaoke" &&
-                  previewTimeline[Math.max(0, previewActiveIdx) + 1]?.text && (
-                    <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
-                      {previewTimeline[Math.max(0, previewActiveIdx) + 1]?.text}
-                    </p>
-                  )}
-              </div>
-            </div>
-
-            {syncedLines.length < linesList.length ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3">
-                <span className="text-xs text-amber-200 font-bold">
-                  שורה הבאה לסנכרון ({syncedLines.length + 1}/{linesList.length}
-                  ): &quot;{linesList[syncedLines.length]}&quot;
-                </span>
-                <button
-                  type="button"
-                  onClick={handlePreviewTapSync}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 px-4 py-2 text-xs font-black text-zinc-950 cursor-pointer"
-                >
-                  <MousePointerClick className="w-4 h-4" />
-                  <span>הקש (או Space) כשהשורה מתחילה ⏱️</span>
-                </button>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs text-emerald-300 font-bold">
-                <span>✓ כל השורות מסונכרנות מדויק לקצב השיר!</span>
-                <button
-                  type="button"
-                  onClick={() => setSyncedLines([])}
-                  className="underline text-zinc-300 hover:text-white cursor-pointer"
-                >
-                  אפס סנכרון
-                </button>
-              </div>
+          <div className="relative overflow-hidden rounded-2xl border border-zinc-800 aspect-video bg-black flex items-center justify-center">
+            <video
+              ref={previewVideoRef}
+              src={videoUrl}
+              muted
+              loop
+              playsInline
+              style={{ filter: MOOD_OPTIONS[videoMood].filter }}
+              className="w-full h-full object-cover opacity-70 transition-all"
+            />
+            {videoOverlay === "sparkles" && (
+              <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_30%_30%,rgba(253,224,71,0.22),transparent_40%),radial-gradient(circle_at_75%_65%,rgba(253,224,71,0.2),transparent_35%)] animate-pulse" />
             )}
+            {videoOverlay === "stage_glow" && (
+              <div className="absolute inset-0 pointer-events-none bg-gradient-to-tr from-purple-600/25 via-transparent to-emerald-500/25 animate-pulse" />
+            )}
+            <audio
+              ref={previewAudioRef}
+              src={audioUrl}
+              onLoadedMetadata={(e) =>
+                setPreviewDuration(e.currentTarget.duration || 30)
+              }
+              onTimeUpdate={(e) => setPreviewTime(e.currentTarget.currentTime)}
+              onEnded={() => setPreviewMode(null)}
+            />
+            <div
+              className={`absolute inset-0 flex flex-col items-center p-5 text-center pointer-events-none ${
+                textPosition === "top"
+                  ? "justify-start pt-6"
+                  : textPosition === "bottom"
+                    ? "justify-end pb-6"
+                    : "justify-center"
+              }`}
+            >
+              <span className="text-[11px] font-bold text-emerald-400 mb-1">
+                {previewMode === "karaoke"
+                  ? "🎤 מצב קריוקי פעיל"
+                  : "🎬 קליפ מילים רשמי"}
+              </span>
+              <p
+                style={{
+                  ...FONT_OPTIONS[fontStyle].cssStyle,
+                  color:
+                    previewMode === "karaoke" && textColor === "#ffffff"
+                      ? "#fbbf24"
+                      : textColor,
+                  textShadow:
+                    textColor === "#09090b"
+                      ? "0 0 8px rgba(255,255,255,0.95), 0 0 16px rgba(255,255,255,0.9)"
+                      : "0 2px 10px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
+                }}
+                className="text-xl sm:text-3xl min-h-[2.25rem]"
+              >
+                {isPreviewLineActive ? previewActiveItem?.text || "" : ""}
+              </p>
+              {previewMode === "karaoke" &&
+                previewTimeline[Math.max(0, previewActiveIdx) + 1]?.text && (
+                  <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
+                    {previewTimeline[Math.max(0, previewActiveIdx) + 1]?.text}
+                  </p>
+                )}
+            </div>
           </div>
         )}
       </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs">
         <span className="font-bold text-zinc-300">
           משך הקליפ לייצוא והורדה:
