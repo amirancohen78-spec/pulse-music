@@ -34,32 +34,38 @@ type VideoOverlayKey = "none" | "sparkles" | "stage_glow";
 
 const FONT_OPTIONS: Record<
   FontStyleKey,
-  { label: string; cssStyle: React.CSSProperties; canvasFont: string }
+  { label: string; cssStyle: React.CSSProperties; fontFamilyName: string }
 > = {
   modern: {
     label: "מודרני עבה",
     cssStyle: { fontWeight: 900 },
-    canvasFont: "900 52px sans-serif",
+    fontFamilyName: "sans-serif",
   },
   handwriting_letter: {
     label: "כתב יד מכתבים קליגרפי ✒️",
-    cssStyle: { fontFamily: '"Solitreo", cursive', fontWeight: 400 },
-    canvasFont: '56px "Solitreo", cursive',
+    cssStyle: {
+      fontFamily: 'var(--font-solitreo), "Solitreo", cursive',
+      fontWeight: 400,
+    },
+    fontFamilyName: "Solitreo",
   },
   handwriting_flow: {
     label: "כתב יד זורם ואישי ✍️",
-    cssStyle: { fontFamily: '"Gveret Levin", cursive', fontWeight: 400 },
-    canvasFont: '54px "Gveret Levin", cursive',
+    cssStyle: {
+      fontFamily: 'var(--font-gveret-levin), "Gveret Levin", cursive',
+      fontWeight: 400,
+    },
+    fontFamilyName: "Gveret Levin",
   },
   classic: {
     label: "קלאסי יוקרתי",
     cssStyle: { fontFamily: "Georgia, serif", fontWeight: 800 },
-    canvasFont: 'bold 52px Georgia, "Times New Roman", serif',
+    fontFamilyName: "Georgia",
   },
   cinema: {
     label: "קולנועי / מכונת כתיבה",
     cssStyle: { fontFamily: '"Courier New", monospace', fontWeight: 700 },
-    canvasFont: 'bold 48px "Courier New", monospace',
+    fontFamilyName: "Courier New",
   },
 };
 
@@ -459,15 +465,16 @@ export default function AiLyricKaraokeStudio({
         void audioCtx.close();
       };
 
-      recorder.start();
-      await hiddenAudio.play();
-
       const particles = Array.from({ length: 28 }, (_, i) => ({
         x: ((i * 97) % 100) / 100,
         y: ((i * 53) % 100) / 100,
         r: 2 + (i % 4),
         speed: 0.04 + (i % 5) * 0.015,
       }));
+      const selectedFamily = FONT_OPTIONS[fontStyle].fontFamilyName;
+      try {
+        await document.fonts.load(`54px "${selectedFamily}"`);
+      } catch {}
 
       const drawFrame = () => {
         const t = hiddenAudio.currentTime;
@@ -553,7 +560,14 @@ export default function AiLyricKaraokeStudio({
               : canvas.height / 2 + 20;
 
         ctx.textAlign = "center";
-        ctx.font = FONT_OPTIONS[fontStyle].canvasFont;
+        const weightPrefix =
+          fontStyle === "modern"
+            ? "900"
+            : fontStyle === "classic" || fontStyle === "cinema"
+              ? "bold"
+              : "400";
+        ctx.font = `${weightPrefix} 54px "${FONT_OPTIONS[fontStyle].fontFamilyName}", cursive, sans-serif`;
+
         ctx.fillStyle =
           mode === "karaoke" && textColor === "#ffffff" ? "#fbbf24" : textColor;
 

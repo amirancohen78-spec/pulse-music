@@ -6,6 +6,19 @@ import { Navbar } from "@/components/Navbar";
 import { SupportWidget } from "@/components/SupportWidget";
 import { Link } from "lucide-react";
 import { SmartFeatureAssistant } from "@/components/SmartFeatureAssistant";
+import { Gveret_Levin, Solitreo } from "next/font/google";
+
+const gveretLevin = Gveret_Levin({
+  weight: "400",
+  subsets: ["hebrew", "latin"],
+  variable: "--font-gveret-levin",
+});
+
+const solitreo = Solitreo({
+  weight: "400",
+  subsets: ["hebrew", "latin"],
+  variable: "--font-solitreo",
+});
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"] });
 
@@ -69,7 +82,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="he" dir="rtl" suppressHydrationWarning>
+    <html
+      lang="he"
+      dir="rtl"
+      className={`${gveretLevin.variable} ${solitreo.variable}`}
+    >
       <head>
         <meta property="og:image" content={OG_IMAGE_URL} />
         <meta property="og:image:width" content="1200" />
