@@ -188,7 +188,7 @@ export default function AiLyricKaraokeStudio({
     const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
     await audioCtx.close();
 
-    const targetRate = 6000;
+    const targetRate = 10000;
     const maxDuration = Math.min(audioBuffer.duration, 360);
     const length = Math.ceil(maxDuration * targetRate);
     const offlineCtx = new OfflineAudioContext(1, length, targetRate);
