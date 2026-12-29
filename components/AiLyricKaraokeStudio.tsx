@@ -179,8 +179,9 @@ export default function AiLyricKaraokeStudio({
     const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
     await audioCtx.close();
 
-    const targetRate = 12000;
-    const length = Math.ceil(audioBuffer.duration * targetRate);
+    const targetRate = 8000;
+    const maxDuration = Math.min(audioBuffer.duration, 240);
+    const length = Math.ceil(maxDuration * targetRate);
     const offlineCtx = new OfflineAudioContext(1, length, targetRate);
     const source = offlineCtx.createBufferSource();
     source.buffer = audioBuffer;
@@ -241,10 +242,21 @@ export default function AiLyricKaraokeStudio({
         method: "POST",
         body: formData,
       });
-      const data = await res.json();
+      const rawResText = await res.text();
+      let data: { syncedLines?: SyncedLine[]; error?: string } = {};
+      try {
+        data = JSON.parse(rawResText);
+      } catch {
+        throw new Error(
+          res.status === 413
+            ? "קובץ השיר כבד מדי לשרת (מעל 4.5MB)"
+            : `שגיאת שרת (${res.status}): ${rawResText.slice(0, 80)}`,
+        );
+      }
       if (!res.ok || !Array.isArray(data.syncedLines)) {
         throw new Error(data.error || "שגיאה בסנכרון");
       }
+
       setSyncedLines(data.syncedLines);
       alert(
         '✨ Gemini סנכרן את כל המילים לשיר בהצלחה! לחץ על "הצג קליפ מילים ▶️" לבדיקה.',
