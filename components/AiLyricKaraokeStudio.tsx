@@ -20,6 +20,7 @@ import { FeatureHelpButton } from "./SmartFeatureAssistant";
 interface SyncedLine {
   text: string;
   time: number;
+  endTime?: number;
 }
 
 type TextPosition = "top" | "center" | "bottom";
@@ -57,7 +58,6 @@ const FONT_OPTIONS: Record<
     },
     fontFamilyName: "Amatic SC",
   },
-
   classic: {
     label: "קלאסי יוקרתי",
     cssStyle: { fontFamily: "Georgia, serif", fontWeight: 800 },
@@ -138,6 +138,7 @@ export default function AiLyricKaraokeStudio({
 
   const syncAudioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
   const linesList = rawLyrics
     .split("\n")
     .map((l) => l.trim())
@@ -187,8 +188,8 @@ export default function AiLyricKaraokeStudio({
     const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
     await audioCtx.close();
 
-    const targetRate = 8000;
-    const maxDuration = Math.min(audioBuffer.duration, 240);
+    const targetRate = 6000;
+    const maxDuration = Math.min(audioBuffer.duration, 360);
     const length = Math.ceil(maxDuration * targetRate);
     const offlineCtx = new OfflineAudioContext(1, length, targetRate);
     const source = offlineCtx.createBufferSource();
@@ -225,7 +226,6 @@ export default function AiLyricKaraokeStudio({
     }
     return new Blob([wavBuffer], { type: "audio/wav" });
   };
-
   const handleAiAutoSync = async () => {
     if (!audioFileObj || linesList.length === 0) {
       alert("אנא העלה קובץ שיר והזן את מילות השיר לפני הסנכרון האוטומטי.");
@@ -265,9 +265,7 @@ export default function AiLyricKaraokeStudio({
         throw new Error(data.error || "שגיאה בסנכרון");
       }
       setSyncedLines(data.syncedLines);
-      alert(
-        '✨ Gemini סנכרן את כל המילים לשיר בהצלחה! לחץ על "הצג קליפ מילים ▶️" לבדיקה.',
-      );
+      alert("✨ Gemini סנכרן את כל המילים לשיר (כולל הפסקות בין בתים) בהצלחה!");
     } catch (err: unknown) {
       console.error(err);
       const msg = err instanceof Error ? err.message : "שגיאה לא ידועה";
@@ -276,6 +274,7 @@ export default function AiLyricKaraokeStudio({
       setIsAiSyncing(false);
     }
   };
+
   const startLiveSync = () => {
     if (!audioUrl || linesList.length === 0) {
       alert("אנא העלה קובץ שיר והזן את מילות השיר לפני הסנכרון.");
@@ -293,7 +292,7 @@ export default function AiLyricKaraokeStudio({
 
   const handleTapNextLine = () => {
     if (!isSyncing || !syncAudioRef.current) return;
-    const adjustedTime = Math.max(0, syncAudioRef.current.currentTime - 0.45);
+    const adjustedTime = Math.max(0, syncAudioRef.current.currentTime - 0.35);
     const lineText = linesList[syncIndex];
     if (!lineText) return;
 
@@ -310,7 +309,7 @@ export default function AiLyricKaraokeStudio({
     if (!previewMode || !previewAudioRef.current) return;
     const adjustedTime = Math.max(
       0,
-      previewAudioRef.current.currentTime - 0.45,
+      previewAudioRef.current.currentTime - 0.35,
     );
     const nextIdx = syncedLines.length;
     if (nextIdx >= linesList.length) return;
@@ -344,6 +343,7 @@ export default function AiLyricKaraokeStudio({
     return linesList.map((text, idx) => ({
       text,
       time: 1.5 + idx * step,
+      endTime: 1.5 + (idx + 1) * step,
     }));
   };
 
@@ -368,7 +368,6 @@ export default function AiLyricKaraokeStudio({
       }
     }, 50);
   };
-
   const generateClip = async (mode: "lyric" | "karaoke") => {
     if (!audioUrl || !videoUrl || linesList.length === 0) {
       alert("אנא העלה שיר מוגמר, סרטון רקע ומילות שיר.");
@@ -402,6 +401,7 @@ export default function AiLyricKaraokeStudio({
           if (hiddenAudio.readyState >= 1) resolve();
           else hiddenAudio.onloadedmetadata = () => resolve();
         }),
+        document.fonts.ready,
       ]);
 
       const selectedFamily = FONT_OPTIONS[fontStyle].fontFamilyName;
@@ -557,14 +557,22 @@ export default function AiLyricKaraokeStudio({
           }
         }
 
-        let activeIdx = 0;
+        let activeIdx = -1;
         for (let i = 0; i < timeline.length; i++) {
           if (t >= timeline[i].time) activeIdx = i;
           else break;
         }
 
-        const currentLine = timeline[activeIdx]?.text || "";
-        const nextLine = timeline[activeIdx + 1]?.text || "";
+        const activeItem = activeIdx >= 0 ? timeline[activeIdx] : null;
+        const isLineStillSinging =
+          activeItem &&
+          (typeof activeItem.endTime !== "number" || t <= activeItem.endTime);
+
+        const currentLine = isLineStillSinging ? activeItem.text : "";
+        const nextLine =
+          activeIdx >= 0
+            ? timeline[activeIdx + 1]?.text || ""
+            : timeline[0]?.text || "";
 
         const yPos =
           textPosition === "top"
@@ -579,7 +587,7 @@ export default function AiLyricKaraokeStudio({
             ? "900"
             : fontStyle === "classic" || fontStyle === "cinema"
               ? "bold"
-              : "400";
+              : "600";
         ctx.font = `${weightPrefix} 54px "${FONT_OPTIONS[fontStyle].fontFamilyName}", cursive, sans-serif`;
         ctx.fillStyle =
           mode === "karaoke" && textColor === "#ffffff" ? "#fbbf24" : textColor;
@@ -597,9 +605,12 @@ export default function AiLyricKaraokeStudio({
           ctx.fillText(currentLine, canvas.width / 2, yPos);
         }
 
-        if (mode === "karaoke" && currentLine) {
-          const lineStart = timeline[activeIdx]?.time || 0;
-          const lineEnd = timeline[activeIdx + 1]?.time || targetDuration;
+        if (mode === "karaoke" && currentLine && activeItem) {
+          const lineStart = activeItem.time;
+          const lineEnd =
+            activeItem.endTime ||
+            timeline[activeIdx + 1]?.time ||
+            targetDuration;
           const ratio = Math.min(
             1,
             Math.max(0, (t - lineStart) / Math.max(0.5, lineEnd - lineStart)),
@@ -639,16 +650,33 @@ export default function AiLyricKaraokeStudio({
   };
 
   const previewTimeline = buildAutoSync(previewDuration);
-  let previewActiveIdx = 0;
+  let previewActiveIdx = -1;
   for (let i = 0; i < previewTimeline.length; i++) {
     if (previewTime >= previewTimeline[i].time) previewActiveIdx = i;
     else break;
   }
+  const previewActiveItem =
+    previewActiveIdx >= 0 ? previewTimeline[previewActiveIdx] : null;
+  const isPreviewLineActive =
+    previewActiveItem &&
+    (typeof previewActiveItem.endTime !== "number" ||
+      previewTime <= previewActiveItem.endTime);
   return (
     <section
       dir="rtl"
       className="rounded-3xl border border-purple-500/40 bg-gradient-to-br from-purple-950/30 via-zinc-900 to-zinc-950 p-5 sm:p-6 shadow-2xl space-y-5"
     >
+      <div
+        aria-hidden="true"
+        className="opacity-0 pointer-events-none h-0 overflow-hidden select-none"
+      >
+        {Object.entries(FONT_OPTIONS).map(([key, opt]) => (
+          <span key={key} style={opt.cssStyle}>
+            אבגדהוזחטיכלמנסעפצקרשת ABC 123
+          </span>
+        ))}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-4">
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-xl bg-purple-500/20 text-purple-300">
@@ -732,7 +760,6 @@ export default function AiLyricKaraokeStudio({
           />
         </label>
       </div>
-
       <div className="space-y-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-bold text-zinc-300">
@@ -817,6 +844,7 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
+
       <div className="rounded-2xl border border-zinc-800 bg-zinc-950/70 p-4 space-y-3 text-xs">
         <span className="block font-extrabold text-zinc-200">
           4. התאמת עיצוב המילים ואווירת הסרטון:
@@ -944,7 +972,6 @@ export default function AiLyricKaraokeStudio({
           </div>
         </div>
       </div>
-
       <div className="rounded-2xl border border-emerald-500/30 bg-zinc-950/90 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-400">
@@ -983,6 +1010,7 @@ export default function AiLyricKaraokeStudio({
             הכפתורים כדי לצפות בקליפ חי!
           </p>
         )}
+
         {previewMode && audioUrl && videoUrl && (
           <div className="space-y-3">
             <div className="relative overflow-hidden rounded-2xl border border-zinc-800 aspect-video bg-black flex items-center justify-center">
@@ -1038,14 +1066,14 @@ export default function AiLyricKaraokeStudio({
                         ? "0 0 8px rgba(255,255,255,0.95), 0 0 16px rgba(255,255,255,0.9)"
                         : "0 2px 10px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,1)",
                   }}
-                  className="text-xl sm:text-3xl"
+                  className="text-xl sm:text-3xl min-h-[2.25rem]"
                 >
-                  {previewTimeline[previewActiveIdx]?.text || ""}
+                  {isPreviewLineActive ? previewActiveItem?.text || "" : ""}
                 </p>
                 {previewMode === "karaoke" &&
-                  previewTimeline[previewActiveIdx + 1]?.text && (
+                  previewTimeline[Math.max(0, previewActiveIdx) + 1]?.text && (
                     <p className="text-xs sm:text-sm text-white/75 mt-1.5 drop-shadow">
-                      {previewTimeline[previewActiveIdx + 1]?.text}
+                      {previewTimeline[Math.max(0, previewActiveIdx) + 1]?.text}
                     </p>
                   )}
               </div>
@@ -1081,7 +1109,6 @@ export default function AiLyricKaraokeStudio({
           </div>
         )}
       </div>
-
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs">
         <span className="font-bold text-zinc-300">
           משך הקליפ לייצוא והורדה:

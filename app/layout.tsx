@@ -1,119 +1,158 @@
-import type { Metadata, Viewport } from "next";
-import { Heebo, Playpen_Sans_Hebrew, Amatic_SC } from "next/font/google";
-import "./globals.css";
-import PulseRadioPlayer from "@/components/PulseRadioPlayer";
-import { Navbar } from "@/components/Navbar";
-import { SupportWidget } from "@/components/SupportWidget";
-import Link from "next/link";
-import { SmartFeatureAssistant } from "@/components/SmartFeatureAssistant";
+import { NextResponse } from "next/server";
 
-const playpen = Playpen_Sans_Hebrew({
-  weight: ["500", "700"],
-  subsets: ["hebrew", "latin"],
-  variable: "--font-playpen",
-});
+export async function POST(req: Request) {
+  try {
+    const apiKey =
+      process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "GEMINI_API_KEY חסר בהגדרות השרת" },
+        { status: 500 },
+      );
+    }
 
-const amatic = Amatic_SC({
-  weight: ["700"],
-  subsets: ["hebrew", "latin"],
-  variable: "--font-amatic",
-});
+    const formData = await req.formData();
+    const audioFile = formData.get("audio") as File | null;
+    const lyricsRaw = (formData.get("lyrics") as string) || "";
+    const durationSec = Number(formData.get("duration") || 0);
 
-const heebo = Heebo({ subsets: ["hebrew", "latin"] });
+    if (!audioFile || !lyricsRaw.trim()) {
+      return NextResponse.json(
+        { error: "חסר קובץ אודיו או מילות שיר" },
+        { status: 400 },
+      );
+    }
 
-const SITE_URL = "https://" + "pulse-il" + ".vercel.app";
-const OG_IMAGE_URL =
-  "https://" +
-  "wkgkzxarqyqmiibhvfsh" +
-  ".supabase.co/storage/v1/object/public/tracks/og-cover.png";
+    const lines = lyricsRaw
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
 
-export const metadata: Metadata = {
-  metadataBase: new URL(SITE_URL),
-  title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
-  description: "עמוד אמן דינמי, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
-  manifest: "/manifest.webmanifest",
-  verification: {
-    google: "sPvb9SPu9h0yPVFcSnPXJBCWrFn5kDD7UNS",
-  },
-  openGraph: {
-    title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
-    description: "עמוד אמן דינמי, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
-    url: SITE_URL,
-    siteName: "Pulse Music",
-    locale: "he_IL",
-    type: "website",
-    images: [
-      {
-        url: OG_IMAGE_URL,
-        width: 1200,
-        height: 630,
-        alt: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Pulse Music – פלטפורמת שיווק וניטור בזמן אמת למוזיקאים",
-    description: "עמוד אמן דינמי, קישורי מעקב וסטטיסטיקה חיה למוזיקאים עצמאיים",
-    images: [OG_IMAGE_URL],
-  },
-  icons: {
-    icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: [{ url: "/icon-192.png", sizes: "192x192", type: "image/png" }],
-  },
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Pulse Music",
-  },
-};
+    const arrayBuffer = await audioFile.arrayBuffer();
+    const base64Audio = Buffer.from(arrayBuffer).toString("base64");
+    const mimeType = audioFile.type || "audio/wav";
 
-export const viewport: Viewport = {
-  themeColor: "#10b981",
-};
+    const prompt = `אתה מומחה לסנכרון כתוביות (LRC / Subtitles) לשירים בעברית ובאנגלית.
+אורך השיר המלא הוא ${durationSec > 0 ? durationSec.toFixed(1) : "כמה"} שניות.
+האזן לכל השיר מתחילתו ועד סופו, ואתר עבור כל אחת מ-${lines.length} השורות הבאות לפי הסדר:
+- "time": השנייה המדויקת שבה הזמר מתחיל לשיר את השורה.
+- "endTime": השנייה המדויקת שבה הזמר מסיים לשיר את השורה (חשוב במיוחד כשיש הפסקה או קטע נגינה לפני השורה הבאה).
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html
-      lang="he"
-      dir="rtl"
-      className={`${playpen.variable} ${amatic.variable}`}
-    >
-      <head>
-        <meta property="og:image" content={OG_IMAGE_URL} />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-      </head>
-      <body
-        className={`${heebo.className} min-h-screen flex flex-col bg-zinc-950 text-white antialiased`}
-        suppressHydrationWarning
-      >
-        <Navbar />
-        <div className="flex-1">{children}</div>
-        <footer className="border-t border-zinc-800 bg-zinc-950 pt-6 pb-24 px-4 text-center text-sm text-zinc-400">
-          <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <span>
-              © {new Date().getFullYear()} Pulse Music. כל הזכויות שמורות.
-            </span>
-            <Link
-              href="/privacy"
-              className="text-zinc-300 hover:text-emerald-400 underline transition"
-            >
-              מדיניות פרטיות
-            </Link>
-          </div>
-        </footer>
-        <PulseRadioPlayer />
-        <SupportWidget />
-        <SmartFeatureAssistant />
-      </body>
-    </html>
-  );
+${lines.map((line, idx) => `${idx}: ${line}`).join("\n")}
+
+חוקים קריטיים:
+1. החזר מערך JSON באורך של בדיוק ${lines.length} איברים (איבר לכל אינדקס מ-0 עד ${lines.length - 1}).
+2. אל תדלג על אף שורה ואל תעצור באמצע השיר.
+3. הזמנים חייבים להיות בסדר עולה ובתוך טווח אורך השיר (0 עד ${durationSec > 0 ? durationSec.toFixed(1) : 360}).
+4. מבנה הפלט המדויק (JSON בלבד ללא markdown):
+[
+  { "index": 0, "time": 12.4, "endTime": 15.8 }
+]`;
+
+    const host = ["generativelanguage", "googleapis", "com"].join(".");
+    const models = [
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash-lite",
+      "gemini-3.5-flash",
+    ];
+
+    let data: Record<string, unknown> | null = null;
+    let lastError = "המודל עמוס כרגע, נסה שוב בעוד מספר שניות.";
+
+    for (const model of models) {
+      const endpoint = `https://${host}/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const geminiRes = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                { text: prompt },
+                {
+                  inline_data: {
+                    mime_type: mimeType,
+                    data: base64Audio,
+                  },
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            temperature: 0.05,
+            responseMimeType: "application/json",
+          },
+        }),
+      });
+
+      const resText = await geminiRes.text();
+      if (geminiRes.ok) {
+        try {
+          data = JSON.parse(resText);
+          break;
+        } catch {
+          lastError = "תשובה לא תקינה מהמודל";
+        }
+      } else {
+        try {
+          const errJson = JSON.parse(resText);
+          lastError = errJson?.error?.message || lastError;
+        } catch {
+          lastError = `שגיאת שרת (${geminiRes.status})`;
+        }
+      }
+    }
+
+    if (!data) {
+      return NextResponse.json({ error: lastError }, { status: 503 });
+    }
+
+    const candidates =
+      (data.candidates as Array<{
+        content?: { parts?: Array<{ text?: string }> };
+      }>) || [];
+    const rawText = candidates[0]?.content?.parts?.[0]?.text || "[]";
+
+    const startIdx = rawText.indexOf("[");
+    const endIdx = rawText.lastIndexOf("]");
+    const cleanJsonStr =
+      startIdx !== -1 && endIdx !== -1
+        ? rawText.slice(startIdx, endIdx + 1)
+        : "[]";
+
+    const parsed: { index?: number; time?: number; endTime?: number }[] =
+      JSON.parse(cleanJsonStr);
+
+    let lastTime = 0;
+    const syncedLines = lines.map((originalText, idx) => {
+      const found = parsed.find((item) => item.index === idx) || parsed[idx];
+      let t = typeof found?.time === "number" ? found.time : lastTime + 2.5;
+      if (t < lastTime) t = lastTime + 0.4;
+
+      const nextFound = parsed[idx + 1];
+      const nextStart =
+        typeof nextFound?.time === "number"
+          ? nextFound.time
+          : durationSec || t + 5;
+
+      let endT =
+        typeof found?.endTime === "number" && found.endTime > t
+          ? found.endTime
+          : Math.min(t + 4.5, nextStart);
+
+      if (endT > nextStart) endT = nextStart;
+      lastTime = t;
+
+      return { text: originalText, time: t, endTime: endT };
+    });
+
+    return NextResponse.json({ syncedLines });
+  } catch (err: unknown) {
+    console.error("Sync lyrics error:", err);
+    const detail = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json(
+      { error: `שגיאה בעיבוד סנכרון המילים: ${detail}` },
+      { status: 500 },
+    );
+  }
 }
