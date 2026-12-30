@@ -194,13 +194,6 @@ export default function ArtistHub({ artist, campaignCode }: ArtistHubProps) {
             />
           )}
 
-          {artist.hook_preview_url && (
-            <HookPlayer
-              audioUrl={artist.hook_preview_url}
-              onPlayTrack={() => trackEvent("play_hook")}
-            />
-          )}
-
           {false ? (
             <div className="w-full space-y-3 pt-2">
               {activePlatforms.map((platform) => {

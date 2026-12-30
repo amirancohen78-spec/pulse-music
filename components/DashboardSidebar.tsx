@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import {
   BarChart3,
   Link2,
@@ -8,6 +9,8 @@ import {
   HeartHandshake,
   Palette,
   Archive,
+  Wand2,
+  Image as ImageIcon,
 } from "lucide-react";
 
 export type DashboardCategory =
@@ -48,7 +51,7 @@ export const DASHBOARD_CATEGORIES: {
     key: "ai_studio",
     label: "אולפן AI ושיפור שירים",
     shortLabel: "אולפן AI",
-    subtitle: "דוקטור שירים, סטודיו AI ומדריכים",
+    subtitle: "Makeover AI, דוקטור שירים ומדריכים",
     icon: <Sparkles className="w-4 h-4" />,
   },
   {
@@ -111,10 +114,26 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
             );
           })}
         </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Link
+            href="/studio/makeover"
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-purple-500/30 bg-purple-500/10 px-2.5 py-2 text-[11px] font-bold text-purple-200 hover:bg-purple-500/20 transition"
+          >
+            <Wand2 className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">Makeover AI</span>
+          </Link>
+          <Link
+            href="/studio/visualizer"
+            className="flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-2 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/20 transition"
+          >
+            <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">וויזואליזר AI</span>
+          </Link>
+        </div>
       </div>
 
       {/* תצוגת מחשב: תפריט צד ימני קבוע */}
-      <nav className="hidden lg:flex flex-col gap-2 p-3 rounded-3xl bg-zinc-900/90 border border-zinc-800 sticky top-6 shadow-xl">
+      <nav className="hidden lg:flex flex-col gap-2 p-3 rounded-3xl bg-zinc-900/90 border border-zinc-800 sticky top-20 shadow-xl">
         <div className="px-3 py-2 border-b border-zinc-800/80 mb-1">
           <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
             תפריט ניהול אמן
@@ -158,6 +177,26 @@ export const DashboardSidebar: React.FC<DashboardSidebarProps> = ({
             </button>
           );
         })}
+
+        <div className="mt-2 pt-3 border-t border-zinc-800/80 space-y-1.5">
+          <span className="px-3 text-[10px] font-bold text-zinc-500 uppercase tracking-wider block">
+            Studio Suite
+          </span>
+          <Link
+            href="/studio/makeover"
+            className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-purple-300 hover:bg-purple-500/15 transition"
+          >
+            <Wand2 className="w-4 h-4 shrink-0" />
+            <span className="truncate">Mix &amp; Melody Makeover</span>
+          </Link>
+          <Link
+            href="/studio/visualizer"
+            className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/15 transition"
+          >
+            <ImageIcon className="w-4 h-4 shrink-0" />
+            <span className="truncate">עטיפות ווויזואליזר AI</span>
+          </Link>
+        </div>
       </nav>
     </aside>
   );

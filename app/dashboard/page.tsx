@@ -12,11 +12,9 @@ import {
   Plus,
   ExternalLink,
   Loader2,
-  Settings,
   RefreshCw,
   Users,
   Fingerprint,
-  LogOut,
 } from "lucide-react";
 import Link from "next/link";
 import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
@@ -37,6 +35,7 @@ import { AdminSupportManager } from "@/components/AdminSupportManager";
 import { ArtistCalendarWidget } from "@/components/ArtistCalendarWidget";
 import { TeaserVideoGenerator } from "@/components/TeaserVideoGenerator";
 import { CollabBoard } from "@/components/CollabBoard";
+import MixMelodyMakeoverStudio from "@/components/MixMelodyMakeoverStudio";
 
 interface Artist {
   id: string;
@@ -119,11 +118,6 @@ export default function DashboardPage() {
           (err instanceof Error ? err.message : "שגיאה בהגדרת הזיהוי הביומטרי"),
       );
     }
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.replace("/login");
   };
 
   useEffect(() => {
@@ -317,7 +311,7 @@ export default function DashboardPage() {
               type="button"
               onClick={handleManualRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-sm text-zinc-300 cursor-pointer transition active:scale-95 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs sm:text-sm text-zinc-300 cursor-pointer transition active:scale-95 disabled:opacity-60 whitespace-nowrap"
             >
               <RefreshCw
                 className={`w-4 h-4 text-emerald-400 transition-transform ${
@@ -326,18 +320,10 @@ export default function DashboardPage() {
               />
               <span>{isRefreshing ? "מרענן..." : "רענן"}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveCategory("settings")}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-medium cursor-pointer"
-            >
-              <Settings className="w-4 h-4 text-emerald-400" />
-              <span>הגדרות פרופיל ומדיות</span>
-            </button>
             <Link
               href={`/${artist.artist_slug}`}
               target="_blank"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-sm font-medium"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs sm:text-sm font-medium whitespace-nowrap"
             >
               <span>צפייה בעמוד האמן</span>
               <ExternalLink className="w-4 h-4" />
@@ -345,14 +331,15 @@ export default function DashboardPage() {
             <button
               type="button"
               onClick={handleRegisterBiometric}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-emerald-500/30 text-sm text-emerald-400 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-emerald-500/30 text-xs sm:text-sm text-emerald-400 cursor-pointer whitespace-nowrap"
             >
               <Fingerprint className="w-4 h-4" />
-              <span>הגדר טביעת אצבע</span>
+              <span className="hidden sm:inline">הגדר טביעת אצבע</span>
+              <span className="sm:hidden">ביומטרי</span>
             </button>
             <Link
               href="/pricing"
-              className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition"
+              className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
             >
               <span>
                 מסלול:{" "}
@@ -362,14 +349,6 @@ export default function DashboardPage() {
                 • שדרוג
               </span>
             </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-sm text-red-400 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>התנתק</span>
-            </button>
           </div>
         </div>
 
@@ -382,7 +361,10 @@ export default function DashboardPage() {
             activeCategory={activeCategory}
             onSelectCategory={setActiveCategory}
           />
-          <main className="flex-1 w-full min-w-0 space-y-6">
+          <main
+            id="dashboard-main-content"
+            className="flex-1 w-full min-w-0 space-y-6 scroll-mt-20"
+          >
             {activeCategory === "overview" && (
               <>
                 <PulseInbox
@@ -525,6 +507,10 @@ export default function DashboardPage() {
 
             {activeCategory === "ai_studio" && (
               <>
+                <MixMelodyMakeoverStudio
+                  artistId={artist.id}
+                  artistName={artist.artist_name}
+                />
                 <AiStudioAnalyzer
                   artistId={artist.id}
                   artistName={artist.artist_name}
@@ -554,11 +540,6 @@ export default function DashboardPage() {
                   artistId={artist.id}
                   artistName={artist.artist_name}
                   isAdminMode={true}
-                />
-                <CollabBoard
-                  artistId={artist.id}
-                  artistName={artist.artist_name}
-                  artistSlug={artist.artist_slug}
                 />
 
                 <div className="rounded-2xl bg-zinc-900 border border-zinc-800 p-4">

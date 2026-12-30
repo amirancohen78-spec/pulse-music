@@ -80,17 +80,17 @@ export function Navbar() {
         </div>
       )}
 
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-4 sm:gap-6">
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3 lg:gap-5 min-w-0">
           <Link
             href="/"
-            className="bg-gradient-to-l from-purple-400 to-emerald-400 bg-clip-text text-lg font-black tracking-tight text-transparent sm:text-xl"
+            className="whitespace-nowrap bg-gradient-to-l from-purple-400 to-emerald-400 bg-clip-text text-lg font-black tracking-tight text-transparent sm:text-xl"
           >
             PULSE MUSIC
           </Link>
           <Link
             href="/discover"
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+            className={`hidden sm:inline-block whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition lg:text-sm ${
               pathname === "/discover"
                 ? "bg-purple-600 text-white"
                 : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
@@ -100,7 +100,7 @@ export function Navbar() {
           </Link>
           <Link
             href="/gigs"
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+            className={`hidden sm:inline-block whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition lg:text-sm ${
               pathname === "/gigs"
                 ? "bg-emerald-500 text-zinc-950"
                 : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
@@ -108,21 +108,11 @@ export function Navbar() {
           >
             לוח נגנים 🎸
           </Link>
-          <Link
-            href="/privacy"
-            className={`hidden sm:inline-block rounded-lg px-3 py-1.5 text-xs font-medium transition sm:text-sm ${
-              pathname === "/privacy"
-                ? "bg-zinc-800 text-emerald-400 font-bold"
-                : "text-zinc-400 hover:bg-zinc-900 hover:text-white"
-            }`}
-          >
-            מדיניות פרטיות
-          </Link>
           {userEmail && (
-            <div className="hidden items-center gap-2 text-sm md:flex">
+            <div className="hidden items-center gap-1.5 text-xs lg:text-sm lg:flex">
               <Link
                 href="/studio"
-                className={`rounded-lg px-3 py-1.5 transition ${
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${
                   pathname === "/studio"
                     ? "bg-emerald-500 font-bold text-zinc-950 shadow-md shadow-emerald-500/20"
                     : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
@@ -132,8 +122,19 @@ export function Navbar() {
               </Link>
 
               <Link
+                href="/studio/makeover"
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${
+                  pathname === "/studio/makeover"
+                    ? "bg-purple-600 font-bold text-white shadow-md shadow-purple-500/20"
+                    : "text-purple-300 hover:bg-purple-500/15 hover:text-white"
+                }`}
+              >
+                Makeover AI
+              </Link>
+
+              <Link
                 href="/settings"
-                className={`rounded-lg px-3 py-1.5 transition ${
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${
                   pathname === "/settings"
                     ? "bg-zinc-800 font-semibold text-white"
                     : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
@@ -145,7 +146,7 @@ export function Navbar() {
               {isAdmin && (
                 <Link
                   href="/admin"
-                  className={`rounded-lg px-3 py-1.5 transition ${
+                  className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${
                     pathname === "/admin"
                       ? "bg-purple-600 font-bold text-white shadow-md shadow-purple-500/20"
                       : "border border-purple-500/30 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20"
@@ -184,7 +185,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => void handleLogout()}
-                className="hidden rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 transition hover:text-white md:inline-block"
+                className="hidden whitespace-nowrap rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 transition hover:text-white lg:inline-block"
               >
                 התנתק
               </button>
@@ -192,7 +193,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setMobileOpen(!mobileOpen)}
-                className="rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-zinc-200 md:hidden"
+                className="rounded-lg border border-zinc-800 bg-zinc-900 p-2 text-zinc-200 lg:hidden"
                 aria-label="תפריט"
               >
                 {mobileOpen ? (
@@ -221,9 +222,9 @@ export function Navbar() {
         </div>
       </nav>
 
-      {/* תפריט נפתח למובייל */}
+      {/* תפריט נפתח למובייל / טאבלט */}
       {mobileOpen && userEmail && (
-        <div className="space-y-2 border-t border-zinc-800 bg-zinc-950 px-4 py-4 md:hidden">
+        <div className="space-y-2 border-t border-zinc-800 bg-zinc-950 px-4 py-4 lg:hidden">
           <div className="mb-2 flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 p-3">
             <div>
               <p className="text-sm font-bold text-white">{displayName}</p>
@@ -235,6 +236,13 @@ export function Navbar() {
               {planTier.toUpperCase()}
             </span>
           </div>
+          <Link
+            href="/discover"
+            onClick={() => setMobileOpen(false)}
+            className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-white"
+          >
+            גלה אמנים 🎧
+          </Link>
           <Link
             href="/gigs"
             onClick={() => setMobileOpen(false)}
@@ -249,6 +257,13 @@ export function Navbar() {
             className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-emerald-400"
           >
             סטודיו (4 שירים וקהל יעד)
+          </Link>
+          <Link
+            href="/studio/makeover"
+            onClick={() => setMobileOpen(false)}
+            className="block rounded-lg bg-purple-950/60 border border-purple-500/30 px-3 py-2.5 text-sm font-bold text-purple-300"
+          >
+            Mix &amp; Melody Makeover AI ✨
           </Link>
           <Link
             href="/settings"

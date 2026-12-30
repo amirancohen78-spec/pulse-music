@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type TrackInput = {
@@ -269,20 +271,28 @@ export default function ArtistStudioWizardPage() {
   return (
     <main
       dir="rtl"
-      className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6 pb-28"
+      className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 pb-28"
     >
-      <header className="border-b border-zinc-800 pb-5">
-        <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
-          סטודיו לאמן – העלאת 4 שירים, ייעוץ קהל יעד ודף נחיתה
-        </h1>
-        <p className="mt-1 text-sm text-zinc-400">
-          העלה 4 שירים גמורים מהמחשב, נתח את סטטיסטיקת העמודים שלך וקבל דף נחיתה
-          מותאם לקהל היעד
-        </p>
+      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-zinc-800 pb-5">
+        <div>
+          <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
+            סטודיו לאמן – העלאת 4 שירים, ייעוץ קהל יעד ודף נחיתה
+          </h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            העלה 4 שירים גמורים מהמחשב, נתח את סטטיסטיקת העמודים שלך וקבל דף נחיתה
+            מותאם לקהל היעד
+          </p>
+        </div>
+        <Link
+          href="/studio/makeover"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-purple-500/40 bg-purple-600/20 hover:bg-purple-600/30 px-4 py-2 text-xs font-extrabold text-purple-200 transition shrink-0"
+        >
+          <span>Mix &amp; Melody Makeover AI ✨</span>
+        </Link>
       </header>
 
       {/* סרגל שלבים קומפקטי למובייל בלבד */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900 p-1.5 md:hidden sticky top-2 z-20 shadow-xl">
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900 p-1.5 md:hidden sticky top-16 z-20 shadow-xl">
         {[
           { step: 1, label: "1. שירים" },
           { step: 2, label: "2. יועץ AI" },
@@ -404,9 +414,10 @@ export default function ArtistStudioWizardPage() {
               setMobileStep(2);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-zinc-950 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-zinc-950 cursor-pointer"
           >
-            המשך לשלב 2: יועץ AI ←
+            <span>המשך לשלב 2: יועץ AI</span>
+            <ArrowLeft className="w-3.5 h-3.5" />
           </button>
         </div>
       </section>
@@ -530,9 +541,10 @@ export default function ArtistStudioWizardPage() {
           <button
             type="button"
             onClick={() => setMobileStep(1)}
-            className="rounded-xl bg-zinc-800 px-4 py-2 text-xs font-bold text-zinc-300 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-800 px-4 py-2 text-xs font-bold text-zinc-300 cursor-pointer"
           >
-            → חזור לשירים
+            <ArrowRight className="w-3.5 h-3.5" />
+            <span>חזור לשירים</span>
           </button>
           <button
             type="button"
@@ -540,9 +552,10 @@ export default function ArtistStudioWizardPage() {
               setMobileStep(3);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            className="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-extrabold text-zinc-950 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2 text-xs font-extrabold text-zinc-950 cursor-pointer"
           >
-            המשך לשלב 3: עיצוב ←
+            <span>המשך לשלב 3: עיצוב</span>
+            <ArrowLeft className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -615,9 +628,10 @@ export default function ArtistStudioWizardPage() {
           <button
             type="button"
             onClick={() => setMobileStep(2)}
-            className="rounded-xl bg-zinc-800 px-4 py-3 text-xs font-bold text-zinc-300 md:hidden cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-800 px-4 py-3 text-xs font-bold text-zinc-300 md:hidden cursor-pointer"
           >
-            → חזור לשלב 2
+            <ArrowRight className="w-3.5 h-3.5" />
+            <span>חזור לשלב 2</span>
           </button>
           <button
             type="button"
