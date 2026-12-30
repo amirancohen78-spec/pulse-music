@@ -1,649 +1,645 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import {
+  ArrowRight,
+  Disc3,
+  Download,
+  Guitar,
+  Loader2,
+  Mic,
+  Minus,
+  Music,
+  Pause,
+  Play,
+  Plus,
+  Sparkles,
+  Square,
+  Volume2,
+} from "lucide-react";
+import { ProStudioGate } from "@/components/ProStudioGate";
+import {
+  parseChordMidi,
+  renderSketchToWavBlob,
+  scheduleStepOnContext,
+  type SketchInstrument,
+} from "@/lib/sketchAudioEngine";
 
-type TrackInput = {
-  title: string;
-  genre: string;
-  audio_url: string;
-  spotify_url: string;
-  youtube_url: string;
-  apple_music_url: string;
-  instruments: string[];
+interface SketchSection {
+  sectionName: string;
+  lyricsExcerpt: string;
   chords: string;
-};
+  deliveryTip: string;
+}
 
-type AudienceReport = {
-  primaryAudience: string;
-  ageRange: string;
-  bestPlatform: string;
-  recommendedLeadTrack: string;
-  marketingAngle: string;
-  landingHeadline: string;
-  landingCta: string;
-};
+interface LyricSketchResult {
+  suggestedTitle: string;
+  key: string;
+  bpm: number;
+  timeSignature: string;
+  chordProgression: string[];
+  melodyMidiNotes: number[];
+  arrangementNotes: string;
+  sections: SketchSection[];
+}
 
-const EMPTY_TRACKS: TrackInput[] = [
-  {
-    title: "",
-    genre: "פופ",
-    audio_url: "",
-    spotify_url: "",
-    youtube_url: "",
-    apple_music_url: "",
-    instruments: [],
-    chords: "",
-  },
-  {
-    title: "",
-    genre: "פופ",
-    audio_url: "",
-    spotify_url: "",
-    youtube_url: "",
-    apple_music_url: "",
-    instruments: [],
-    chords: "",
-  },
-  {
-    title: "",
-    genre: "פופ",
-    audio_url: "",
-    spotify_url: "",
-    youtube_url: "",
-    apple_music_url: "",
-    instruments: [],
-    chords: "",
-  },
-  {
-    title: "",
-    genre: "פופ",
-    audio_url: "",
-    spotify_url: "",
-    youtube_url: "",
-    apple_music_url: "",
-    instruments: [],
-    chords: "",
-  },
+const GENRES = [
+  "פופ ישראלי עכשווי",
+  "בלדת פסנתר מרגשת",
+  "היפ-הופ / טראפ מלודי",
+  "ים-תיכוני מודרני",
+  "רוק אלטרנטיבי",
+  "R&B / Soul",
 ];
 
-export default function ArtistStudioWizardPage() {
-  const router = useRouter();
-  const [userId, setUserId] = useState<string | null>(null);
-  const [artistName, setArtistName] = useState("");
-  const [socials, setSocials] = useState<Record<string, string>>({});
-  const [aiEnabled, setAiEnabled] = useState(true);
-  const [metaPixelId, setMetaPixelId] = useState("");
-  const [tiktokPixelId, setTiktokPixelId] = useState("");
+const MOODS = [
+  "מרגש וסוחף",
+  "אנרגטי ומרים",
+  "נוסטלגי ואינטימי",
+  "דרמטי ועוצמתי",
+];
 
-  const [campaignTitle, setCampaignTitle] = useState("");
-  const [tracks, setTracks] = useState<TrackInput[]>(EMPTY_TRACKS);
-  const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
-  const [pageStats, setPageStats] = useState({
-    topPlatform: "instagram",
-    monthlyListeners: "",
-    topAudienceNotes: "",
-  });
+const INSTRUMENTS: Array<{ id: SketchInstrument; label: string }> = [
+  { id: "piano", label: "פסנתר חם" },
+  { id: "synth", label: "סינת' פופ" },
+  { id: "pad", label: "פאד אמביינט" },
+];
+export default function LyricSketchStudioPage() {
+  const [lyrics, setLyrics] = useState("");
+  const [genre, setGenre] = useState(GENRES[0]);
+  const [mood, setMood] = useState(MOODS[0]);
+  const [loading, setLoading] = useState(false);
+  const [exportingWav, setExportingWav] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sketch, setSketch] = useState<LyricSketchResult | null>(null);
 
-  const [report, setReport] = useState<AudienceReport | null>(null);
-  const [landingTheme, setLandingTheme] = useState<"modern" | "dark" | "warm">(
-    "dark",
-  );
-  const [publishing, setPublishing] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [mobileStep, setMobileStep] = useState<1 | 2 | 3>(1);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [activeStep, setActiveStep] = useState<number>(0);
+  const [instrument, setInstrument] = useState<SketchInstrument>("piano");
+  const [transpose, setTranspose] = useState<number>(0);
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [vocalBlobUrl, setVocalBlobUrl] = useState<string | null>(null);
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+
+  function stopPlayback() {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    setIsPlaying(false);
+    setActiveStep(0);
+  }
+
+  function stopVocalRecording() {
+    if (
+      mediaRecorderRef.current &&
+      mediaRecorderRef.current.state !== "inactive"
+    ) {
+      mediaRecorderRef.current.stop();
+    }
+    setIsRecording(false);
+  }
 
   useEffect(() => {
-    async function init() {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        router.push("/login");
-        return;
+    return () => {
+      stopPlayback();
+      stopVocalRecording();
+      if (audioCtxRef.current) {
+        void audioCtxRef.current.close();
       }
-      setUserId(user.id);
+    };
+  }, []);
 
-      const [{ data: profile }, { data: sys }] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        supabase
-          .from("system_settings")
-          .select("ai_advisor_enabled")
-          .eq("id", 1)
-          .maybeSingle(),
-      ]);
+  function startPlaybackLoop() {
+    if (!sketch) return;
+    stopPlayback();
 
-      if (profile) {
-        setArtistName(profile.full_name || "");
-        setSocials(profile.social_links || {});
-      }
-      if (sys) {
-        setAiEnabled(sys.ai_advisor_enabled ?? true);
-      }
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext: typeof AudioContext })
+        .webkitAudioContext;
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioCtx();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
     }
 
-    void init();
-  }, [router]);
+    const chords =
+      sketch.chordProgression?.length > 0
+        ? sketch.chordProgression
+        : Array.of("Am", "F", "C", "G");
+    const melody =
+      sketch.melodyMidiNotes?.length > 0
+        ? sketch.melodyMidiNotes
+        : Array.of(60, 64, 67, 65, 64, 62, 60, 59);
 
-  function updateTrack(index: number, field: keyof TrackInput, value: string) {
-    setTracks((prev) =>
-      prev.map((t, i) => (i === index ? { ...t, [field]: value } : t)),
-    );
+    const bpm = Math.min(150, Math.max(65, sketch.bpm || 96));
+    const stepMs = (60 / bpm) * 1000;
+    const stepSec = stepMs / 1000;
+    const totalSteps = Math.max(8, melody.length);
+
+    let current = 0;
+    setIsPlaying(true);
+    setActiveStep(0);
+
+    const tick = () => {
+      const chordIdx = Math.floor(current / 2) % chords.length;
+      const chordMidi = parseChordMidi(chords[chordIdx]);
+      const melodyMidi = melody[current % melody.length];
+      scheduleStepOnContext(
+        ctx,
+        ctx.currentTime,
+        chordMidi,
+        melodyMidi,
+        stepSec,
+        current % 2 === 0,
+        instrument,
+        transpose,
+      );
+      setActiveStep(current);
+      current = (current + 1) % totalSteps;
+    };
+
+    tick();
+    timerRef.current = window.setInterval(tick, stepMs);
   }
 
-  async function handleAudioFileUpload(index: number, file: File | undefined) {
-    if (!file || !userId) return;
-    setUploadingIndex(index);
-    setErrorMsg(null);
-
-    const ext = file.name.split(".").pop() || "mp3";
-    const filePath = `${userId}/${Date.now()}-track-${index + 1}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("tracks")
-      .upload(filePath, file, { upsert: true });
-
-    if (uploadError) {
-      setUploadingIndex(null);
-      setErrorMsg(`שגיאה בהעלאת הקובץ: ${uploadError.message}`);
-      return;
+  function togglePlaySketch() {
+    if (isPlaying) {
+      stopPlayback();
+    } else {
+      startPlaybackLoop();
     }
-
-    const { data: publicData } = supabase.storage
-      .from("tracks")
-      .getPublicUrl(filePath);
-
-    updateTrack(index, "audio_url", publicData.publicUrl);
-    if (!tracks[index].title.trim()) {
-      const cleanName = file.name.replace(/\.[^/.]+$/, "");
-      updateTrack(index, "title", cleanName);
-    }
-    setUploadingIndex(null);
-  }
-  function generateAudienceAdvice() {
-    setErrorMsg(null);
-    const filledTracks = tracks.filter((t) => t.title.trim().length > 0);
-    if (filledTracks.length < 2) {
-      setErrorMsg(
-        "אנא הזן לפחות 2 שירים גמורים (מומלץ 4) כדי לנתח התאמה לקהל יעד.",
-      );
-      return;
-    }
-
-    const lead = filledTracks[0];
-    const hasTiktok =
-      Boolean(socials.tiktok) || pageStats.topPlatform === "tiktok";
-    const hasSpotify =
-      Boolean(socials.spotify) || pageStats.topPlatform === "spotify";
-
-    const bestPlatform = hasTiktok
-      ? "TikTok ו-Instagram Reels (קטעי 15 שניות מהפזמון)"
-      : hasSpotify
-        ? "Spotify Playlists וקמפיינים ממוקדים למאזיני ז'אנר"
-        : "Instagram + YouTube Shorts";
-
-    const ageRange =
-      lead.genre.includes("היפ-הופ") || lead.genre.includes("אלקטרוני")
-        ? "18–26 (צעירים, מאזיני פלייליסטים ורילס)"
-        : "24–38 (מאזינים נאמנים שמחפשים חיבור למילים ורגש)";
-
-    setReport({
-      primaryAudience: `חובבי ${lead.genre} בישראל שמגלים מוזיקה חדשה דרך ${pageStats.topPlatform.toUpperCase()}`,
-      ageRange,
-      bestPlatform,
-      recommendedLeadTrack: `#1 ${lead.title} (${lead.genre})`,
-      marketingAngle: pageStats.topAudienceNotes
-        ? `מיקוד במסרים סביב: ${pageStats.topAudienceNotes}, עם קריאה להצבעה בין 4 הגרסאות.`
-        : "שיתוף מאחורי הקלעים של 4 השירים ומתן כוח לקהל לבחור את הסינגל הבא.",
-      landingHeadline: `${artistName || "האמן"} – האזינו ל-4 השירים החדשים ובחרו את הפייבוריט שלכם`,
-      landingCta: "האזינו עכשיו והצביעו לשיר המוביל",
-    });
   }
 
-  async function handlePublishLanding() {
-    if (!userId) return;
-    const filledTracks = tracks.filter((t) => t.title.trim().length > 0);
-    if (!campaignTitle.trim() || filledTracks.length === 0) {
-      setErrorMsg("יש להזין שם לפרויקט ולפחות שיר אחד.");
+  async function toggleVocalRecording() {
+    if (isRecording) {
+      stopVocalRecording();
+      stopPlayback();
       return;
     }
 
-    setPublishing(true);
-    setErrorMsg(null);
+    try {
+      setError(null);
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordedChunksRef.current = [];
+      const recorder = new MediaRecorder(stream);
 
-    const slug = `${campaignTitle
-      .trim()
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`;
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) recordedChunksRef.current.push(e.data);
+      };
 
-    const { data: campaign, error: campErr } = await supabase
-      .from("campaigns")
-      .insert({
-        user_id: userId,
-        title: campaignTitle.trim(),
-        slug,
-        mode: "test",
-        target_audience_report: report,
-        landing_theme: landingTheme,
-        meta_pixel_id: metaPixelId.trim() || null,
-        tiktok_pixel_id: tiktokPixelId.trim() || null,
-      })
-      .select("id")
-      .single();
+      recorder.onstop = () => {
+        const blob = new Blob(recordedChunksRef.current, {
+          type: "audio/webm",
+        });
+        const url = URL.createObjectURL(blob);
+        setVocalBlobUrl(url);
+        stream.getTracks().forEach((t) => t.stop());
+      };
 
-    if (campErr || !campaign) {
-      setPublishing(false);
-      setErrorMsg(
-        `שגיאה ביצירת הקמפיין: ${campErr?.message ?? "שגיאה לא ידועה"}`,
-      );
-      return;
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+      if (!isPlaying) {
+        startPlaybackLoop();
+      }
+    } catch {
+      setError("לא ניתן לגשת למיקרופון. ודא שאישרת גישה למיקרופון בדפדפן.");
     }
+  }
 
-    const variantsPayload = filledTracks.map((t, idx) => ({
-      campaign_id: campaign.id,
-      variant_index: idx + 1,
-      title: `${t.title.trim()} (${t.genre})`,
-      audio_url: t.audio_url.trim() || "",
-      spotify_url: t.spotify_url.trim() || null,
-      youtube_url: t.youtube_url.trim() || null,
-      apple_music_url: t.apple_music_url.trim() || null,
-    }));
+  async function handleExportWav() {
+    if (!sketch) return;
+    setExportingWav(true);
+    try {
+      const chords =
+        sketch.chordProgression?.length > 0
+          ? sketch.chordProgression
+          : Array.of("Am", "F", "C", "G");
+      const melody =
+        sketch.melodyMidiNotes?.length > 0
+          ? sketch.melodyMidiNotes
+          : Array.of(60, 64, 67, 65, 64, 62, 60, 59);
 
-    const { error: varErr } = await supabase
-      .from("track_variants")
-      .insert(variantsPayload);
+      const wavBlob = await renderSketchToWavBlob({
+        chords,
+        melody,
+        bpm: sketch.bpm || 96,
+        instrument,
+        transpose,
+        loops: 2,
+      });
 
-    setPublishing(false);
-
-    if (varErr) {
-      setErrorMsg(
-        `הקמפיין נוצר אך הייתה שגיאה בשמירת השירים: ${varErr.message}`,
-      );
-      return;
+      const url = URL.createObjectURL(wavBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${sketch.suggestedTitle || "pulse-sketch"}-demo.wav`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExportingWav(false);
     }
+  }
 
-    router.push(`/dashboard/${campaign.id}`);
+  async function handleGenerateSketch() {
+    stopPlayback();
+    stopVocalRecording();
+    setVocalBlobUrl(null);
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/lyric-sketch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lyrics, genre, mood }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.error || "שגיאה ביצירת הסקיצה");
+      }
+
+      setTranspose(0);
+      setSketch(data.sketch);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "אירעה שגיאה בהפקת הסקיצה");
+    } finally {
+      setLoading(false);
+    }
   }
   return (
     <main
       dir="rtl"
-      className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 pb-28"
+      className="mx-auto max-w-5xl space-y-6 px-4 py-8 pb-28 sm:px-6"
     >
-      <header className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-zinc-800 pb-5">
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <Link
-            href="/studio/sketch"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition"
+            href="/studio"
+            className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-zinc-400 transition hover:text-emerald-400"
           >
-            <span>מלחין סקיצות ממלל 🎹</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+            <span>חזרה לסטודיו (4 שירים)</span>
           </Link>
-          <Link
-            href="/studio/makeover"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-700 hover:bg-purple-800 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm transition"
-          >
-            <span>Mix &amp; Melody Makeover AI ✨</span>
-          </Link>
+          <h1 className="text-2xl font-black text-white sm:text-3xl">
+            מלחין ומפיק סקיצות AI לכותבים 🎹
+          </h1>
+          <p className="mt-1 text-sm text-zinc-400">
+            הדבק מילות שיר, קבל מהלך אקורדים, מנגינת פזמון, הקלט שירה וייצא קובץ
+            WAV
+          </p>
         </div>
-      </header>
-
-      {/* סרגל שלבים קומפקטי למובייל בלבד */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-900 p-1.5 md:hidden sticky top-16 z-20 shadow-xl">
-        {[
-          { step: 1, label: "1. שירים" },
-          { step: 2, label: "2. יועץ AI" },
-          { step: 3, label: "3. עיצוב ופרסום" },
-        ].map((item) => (
-          <button
-            key={item.step}
-            type="button"
-            onClick={() => {
-              setMobileStep(item.step as 1 | 2 | 3);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className={`py-2.5 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-              mobileStep === item.step
-                ? "bg-emerald-500 text-zinc-950 shadow"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
       </div>
 
-      {/* שלב 1: פרטי הפרויקט ו-4 שירים */}
-      <section
-        className={`space-y-5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6 ${
-          mobileStep === 1 ? "block" : "hidden md:block"
-        }`}
+      <ProStudioGate
+        featureName="מלחין ומפיק סקיצות AI לכותבים"
+        featureDescription="הפיכת מילים לסקיצה מוזיקלית חיה, שינוי סולם, הקלטת שירה וייצוא קובץ WAV זמינים למנויי PULSE PRO."
       >
-        <h2 className="text-lg font-bold text-white">
-          1. פרטי הפרויקט ו-4 שירים גמורים
-        </h2>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-medium text-zinc-300">
-            שם הפרויקט / האלבום / הקמפיין
-          </label>
-          <input
-            value={campaignTitle}
-            onChange={(e) => setCampaignTitle(e.target.value)}
-            placeholder="לדוגמה: EP קיץ 2026 – בחירת הקהל"
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
-          />
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          {tracks.map((track, idx) => (
-            <div
-              key={idx}
-              className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/70 p-4"
-            >
-              <p className="text-sm font-bold text-emerald-400">
-                שיר #{idx + 1}
-              </p>
-              <input
-                value={track.title}
-                onChange={(e) => updateTrack(idx, "title", e.target.value)}
-                placeholder="שם השיר"
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
-              />
-              <select
-                value={track.genre}
-                onChange={(e) => updateTrack(idx, "genre", e.target.value)}
-                className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-200 focus:border-emerald-500 focus:outline-none"
-              >
-                <option value="פופ / מיינסטרים">פופ / מיינסטרים</option>
-                <option value="היפ-הופ / טראפ">היפ-הופ / טראפ</option>
-                <option value="אלקטרוני / דאנס">אלקטרוני / דאנס</option>
-                <option value="אקוסטי / בלדה">אקוסטי / בלדה</option>
-                <option value="רוק / אינדי">רוק / אינדי</option>
-                <option value="ים-תיכוני">ים-תיכוני</option>
-              </select>
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-purple-500/50 bg-purple-500/10 px-3 py-2.5 text-xs font-semibold text-purple-300 transition hover:bg-purple-500/20">
-                <span>
-                  {uploadingIndex === idx
-                    ? "מעלה קובץ אודיו..."
-                    : track.audio_url
-                      ? "קובץ הועלה בהצלחה ✓ (לחץ להחלפה)"
-                      : "בחר קובץ MP3 / WAV מהמחשב 📁"}
-                </span>
-                <input
-                  type="file"
-                  accept="audio/*"
-                  className="hidden"
-                  onChange={(e) =>
-                    void handleAudioFileUpload(idx, e.target.files?.[0])
-                  }
-                />
+        <div className="grid gap-6 lg:grid-cols-12">
+          <div className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5 sm:p-6 lg:col-span-5">
+            <div>
+              <label className="mb-2 block text-xs font-bold text-zinc-300">
+                מילות השיר (בתים / פזמון)
               </label>
+              <textarea
+                rows={9}
+                value={lyrics}
+                onChange={(e) => setLyrics(e.target.value)}
+                placeholder="הדבק כאן את מילות השיר שכתבת..."
+                className="w-full rounded-2xl border border-zinc-800 bg-zinc-950 p-3.5 text-sm leading-relaxed text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none"
+              />
+            </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  dir="ltr"
-                  value={track.spotify_url}
-                  onChange={(e) =>
-                    updateTrack(idx, "spotify_url", e.target.value)
-                  }
-                  placeholder="קישור Spotify"
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
-                />
-                <input
-                  dir="ltr"
-                  value={track.youtube_url}
-                  onChange={(e) =>
-                    updateTrack(idx, "youtube_url", e.target.value)
-                  }
-                  placeholder="קישור YouTube"
-                  className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
-                />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-zinc-400">
+                  סגנון מוזיקלי
+                </label>
+                <select
+                  value={genre}
+                  onChange={(e) => setGenre(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none"
+                >
+                  {GENRES.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-zinc-400">
+                  אווירה (Mood)
+                </label>
+                <select
+                  value={mood}
+                  onChange={(e) => setMood(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-xs font-semibold text-white focus:border-emerald-500 focus:outline-none"
+                >
+                  {MOODS.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          ))}
-        </div>
 
-        <div className="flex justify-end pt-2 md:hidden">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileStep(2);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2.5 text-xs font-extrabold text-zinc-950 cursor-pointer"
-          >
-            <span>המשך לשלב 2: יועץ AI</span>
-            <ArrowLeft className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </section>
-      {/* שלב 2: סטטיסטיקה וייעוץ קהל יעד AI */}
-      <div
-        className={`space-y-4 ${
-          mobileStep === 2 ? "block" : "hidden md:block"
-        }`}
-      >
-        <section className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
-          <h2 className="text-lg font-bold text-white">
-            2. נתוני סטטיסטיקה וייעוץ קהל יעד AI
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <span className="text-xs text-zinc-400">
-                הפלטפורמה החזקה ביותר שלך
-              </span>
-              <select
-                value={pageStats.topPlatform}
-                onChange={(e) =>
-                  setPageStats({ ...pageStats, topPlatform: e.target.value })
-                }
-                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white"
-              >
-                <option value="instagram">Instagram</option>
-                <option value="tiktok">TikTok</option>
-                <option value="spotify">Spotify</option>
-                <option value="youtube">YouTube</option>
-              </select>
-            </div>
-            <div>
-              <span className="text-xs text-zinc-400">
-                מאזינים חודשיים / עוקבים
-              </span>
-              <input
-                value={pageStats.monthlyListeners}
-                onChange={(e) =>
-                  setPageStats({
-                    ...pageStats,
-                    monthlyListeners: e.target.value,
-                  })
-                }
-                placeholder="לדוגמה: 12,500"
-                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-zinc-600"
-              />
-            </div>
-            <div>
-              <span className="text-xs text-zinc-400">
-                תובנות קהל קיימות (אופציונלי)
-              </span>
-              <input
-                value={pageStats.topAudienceNotes}
-                onChange={(e) =>
-                  setPageStats({
-                    ...pageStats,
-                    topAudienceNotes: e.target.value,
-                  })
-                }
-                placeholder="לדוגמה: קהל מתל אביב וחיפה"
-                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-zinc-600"
-              />
-            </div>
-          </div>
+            {error && (
+              <div className="rounded-xl border border-rose-500/30 bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-300">
+                {error}
+              </div>
+            )}
 
-          {aiEnabled && (
             <button
               type="button"
-              onClick={generateAudienceAdvice}
-              className="w-full rounded-xl bg-purple-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-purple-500/20 transition hover:bg-purple-500 sm:w-auto cursor-pointer"
+              disabled={loading || lyrics.trim().length < 10}
+              onClick={() => void handleGenerateSketch()}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-purple-600 to-emerald-500 px-5 py-3.5 text-sm font-black text-white shadow-lg shadow-purple-500/20 transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              נתח סטטיסטיקה וקבל ייעוץ קהל יעד ✨
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>מלחין ומעבד סקיצה עם Gemini AI...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4" />
+                  <span>הפק סקיצה ולחן למילים</span>
+                </>
+              )}
             </button>
-          )}
-        </section>
+          </div>
 
-        {report && (
-          <section className="space-y-4 rounded-2xl border border-purple-500/40 bg-purple-950/20 p-5 shadow-xl sm:p-6">
-            <h3 className="text-base font-bold text-purple-300">
-              המלצות אסטרטגיה לקהל היעד
-            </h3>
-            <div className="grid gap-3 text-sm sm:grid-cols-2">
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-                <p className="text-xs text-zinc-400">קהל יעד מרכזי</p>
-                <p className="mt-1 font-semibold text-white">
-                  {report.primaryAudience}
+          <div className="space-y-4 lg:col-span-7">
+            {!sketch ? (
+              <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-3xl border border-dashed border-zinc-800 bg-zinc-900/30 p-8 text-center">
+                <Disc3 className="mb-3 h-10 w-10 text-zinc-600" />
+                <p className="text-sm font-bold text-zinc-300">
+                  האולפן מוכן למילים שלך
+                </p>
+                <p className="mt-1 max-w-md text-xs text-zinc-500">
+                  הזן מילים משמאל ולחץ על הכפתור כדי לקבל סולם, קצב, אקורדים,
+                  מנגינה חיה, הקלטת שירה וייצוא קובץ WAV.
                 </p>
               </div>
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-                <p className="text-xs text-zinc-400">טווח גילאים מומלץ</p>
-                <p className="mt-1 font-semibold text-white">
-                  {report.ageRange}
-                </p>
-              </div>
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-                <p className="text-xs text-zinc-400">ערוץ הפצה מוביל</p>
-                <p className="mt-1 font-semibold text-emerald-400">
-                  {report.bestPlatform}
-                </p>
-              </div>
-              <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-3.5">
-                <p className="text-xs text-zinc-400">השיר המומלץ להובלה</p>
-                <p className="mt-1 font-semibold text-emerald-400">
-                  {report.recommendedLeadTrack}
-                </p>
-              </div>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-4 text-sm">
-              <p className="text-xs text-zinc-400">
-                זווית שיווקית וכותרת מומלצת לדף הנחיתה
-              </p>
-              <p className="mt-1 font-bold text-white">
-                {report.landingHeadline}
-              </p>
-              <p className="mt-1 text-zinc-300">{report.marketingAngle}</p>
-            </div>
-          </section>
-        )}
+            ) : (
+              <>
+                <div className="rounded-3xl border border-purple-500/30 bg-gradient-to-b from-zinc-900 to-zinc-950 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+                        <Music className="h-3.5 w-3.5" />
+                        <span>סקיצה מוזיקלית מוכנה להשמעה</span>
+                      </span>
+                      <h2 className="mt-1 text-xl font-black text-white">
+                        {sketch.suggestedTitle}
+                      </h2>
+                    </div>
 
-        <div className="flex justify-between pt-1 md:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileStep(1)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-800 px-4 py-2 text-xs font-bold text-zinc-300 cursor-pointer"
-          >
-            <ArrowRight className="w-3.5 h-3.5" />
-            <span>חזור לשירים</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileStep(3);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-5 py-2 text-xs font-extrabold text-zinc-950 cursor-pointer"
-          >
-            <span>המשך לשלב 3: עיצוב</span>
-            <ArrowLeft className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={togglePlaySketch}
+                        className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-black transition ${
+                          isPlaying
+                            ? "bg-rose-500 text-white shadow-lg shadow-rose-500/25"
+                            : "bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-500/25 hover:bg-emerald-400"
+                        }`}
+                      >
+                        {isPlaying ? (
+                          <>
+                            <Pause className="h-4 w-4" />
+                            <span>עצור</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-4 w-4" />
+                            <span>נגן ליווי</span>
+                          </>
+                        )}
+                      </button>
 
-      {/* שלב 3: עיצוב ויצירת דף נחיתה */}
-      <section
-        className={`space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6 ${
-          mobileStep === 3 ? "block" : "hidden md:block"
-        }`}
-      >
-        <h2 className="text-lg font-bold text-white">
-          3. עיצוב ויצירת דף נחיתה לאמן
-        </h2>
-        <div className="grid grid-cols-1 gap-2.5 text-sm sm:flex sm:flex-wrap">
-          {(["dark", "modern", "warm"] as const).map((theme) => (
-            <button
-              key={theme}
-              type="button"
-              onClick={() => setLandingTheme(theme)}
-              className={`rounded-xl px-4 py-2.5 font-medium transition cursor-pointer ${
-                landingTheme === theme
-                  ? "bg-emerald-500 font-bold text-zinc-950 shadow-md shadow-emerald-500/20"
-                  : "border border-zinc-800 bg-zinc-950 text-zinc-300 hover:bg-zinc-800"
-              }`}
-            >
-              {theme === "dark" && "עיצוב סטודיו כהה (מומלץ)"}
-              {theme === "modern" && "עיצוב נקי ומודרני"}
-              {theme === "warm" && "עיצוב חם ואקוסטי"}
-            </button>
-          ))}
-        </div>
+                      <button
+                        type="button"
+                        onClick={() => void toggleVocalRecording()}
+                        className={`inline-flex items-center gap-2 rounded-2xl border px-4 py-2.5 text-xs font-black transition ${
+                          isRecording
+                            ? "animate-pulse border-rose-400 bg-rose-600 text-white"
+                            : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:border-rose-500/50 hover:text-white"
+                        }`}
+                      >
+                        {isRecording ? (
+                          <>
+                            <Square className="h-3.5 w-3.5" />
+                            <span>סיים הקלטה</span>
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-3.5 w-3.5 text-rose-400" />
+                            <span>הקלט שירה</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3">
+                    <div className="flex items-center gap-1.5">
+                      {INSTRUMENTS.map((inst) => (
+                        <button
+                          key={inst.id}
+                          type="button"
+                          onClick={() => {
+                            setInstrument(inst.id);
+                            if (isPlaying) stopPlayback();
+                          }}
+                          className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                            instrument === inst.id
+                              ? "bg-purple-600 text-white"
+                              : "bg-zinc-900 text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {inst.label}
+                        </button>
+                      ))}
+                    </div>
 
-        {errorMsg && (
-          <p className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
-            {errorMsg}
-          </p>
-        )}
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-bold text-zinc-400">
+                        סולם (Transpose):
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTranspose((t) => Math.max(-6, t - 1));
+                          if (isPlaying) stopPlayback();
+                        }}
+                        className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-200 hover:text-white"
+                        aria-label="הנמך חצי טון"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span
+                        dir="ltr"
+                        className="min-w-[36px] text-center text-xs font-black text-emerald-400"
+                      >
+                        {transpose > 0 ? `+${transpose}` : transpose}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTranspose((t) => Math.min(6, t + 1));
+                          if (isPlaying) stopPlayback();
+                        }}
+                        className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-200 hover:text-white"
+                        aria-label="הגבה חצי טון"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
 
-        <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-950/50 p-4">
-          <p className="text-xs font-bold text-purple-400">
-            חיבור פיקסלים לקמפיינים ממומנים (אופציונלי) 🎯
-          </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <span className="text-xs text-zinc-400">
-                Meta Pixel ID (Facebook / Instagram)
-              </span>
-              <input
-                dir="ltr"
-                value={metaPixelId}
-                onChange={(e) => setMetaPixelId(e.target.value)}
-                placeholder="לדוגמה: 123456789012345"
-                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <span className="text-xs text-zinc-400">TikTok Pixel ID</span>
-              <input
-                dir="ltr"
-                value={tiktokPixelId}
-                onChange={(e) => setTiktokPixelId(e.target.value)}
-                placeholder="לדוגמה: C123ABC456DEF"
-                className="mt-1 w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
-              />
-            </div>
+                  {vocalBlobUrl && (
+                    <div className="mt-4 rounded-2xl border border-rose-500/30 bg-rose-950/20 p-3.5">
+                      <p className="mb-2 text-xs font-bold text-rose-300">
+                        הקלטת הסקיצה הקולית שלך מוכנה להשמעה:
+                      </p>
+                      <audio
+                        controls
+                        src={vocalBlobUrl}
+                        className="h-9 w-full"
+                      />
+                    </div>
+                  )}
+
+                  <div className="mt-4 grid grid-cols-3 gap-2.5">
+                    <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-3 text-center">
+                      <p className="text-[11px] text-zinc-400">סולם מקור</p>
+                      <p
+                        className="mt-0.5 text-sm font-black text-purple-300"
+                        dir="ltr"
+                      >
+                        {sketch.key}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-3 text-center">
+                      <p className="text-[11px] text-zinc-400">קצב (BPM)</p>
+                      <p className="mt-0.5 text-sm font-black text-emerald-400">
+                        {sketch.bpm}
+                      </p>
+                    </div>
+                    <div className="rounded-2xl border border-zinc-800 bg-zinc-950/80 p-3 text-center">
+                      <p className="text-[11px] text-zinc-400">משקל</p>
+                      <p
+                        className="mt-0.5 text-sm font-black text-white"
+                        dir="ltr"
+                      >
+                        {sketch.timeSignature}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4">
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+                      <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>מהלך אקורדים ראשי (לופ):</span>
+                    </p>
+                    <div className="grid grid-cols-4 gap-2" dir="ltr">
+                      {sketch.chordProgression.map((chord, idx) => {
+                        const isCurrentChord =
+                          isPlaying && Math.floor(activeStep / 2) % 4 === idx;
+                        return (
+                          <div
+                            key={`${chord}-${idx}`}
+                            className={`rounded-xl border py-2.5 text-center text-sm font-black transition ${
+                              isCurrentChord
+                                ? "scale-105 border-emerald-400 bg-emerald-500/20 text-emerald-300 shadow-md shadow-emerald-500/20"
+                                : "border-zinc-800 bg-zinc-950 text-zinc-200"
+                            }`}
+                          >
+                            {chord}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 rounded-2xl border border-zinc-800/90 bg-zinc-950/70 p-3.5 text-xs leading-relaxed text-zinc-300">
+                    <span className="font-bold text-purple-300">
+                      הנחיית הפקה:{" "}
+                    </span>
+                    {sketch.arrangementNotes}
+                  </div>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      disabled={exportingWav}
+                      onClick={() => void handleExportWav()}
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-xs font-black text-zinc-950 transition hover:bg-white disabled:opacity-50"
+                    >
+                      <Download className="h-4 w-4" />
+                      <span>
+                        {exportingWav
+                          ? "מייצא קובץ WAV..."
+                          : "הורד פלייבק סקיצה (WAV)"}
+                      </span>
+                    </button>
+
+                    <Link
+                      href={`/gigs?title=${encodeURIComponent(
+                        `דרוש מפיק / נגן לשיר "${sketch.suggestedTitle}" (${sketch.key}, ${sketch.bpm} BPM)`,
+                      )}`}
+                      className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-black text-emerald-300 transition hover:bg-emerald-500/25"
+                    >
+                      <Guitar className="h-4 w-4" />
+                      <span>פרסם בלוח הנגנים לגיוס מפיק</span>
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {sketch.sections.map((sec, idx) => (
+                    <div
+                      key={`${sec.sectionName}-${idx}`}
+                      className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-emerald-400">
+                          {sec.sectionName}
+                        </span>
+                        <span
+                          className="rounded-lg border border-purple-500/30 bg-purple-500/10 px-2.5 py-0.5 text-xs font-bold text-purple-300"
+                          dir="ltr"
+                        >
+                          {sec.chords}
+                        </span>
+                      </div>
+                      <p className="mt-2 whitespace-pre-line text-sm text-white">
+                        {sec.lyricsExcerpt}
+                      </p>
+                      <p className="mt-2 text-xs text-zinc-400">
+                        💡 {sec.deliveryTip}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </div>
-
-        <div className="flex flex-col sm:flex-row gap-2">
-          <button
-            type="button"
-            onClick={() => setMobileStep(2)}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-zinc-800 px-4 py-3 text-xs font-bold text-zinc-300 md:hidden cursor-pointer"
-          >
-            <ArrowRight className="w-3.5 h-3.5" />
-            <span>חזור לשלב 2</span>
-          </button>
-          <button
-            type="button"
-            disabled={publishing || uploadingIndex !== null}
-            onClick={() => void handlePublishLanding()}
-            className="w-full rounded-xl bg-emerald-500 px-6 py-3.5 text-sm font-extrabold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto cursor-pointer"
-          >
-            {publishing
-              ? "מקים דף נחיתה..."
-              : "צור דף נחיתה ועבור לחדר המצב 🚀"}
-          </button>
-        </div>
-      </section>
+      </ProStudioGate>
     </main>
   );
 }
