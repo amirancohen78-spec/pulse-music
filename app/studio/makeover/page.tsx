@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import MixMelodyMakeoverStudio from "@/components/MixMelodyMakeoverStudio";
+import { ProStudioGate } from "@/components/ProStudioGate";
 
 export default function MixMelodyMakeoverPage() {
   const router = useRouter();
@@ -94,7 +95,15 @@ export default function MixMelodyMakeoverPage() {
           <span>טוען את האולפן...</span>
         </div>
       ) : (
-        <MixMelodyMakeoverStudio artistId={artistId} artistName={artistName} />
+        <ProStudioGate
+          featureName="מעבדת Mix & Melody Makeover AI"
+          featureDescription="ניתוח אודיו חכם, שיפור מיקס בזמן אמת, רעיונות למלודיה וייצוא קבצי אולפן WAV באיכות 24-bit זמינים למנויי PULSE PRO."
+        >
+          <MixMelodyMakeoverStudio
+            artistId={artistId}
+            artistName={artistName}
+          />
+        </ProStudioGate>
       )}
     </main>
   );
