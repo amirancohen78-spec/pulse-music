@@ -279,16 +279,24 @@ export default function ArtistStudioWizardPage() {
             סטודיו לאמן – העלאת 4 שירים, ייעוץ קהל יעד ודף נחיתה
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
-            העלה 4 שירים גמורים מהמחשב, נתח את סטטיסטיקת העמודים שלך וקבל דף נחיתה
-            מותאם לקהל היעד
+            העלה 4 שירים גמורים מהמחשב, נתח את סטטיסטיקת העמודים שלך וקבל דף
+            נחיתה מותאם לקהל היעד
           </p>
         </div>
-        <Link
-          href="/studio/makeover"
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-purple-500/40 bg-purple-600/20 hover:bg-purple-600/30 px-4 py-2 text-xs font-extrabold text-purple-200 transition shrink-0"
-        >
-          <span>Mix &amp; Melody Makeover AI ✨</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/studio/sketch"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 hover:bg-amber-500/25 px-4 py-2 text-xs font-extrabold text-amber-200 transition"
+          >
+            <span>מלחין סקיצות ממלל 🎹</span>
+          </Link>
+          <Link
+            href="/studio/makeover"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-purple-500/40 bg-purple-600/20 hover:bg-purple-600/30 px-4 py-2 text-xs font-extrabold text-purple-200 transition"
+          >
+            <span>Mix &amp; Melody Makeover AI ✨</span>
+          </Link>
+        </div>
       </header>
 
       {/* סרגל שלבים קומפקטי למובייל בלבד */}
