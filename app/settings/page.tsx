@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
 type SocialLinks = {
@@ -16,6 +17,14 @@ export default function UserSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{
+    type: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  const [newPassword, setNewPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [passwordMsg, setPasswordMsg] = useState<{
     type: "ok" | "err";
     text: string;
   } | null>(null);
@@ -71,6 +80,39 @@ export default function UserSettingsPage() {
     void loadProfile();
   }, [router]);
 
+  async function handlePasswordUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    if (newPassword.length < 6) {
+      setPasswordMsg({
+        type: "err",
+        text: "הסיסמה החדשה חייבת להכיל לפחות 6 תווים.",
+      });
+      return;
+    }
+
+    setUpdatingPassword(true);
+    setPasswordMsg(null);
+
+    const { error } = await supabase.auth.updateUser({
+      password: newPassword,
+    });
+
+    setUpdatingPassword(false);
+
+    if (error) {
+      setPasswordMsg({
+        type: "err",
+        text: `שגיאה בעדכון הסיסמה: ${error.message}`,
+      });
+    } else {
+      setNewPassword("");
+      setPasswordMsg({
+        type: "ok",
+        text: "הסיסמה החדשה נשמרה בהצלחה! מעכשיו תוכל להתחבר איתה ✓",
+      });
+    }
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!userId) return;
@@ -118,17 +160,82 @@ export default function UserSettingsPage() {
       </main>
     );
   }
-
   return (
-    <main dir="rtl" className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
+    <main
+      dir="rtl"
+      className="mx-auto max-w-2xl space-y-6 px-4 py-8 pb-28 sm:px-6"
+    >
       <header className="border-b border-zinc-800 pb-4">
         <h1 className="text-2xl font-extrabold text-white sm:text-3xl">
-          הגדרות פרופיל ואמן
+          הגדרות פרופיל ואבטחת חשבון
         </h1>
         <p className="mt-1 text-sm text-zinc-400">
-          הפרטים כאן ישמשו לבניית דף הנחיתה שלך ולניתוח קהל היעד
+          עדכון סיסמה, פרטי אמן וקישורים לעמודי המוזיקה שלך
         </p>
       </header>
+
+      {/* כרטיס בחירת סיסמה חדשה (לאיפוס דרך המייל או שינוי יזום) */}
+      <form
+        onSubmit={handlePasswordUpdate}
+        className="space-y-4 rounded-2xl border border-purple-500/35 bg-gradient-to-b from-purple-950/30 to-zinc-900/80 p-5 shadow-xl sm:p-6"
+      >
+        <div className="flex items-center gap-2 text-sm font-black text-purple-300">
+          <KeyRound className="h-4 w-4" />
+          <span>הגדרת סיסמה חדשה לחשבון</span>
+        </div>
+        <p className="text-xs text-zinc-400">
+          אם הגעת לכאן מקישור איפוס סיסמה במייל או שברצונך לשנות סיסמה, הקלד כאן
+          סיסמה חדשה ושמור:
+        </p>
+
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <input
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={6}
+              dir="ltr"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="הזן סיסמה חדשה (לפחות 6 תווים)"
+              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 pl-10 pr-3.5 py-2.5 text-sm text-white text-left placeholder-zinc-600 focus:border-purple-500 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute left-3 top-2.5 text-zinc-400 hover:text-white cursor-pointer"
+              aria-label={showPassword ? "הסתר סיסמה" : "הצג סיסמה"}
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" />
+              ) : (
+                <Eye className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+
+          <button
+            type="submit"
+            disabled={updatingPassword}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 hover:bg-purple-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-purple-600/20 transition disabled:opacity-50 cursor-pointer"
+          >
+            {updatingPassword && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{updatingPassword ? "מעדכן..." : "עדכן סיסמה"}</span>
+          </button>
+        </div>
+
+        {passwordMsg && (
+          <p
+            className={`rounded-xl p-3 text-xs font-bold ${
+              passwordMsg.type === "ok"
+                ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border border-red-500/30 bg-red-500/10 text-red-300"
+            }`}
+          >
+            {passwordMsg.text}
+          </p>
+        )}
+      </form>
 
       <form
         onSubmit={handleSave}
@@ -266,7 +373,7 @@ export default function UserSettingsPage() {
         <button
           type="submit"
           disabled={saving}
-          className="w-full rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto"
+          className="w-full rounded-xl bg-emerald-500 px-6 py-3 text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto cursor-pointer"
         >
           {saving ? "שומר..." : "שמור הגדרות"}
         </button>
