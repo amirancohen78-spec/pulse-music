@@ -13,16 +13,20 @@ import {
   UserPlus,
   LogIn,
   User,
+  Eye,
+  EyeOff,
+  KeyRound,
 } from "lucide-react";
 import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [authTab, setAuthTab] = useState<"login" | "signup">("login");
+  const [authTab, setAuthTab] = useState<"login" | "signup" | "reset">("login");
   const [mode, setMode] = useState<"password" | "sms">("password");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [phone, setPhone] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
@@ -103,6 +107,40 @@ export default function LoginPage() {
     );
     setAuthTab("login");
     setLoading(false);
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://pulse-il.vercel.app";
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${origin}/settings`,
+    });
+
+    setLoading(false);
+
+    if (error) {
+      if (
+        error.status === 429 ||
+        error.message.toLowerCase().includes("rate limit")
+      ) {
+        setErrorMsg("נשלחו יותר מדי בקשות איפוס. המתן מספר דקות ונסה שוב.");
+      } else {
+        setErrorMsg("שגיאה בשליחת קישור איפוס: " + error.message);
+      }
+      return;
+    }
+
+    setSuccessMsg(
+      "קישור לאיפוס סיסמה נשלח לכתובת המייל שלך! בדוק את תיבת הדואר (כולל ספאם).",
+    );
   };
 
   const handleBiometricLogin = async () => {
@@ -219,7 +257,7 @@ export default function LoginPage() {
               setSuccessMsg("");
             }}
             className={`py-2.5 rounded-full text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              authTab === "login"
+              authTab === "login" || authTab === "reset"
                 ? "bg-gradient-to-l from-purple-600 to-emerald-500 text-white shadow-md"
                 : "text-zinc-400 hover:text-white"
             }`}
@@ -259,7 +297,49 @@ export default function LoginPage() {
           </div>
         )}
 
-        {authTab === "signup" ? (
+        {authTab === "reset" ? (
+          <form onSubmit={handleResetPassword} className="space-y-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-purple-300">
+              <KeyRound className="w-4 h-4" />
+              <span>איפוס סיסמה דרך המייל</span>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              הזן את כתובת האימייל שאיתה נרשמת ונשלח אליך קישור לבחירת סיסמה
+              חדשה.
+            </p>
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">אימייל</label>
+              <input
+                type="email"
+                required
+                dir="ltr"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="artist@example.com"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-3 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-black text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+            >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>שלח קישור לאיפוס סיסמה</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthTab("login");
+                setErrorMsg("");
+                setSuccessMsg("");
+              }}
+              className="w-full text-center text-xs text-zinc-400 hover:text-white pt-1 cursor-pointer"
+            >
+              חזרה למסך התחברות
+            </button>
+          </form>
+        ) : authTab === "signup" ? (
           <form onSubmit={handleSignUp} className="space-y-4">
             <div>
               <label className="block text-xs text-zinc-400 mb-1">
@@ -295,16 +375,30 @@ export default function LoginPage() {
               <label className="block text-xs text-zinc-400 mb-1">
                 בחר סיסמה (לפחות 6 תווים)
               </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                dir="ltr"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={6}
+                  dir="ltr"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute left-3 top-2.5 text-zinc-400 hover:text-white cursor-pointer"
+                  aria-label={showPassword ? "הסתר סיסמה" : "הצג סיסמה"}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <button
@@ -386,18 +480,43 @@ export default function LoginPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">
-                    סיסמה
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    dir="ltr"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
-                  />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs text-zinc-400">סיסמה</label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthTab("reset");
+                        setErrorMsg("");
+                        setSuccessMsg("");
+                      }}
+                      className="text-[11px] font-bold text-purple-400 hover:text-purple-300 cursor-pointer"
+                    >
+                      שכחתי סיסמה?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      dir="ltr"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute left-3 top-2.5 text-zinc-400 hover:text-white cursor-pointer"
+                      aria-label={showPassword ? "הסתר סיסמה" : "הצג סיסמה"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
                 <button
                   type="submit"
