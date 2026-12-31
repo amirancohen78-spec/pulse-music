@@ -131,13 +131,21 @@ export default function DashboardPage() {
     let isMounted = true;
 
     async function fetchData() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!isMounted || !user) return;
+
       const { data: artistData } = await supabase
         .from("artists")
         .select("*")
+        .eq("user_id", user.id)
         .limit(1)
-        .single();
+        .maybeSingle();
+
       if (!isMounted) return;
       if (!artistData) {
+        setArtist(null);
         setLoading(false);
         return;
       }
@@ -280,9 +288,23 @@ export default function DashboardPage() {
         <button
           onClick={async () => {
             setLoading(true);
+            const {
+              data: { user },
+            } = await supabase.auth.getUser();
+            if (!user) return;
+
+            const defaultName =
+              user.user_metadata?.full_name ||
+              user.email?.split("@")[0] ||
+              "אמן חדש";
+            const uniqueSlug = `${defaultName
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")}-${Date.now().toString(36)}`;
+
             await supabase.from("artists").insert({
-              artist_name: "אמן לדוגמה",
-              artist_slug: "demo",
+              user_id: user.id,
+              artist_name: defaultName,
+              artist_slug: uniqueSlug,
               release_mode: "live",
               active_mode: "pulse",
             });
