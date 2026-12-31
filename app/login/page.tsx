@@ -42,7 +42,13 @@ export default function LoginPage() {
     });
 
     if (error) {
-      setErrorMsg("פרטי ההתחברות שגויים: " + error.message);
+      if (error.message.toLowerCase().includes("email not confirmed")) {
+        setErrorMsg(
+          "כתובת המייל טרם אומתה. בדוק את תיבת הדואר (כולל ספאם) או כבה אימות מייל בהגדרות Supabase.",
+        );
+      } else {
+        setErrorMsg("פרטי ההתחברות שגויים: " + error.message);
+      }
       setLoading(false);
       return;
     }
@@ -68,26 +74,32 @@ export default function LoginPage() {
     });
 
     if (error) {
-      setErrorMsg("שגיאה ביצירת החשבון: " + error.message);
+      if (
+        error.status === 429 ||
+        error.message.toLowerCase().includes("rate limit")
+      ) {
+        setErrorMsg(
+          "בוצעו יותר מדי ניסיונות הרשמה בדקות האחרונות. המתן מספר דקות ונסה שוב.",
+        );
+      } else {
+        setErrorMsg("שגיאה ביצירת החשבון: " + error.message);
+      }
       setLoading(false);
       return;
     }
 
-    if (data.user) {
+    if (data.session) {
       await supabase.from("profiles").upsert({
-        id: data.user.id,
+        id: data.user?.id,
         full_name: cleanName || email.split("@")[0],
         plan_tier: "free",
       });
-    }
-
-    if (data.session) {
       router.push("/dashboard");
       return;
     }
 
     setSuccessMsg(
-      "החשבון נוצר בהצלחה! בדוק את תיבת המייל לאימות או התחבר כעת.",
+      "החשבון נוצר בהצלחה! כעת ניתן להתחבר (או לאשר את המייל שנשלח אליך).",
     );
     setAuthTab("login");
     setLoading(false);
@@ -236,13 +248,13 @@ export default function LoginPage() {
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+          <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs leading-relaxed">
             {errorMsg}
           </div>
         )}
 
         {successMsg && (
-          <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
+          <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs leading-relaxed">
             {successMsg}
           </div>
         )}
