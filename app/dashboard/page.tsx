@@ -1,5 +1,7 @@
 "use client";
 
+import { SmartLinkWizard } from "@/components/SmartLinkWizard";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -611,6 +613,25 @@ export default function DashboardPage() {
                     </div>
                   )}
                 </div>
+              </>
+            )}
+            {activeCategory === "settings" && (
+              <>
+                <SmartLinkWizard
+                  artist={artist}
+                  onPublished={() => {
+                    setRefreshTrigger((p) => p + 1);
+                  }}
+                />
+
+                <ProfileSettingsForm
+                  artist={artist}
+                  onSaved={() => {
+                    setRefreshTrigger((p) => p + 1);
+                  }}
+                />
+
+                <FinishedTracksManager artistId={artist.id} />
               </>
             )}
 
