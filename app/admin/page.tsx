@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import AdminPrivacyEditor from "@/components/AdminPrivacyEditor";
 
+type PlanTier = "free" | "plus" | "pro";
+
 type ProfileRow = {
   id: string;
   email: string | null;
@@ -12,7 +14,8 @@ type ProfileRow = {
   artist_slug: string | null;
   role: "artist" | "admin";
   status: "active" | "suspended";
-  plan: "free" | "pro";
+  plan?: PlanTier | null;
+  plan_tier?: PlanTier | null;
   created_at: string;
 };
 
@@ -164,9 +167,11 @@ export default function AdminDashboardPage() {
     await loadAllData();
   }
 
-  async function toggleUserPlan(userId: string, current: "free" | "pro") {
-    const next = current === "free" ? "pro" : "free";
-    await supabase.from("profiles").update({ plan: next }).eq("id", userId);
+  async function setUserPlanTier(userId: string, nextTier: PlanTier) {
+    await supabase
+      .from("profiles")
+      .update({ plan_tier: nextTier, plan: nextTier })
+      .eq("id", userId);
     await loadAllData();
   }
 
@@ -382,80 +387,115 @@ export default function AdminDashboardPage() {
         <section className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-xl sm:p-6">
           <h2 className="text-lg font-bold text-white">ניהול משתמשים ואמנים</h2>
           <div className="divide-y divide-zinc-800">
-            {profiles.map((p) => (
-              <div
-                key={p.id}
-                className="flex flex-col gap-3 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="font-bold text-white">
-                    {p.full_name || "ללא שם"}{" "}
-                    <span
-                      className="text-xs font-normal text-zinc-400"
-                      dir="ltr"
+            {profiles.map((p) => {
+              const currentTier: PlanTier =
+                (p.plan_tier as PlanTier) || (p.plan as PlanTier) || "free";
+
+              return (
+                <div
+                  key={p.id}
+                  className="flex flex-col gap-3 py-3.5 text-sm sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="font-bold text-white">
+                      {p.full_name || "ללא שם"}{" "}
+                      <span
+                        className="text-xs font-normal text-zinc-400"
+                        dir="ltr"
+                      >
+                        ({p.email || "ללא אימייל"}) · Slug:{" "}
+                        {p.artist_slug || "-"}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-xs text-zinc-400">
+                      תפקיד:{" "}
+                      <strong
+                        className={
+                          p.role === "admin"
+                            ? "text-purple-400"
+                            : "text-zinc-200"
+                        }
+                      >
+                        {p.role}
+                      </strong>{" "}
+                      · מסלול נוכחי:{" "}
+                      <strong
+                        className={
+                          currentTier === "pro"
+                            ? "text-amber-400"
+                            : currentTier === "plus"
+                              ? "text-emerald-400"
+                              : "text-zinc-400"
+                        }
+                      >
+                        {currentTier === "pro"
+                          ? "PRO (79 ₪)"
+                          : currentTier === "plus"
+                            ? "ביניים Plus (39 ₪)"
+                            : "רגיל Free (0 ₪)"}
+                      </strong>{" "}
+                      · סטטוס:{" "}
+                      <strong
+                        className={
+                          p.status === "active"
+                            ? "text-emerald-400"
+                            : "text-red-400"
+                        }
+                      >
+                        {p.status}
+                      </strong>
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="inline-flex rounded-xl border border-zinc-700 bg-zinc-950 p-1">
+                      {(
+                        [
+                          { id: "free", label: "רגיל Free" },
+                          { id: "plus", label: "ביניים Plus" },
+                          { id: "pro", label: "PRO" },
+                        ] as const
+                      ).map((tierOption) => (
+                        <button
+                          key={tierOption.id}
+                          type="button"
+                          onClick={() =>
+                            void setUserPlanTier(p.id, tierOption.id)
+                          }
+                          className={`rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+                            currentTier === tierOption.id
+                              ? tierOption.id === "pro"
+                                ? "bg-amber-500 text-zinc-950"
+                                : tierOption.id === "plus"
+                                  ? "bg-emerald-500 text-zinc-950"
+                                  : "bg-zinc-700 text-white"
+                              : "text-zinc-400 hover:text-white"
+                          }`}
+                        >
+                          {tierOption.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void toggleUserRole(p.id, p.role)}
+                      className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700 cursor-pointer"
                     >
-                      ({p.email}) · Slug: {p.artist_slug || "-"}
-                    </span>
-                  </p>
-                  <p className="mt-1 text-xs text-zinc-400">
-                    תפקיד:{" "}
-                    <strong
-                      className={
-                        p.role === "admin" ? "text-purple-400" : "text-zinc-200"
-                      }
+                      שנה ל-{p.role === "admin" ? "אמן" : "אדמין"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void toggleUserStatus(p.id, p.status)}
+                      className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700 cursor-pointer"
                     >
-                      {p.role}
-                    </strong>{" "}
-                    · מסלול:{" "}
-                    <strong
-                      className={
-                        p.plan === "pro" ? "text-amber-400" : "text-zinc-400"
-                      }
-                    >
-                      {p.plan === "pro" ? "PRO ⭐" : "Free"}
-                    </strong>{" "}
-                    · סטטוס:{" "}
-                    <strong
-                      className={
-                        p.status === "active"
-                          ? "text-emerald-400"
-                          : "text-red-400"
-                      }
-                    >
-                      {p.status}
-                    </strong>
-                  </p>
+                      {p.status === "active" ? "השעה חשבון" : "הפעל חשבון"}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void toggleUserPlan(p.id, p.plan || "free")}
-                    className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500/20 cursor-pointer"
-                  >
-                    {p.plan === "pro" ? "החזר ל-Free" : "שדרג ל-Pro ⭐"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void toggleUserRole(p.id, p.role)}
-                    className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700 cursor-pointer"
-                  >
-                    שנה ל-{p.role === "admin" ? "אמן" : "אדמין"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void toggleUserPlan(p.id, p.plan || "free")}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void toggleUserStatus(p.id, p.status)}
-                    className="rounded-xl border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-700 cursor-pointer"
-                  >
-                    {p.status === "active" ? "השעה חשבון" : "הפעל חשבון"}
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
