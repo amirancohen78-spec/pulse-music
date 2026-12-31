@@ -121,62 +121,59 @@ export function Navbar() {
             PULSE MUSIC
           </Link>
 
-          <div className="hidden items-center gap-2 sm:flex lg:gap-3">
-            <Link
-              href="/discover"
-              onClick={closeMenus}
-              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition lg:text-sm ${
-                pathname === "/discover"
-                  ? "bg-purple-600 text-white"
-                  : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
-              }`}
-            >
-              גלה אמנים 🎧
-            </Link>
+          {userEmail && (
+            <div className="hidden items-center gap-2 sm:flex lg:gap-3">
+              <Link
+                href="/discover"
+                onClick={closeMenus}
+                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition lg:text-sm ${
+                  pathname === "/discover"
+                    ? "bg-purple-600 text-white"
+                    : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                }`}
+              >
+                גלה אמנים
+              </Link>
 
-            <Link
-              href="/gigs"
-              onClick={closeMenus}
-              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold transition lg:text-sm ${
-                pathname === "/gigs"
-                  ? "bg-emerald-500 text-zinc-950"
-                  : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
-              }`}
-            >
-              לוח נגנים 🎸
-            </Link>
+              <Link
+                href="/gigs"
+                onClick={closeMenus}
+                className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition lg:text-sm ${
+                  pathname === "/gigs"
+                    ? "bg-emerald-500 text-zinc-950"
+                    : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                }`}
+              >
+                לוח נגנים
+              </Link>
 
-            {userEmail && (
-              <>
-                <Link
-                  href="/studio"
-                  onClick={closeMenus}
-                  className={`hidden whitespace-nowrap rounded-lg px-3 py-1.5 text-xs transition lg:inline-block lg:text-sm ${
-                    pathname === "/studio"
-                      ? "bg-emerald-500 font-bold text-zinc-950 shadow-md shadow-emerald-500/20"
-                      : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
-                  }`}
-                >
-                  סטודיו (4 שירים)
-                </Link>
+              <Link
+                href="/studio"
+                onClick={closeMenus}
+                className={`hidden whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition lg:inline-block lg:text-sm ${
+                  pathname === "/studio"
+                    ? "bg-emerald-500 font-bold text-zinc-950 shadow-md shadow-emerald-500/20"
+                    : "text-zinc-300 hover:bg-zinc-900 hover:text-white"
+                }`}
+              >
+                סטודיו (4 שירים)
+              </Link>
 
-                <Link
-                  href="/studio/makeover"
-                  onClick={closeMenus}
-                  className={`hidden items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs transition lg:inline-flex lg:text-sm ${
-                    pathname === "/studio/makeover"
-                      ? "bg-purple-600 font-bold text-white shadow-md shadow-purple-500/20"
-                      : "border border-purple-500/25 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 hover:text-white"
-                  }`}
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Makeover AI</span>
-                </Link>
-              </>
-            )}
-          </div>
+              <Link
+                href="/studio/makeover"
+                onClick={closeMenus}
+                className={`hidden items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition lg:inline-flex lg:text-sm ${
+                  pathname === "/studio/makeover"
+                    ? "bg-purple-600 font-bold text-white shadow-md shadow-purple-500/20"
+                    : "border border-purple-500/25 bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 hover:text-white"
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Makeover AI</span>
+              </Link>
+            </div>
+          )}
         </div>
-        {/* אינדיקציית משתמש מחובר + תפריט פרופיל נפתח */}
         <div className="flex items-center gap-2.5">
           {userEmail ? (
             <>
@@ -197,7 +194,7 @@ export function Navbar() {
                     </span>
                     <span className="text-[10px] font-medium text-emerald-400">
                       מחובר ·{" "}
-                      {planTier === "pro" ? "PRO ⭐" : planTier.toUpperCase()}
+                      {planTier === "pro" ? "PRO" : planTier.toUpperCase()}
                     </span>
                   </div>
                   <ChevronDown
@@ -282,14 +279,8 @@ export function Navbar() {
           ) : (
             <div className="flex items-center gap-2">
               <Link
-                href="/privacy"
-                className="rounded-lg px-2.5 py-1.5 text-xs text-zinc-400 hover:text-white sm:hidden"
-              >
-                מדיניות
-              </Link>
-              <Link
                 href="/login"
-                className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-400"
+                className="rounded-full bg-emerald-500 px-5 py-2 text-xs font-black text-zinc-950 shadow-md shadow-emerald-500/20 transition hover:bg-emerald-400"
               >
                 התחברות / הרשמה
               </Link>
@@ -298,7 +289,6 @@ export function Navbar() {
         </div>
       </nav>
 
-      {/* תפריט נפתח למובייל / טאבלט */}
       {mobileOpen && userEmail && (
         <div className="space-y-2 border-t border-zinc-800 bg-zinc-950 px-4 py-4 lg:hidden">
           <div className="mb-2 flex items-center justify-between rounded-xl border border-zinc-800 bg-zinc-900/60 p-3">
@@ -317,14 +307,14 @@ export function Navbar() {
             onClick={() => setMobileOpen(false)}
             className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-white"
           >
-            גלה אמנים 🎧
+            גלה אמנים
           </Link>
           <Link
             href="/gigs"
             onClick={() => setMobileOpen(false)}
             className="block rounded-lg bg-zinc-900 px-3 py-2.5 text-sm font-medium text-purple-300"
           >
-            לוח נגנים והופעות 🎸
+            לוח נגנים והופעות
           </Link>
           <Link
             href="/dashboard"
@@ -345,7 +335,7 @@ export function Navbar() {
             onClick={() => setMobileOpen(false)}
             className="block rounded-lg border border-purple-500/30 bg-purple-950/60 px-3 py-2.5 text-sm font-bold text-purple-300"
           >
-            Mix &amp; Melody Makeover AI ✨
+            Mix &amp; Melody Makeover AI
           </Link>
           <Link
             href="/settings"
