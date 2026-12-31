@@ -15,6 +15,8 @@ import {
   RefreshCw,
   Users,
   Fingerprint,
+  Music,
+  Sparkles,
 } from "lucide-react";
 import Link from "next/link";
 import AiStudioAnalyzer from "@/components/AiStudioAnalyzer";
@@ -36,6 +38,7 @@ import { ArtistCalendarWidget } from "@/components/ArtistCalendarWidget";
 import { TeaserVideoGenerator } from "@/components/TeaserVideoGenerator";
 import { CollabBoard } from "@/components/CollabBoard";
 import MixMelodyMakeoverStudio from "@/components/MixMelodyMakeoverStudio";
+import { TierGate } from "@/components/TierGate";
 
 interface Artist {
   id: string;
@@ -81,6 +84,7 @@ export default function DashboardPage() {
   const [creating, setCreating] = useState(false);
   const [activeCategory, setActiveCategory] =
     useState<DashboardCategory>("overview");
+
   const handleManualRefresh = () => {
     setIsRefreshing(true);
     setRefreshTrigger((p) => p + 1);
@@ -367,26 +371,6 @@ export default function DashboardPage() {
           >
             {activeCategory === "overview" && (
               <>
-                <PulseInbox
-                  artistId={artist.id}
-                  totalViews={campaigns.reduce(
-                    (sum, c) => sum + (c.views || 0),
-                    0,
-                  )}
-                  totalOutbound={campaigns.reduce(
-                    (sum, c) =>
-                      sum +
-                      Object.entries(c).reduce(
-                        (s, [k, v]) =>
-                          k.includes("click") && typeof v === "number"
-                            ? s + v
-                            : s,
-                        0,
-                      ),
-                    0,
-                  )}
-                />
-
                 <PulseCard
                   views24h={pulseStats.views24h}
                   hookPlays24h={pulseStats.hookPlays24h}
@@ -448,6 +432,28 @@ export default function DashboardPage() {
                 </div>
               </>
             )}
+
+            {activeCategory === "inbox" && (
+              <PulseInbox
+                artistId={artist.id}
+                totalViews={campaigns.reduce(
+                  (sum, c) => sum + (c.views || 0),
+                  0,
+                )}
+                totalOutbound={campaigns.reduce(
+                  (sum, c) =>
+                    sum +
+                    Object.entries(c).reduce(
+                      (s, [k, v]) =>
+                        k.includes("click") && typeof v === "number"
+                          ? s + v
+                          : s,
+                      0,
+                    ),
+                  0,
+                )}
+              />
+            )}
             {activeCategory === "campaigns" && (
               <>
                 <form
@@ -507,27 +513,65 @@ export default function DashboardPage() {
 
             {activeCategory === "ai_studio" && (
               <>
-                <MixMelodyMakeoverStudio
-                  artistId={artist.id}
-                  artistName={artist.artist_name}
-                />
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-amber-500/30 bg-gradient-to-l from-amber-500/10 via-zinc-900 to-zinc-950 p-5 shadow-xl">
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-3 py-0.5 text-[11px] font-black text-amber-300">
+                      <Sparkles className="w-3 h-3" />
+                      <span>PRO STUDIO · לכותבים ומלחינים</span>
+                    </span>
+                    <h2 className="text-lg font-black text-white">
+                      מלחין ומפיק סקיצות ממלל
+                    </h2>
+                    <p className="text-xs text-zinc-400">
+                      הדבק מילות שיר וקבל מהלך אקורדים, מנגינת פזמון, הקלטת שירה
+                      חיה וייצוא קובץ WAV.
+                    </p>
+                  </div>
+                  <Link
+                    href="/studio/sketch"
+                    className="inline-flex items-center gap-2 rounded-full bg-amber-500 hover:bg-amber-400 px-5 py-2.5 text-xs font-black text-zinc-950 shadow-lg transition"
+                  >
+                    <Music className="w-4 h-4" />
+                    <span>פתח אולפן סקיצות</span>
+                  </Link>
+                </div>
+
+                <TierGate
+                  requiredTier="pro"
+                  featureName="Mix & Melody Makeover AI"
+                  featureDescription="ניתוח אודיו חכם, שיפור מיקס בזמן אמת וייצוא קבצי אולפן WAV זמינים למנויי PULSE PRO."
+                >
+                  <MixMelodyMakeoverStudio
+                    artistId={artist.id}
+                    artistName={artist.artist_name}
+                  />
+                </TierGate>
+
                 <AiStudioAnalyzer
                   artistId={artist.id}
                   artistName={artist.artist_name}
                   artistSlug={artist.artist_slug}
                   onCampaignCreated={() => setRefreshTrigger((p) => p + 1)}
                 />
-                <TeaserVideoGenerator
-                  artistId={artist.id}
-                  artistName={artist.artist_name}
-                  defaultCoverUrl={artist.cover_url}
-                />
+
+                <TierGate
+                  requiredTier="plus"
+                  featureName="מחולל עטיפות וקליפ טיזר AI"
+                  featureDescription="יצירת עטיפות אלבום וקליפים קצרים לרשתות זמינה החל ממסלול ביניים Plus (39 ₪) ומעלה."
+                >
+                  <TeaserVideoGenerator
+                    artistId={artist.id}
+                    artistName={artist.artist_name}
+                    defaultCoverUrl={artist.cover_url}
+                  />
+                </TierGate>
 
                 <AIReleaseDoctor artistName={artist.artist_name} />
 
                 <DistributionGuides />
               </>
             )}
+
             {activeCategory === "community" && (
               <>
                 <CollabBoard

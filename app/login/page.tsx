@@ -10,12 +10,17 @@ import {
   Fingerprint,
   Loader2,
   ArrowRight,
+  UserPlus,
+  LogIn,
+  User,
 } from "lucide-react";
 import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [authTab, setAuthTab] = useState<"login" | "signup">("login");
   const [mode, setMode] = useState<"password" | "sms">("password");
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [phone, setPhone] = useState("");
@@ -23,10 +28,13 @@ export default function LoginPage() {
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
   const handlePasswordLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setErrorMsg("");
+    setSuccessMsg("");
 
     const { error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
@@ -40,6 +48,49 @@ export default function LoginPage() {
     }
 
     router.push("/dashboard");
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setErrorMsg("");
+    setSuccessMsg("");
+
+    const cleanName = fullName.trim();
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: {
+          full_name: cleanName,
+        },
+      },
+    });
+
+    if (error) {
+      setErrorMsg("שגיאה ביצירת החשבון: " + error.message);
+      setLoading(false);
+      return;
+    }
+
+    if (data.user) {
+      await supabase.from("profiles").upsert({
+        id: data.user.id,
+        full_name: cleanName || email.split("@")[0],
+        plan_tier: "free",
+      });
+    }
+
+    if (data.session) {
+      router.push("/dashboard");
+      return;
+    }
+
+    setSuccessMsg(
+      "החשבון נוצר בהצלחה! בדוק את תיבת המייל לאימות או התחבר כעת.",
+    );
+    setAuthTab("login");
+    setLoading(false);
   };
 
   const handleBiometricLogin = async () => {
@@ -126,83 +177,95 @@ export default function LoginPage() {
   };
   return (
     <main
-      className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center px-4"
+      className="relative min-h-screen overflow-hidden bg-zinc-950 text-white flex flex-col items-center justify-center px-4 py-10"
       dir="rtl"
     >
-      <div className="w-full max-w-md rounded-3xl bg-zinc-900 border border-zinc-800 p-6 md:p-8 shadow-2xl space-y-6">
+      <div className="pointer-events-none absolute -top-32 right-1/4 h-72 w-72 rounded-full bg-purple-600/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-emerald-500/15 blur-3xl" />
+
+      <div className="relative w-full max-w-md rounded-3xl bg-zinc-900/85 backdrop-blur-xl border border-zinc-800 p-6 md:p-8 shadow-2xl space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-emerald-400 font-bold text-lg">
             <Lock className="w-5 h-5" />
-            <span>כניסה לדשבורד Pulse Music</span>
+            <span>Pulse Music ID</span>
           </div>
           <Link
             href="/"
             className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1"
           >
-            <span>חזרה</span>
+            <span>חזרה לדף הבית</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
-        <button
-          type="button"
-          onClick={handleBiometricLogin}
-          disabled={loading}
-          className="w-full py-3.5 px-4 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-emerald-500/40 text-emerald-400 font-bold text-sm flex items-center justify-center gap-2.5 transition cursor-pointer disabled:opacity-50"
-        >
-          <Fingerprint className="w-5 h-5" />
-          <span>כניסה מהירה עם טביעת אצבע / Face ID</span>
-        </button>
-
-        <div className="relative flex py-1 items-center">
-          <div className="flex-grow border-t border-zinc-800" />
-          <span className="flex-shrink mx-3 text-xs text-zinc-500">
-            או באמצעות
-          </span>
-          <div className="flex-grow border-t border-zinc-800" />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-zinc-950 border border-zinc-800">
+        <div className="grid grid-cols-2 gap-1.5 rounded-full bg-zinc-950 p-1.5 border border-zinc-800">
           <button
             type="button"
             onClick={() => {
+              setAuthTab("login");
+              setErrorMsg("");
+              setSuccessMsg("");
+            }}
+            className={`py-2.5 rounded-full text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              authTab === "login"
+                ? "bg-gradient-to-l from-purple-600 to-emerald-500 text-white shadow-md"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            <span>התחברות</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAuthTab("signup");
               setMode("password");
               setErrorMsg("");
+              setSuccessMsg("");
             }}
-            className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              mode === "password"
-                ? "bg-emerald-500 text-zinc-950"
+            className={`py-2.5 rounded-full text-xs font-black flex items-center justify-center gap-1.5 transition cursor-pointer ${
+              authTab === "signup"
+                ? "bg-gradient-to-l from-purple-600 to-emerald-500 text-white shadow-md"
                 : "text-zinc-400 hover:text-white"
             }`}
           >
-            <Mail className="w-3.5 h-3.5" />
-            <span>מייל וסיסמה</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("sms");
-              setErrorMsg("");
-            }}
-            className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
-              mode === "sms"
-                ? "bg-emerald-500 text-zinc-950"
-                : "text-zinc-400 hover:text-white"
-            }`}
-          >
-            <Phone className="w-3.5 h-3.5" />
-            <span>קוד אימות SMS</span>
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>הרשמה חדשה</span>
           </button>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
+          <div className="p-3 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs">
             {errorMsg}
           </div>
         )}
 
-        {mode === "password" ? (
-          <form onSubmit={handlePasswordLogin} className="space-y-4">
+        {successMsg && (
+          <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
+            {successMsg}
+          </div>
+        )}
+
+        {authTab === "signup" ? (
+          <form onSubmit={handleSignUp} className="space-y-4">
+            <div>
+              <label className="block text-xs text-zinc-400 mb-1">
+                שם מלא / שם אמן
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 text-zinc-500 absolute right-3.5 top-3" />
+                <input
+                  type="text"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="לדוגמה: עמירן כהן"
+                  className="w-full pr-10 pl-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white"
+                />
+              </div>
+            </div>
+
             <div>
               <label className="block text-xs text-zinc-400 mb-1">אימייל</label>
               <input
@@ -211,15 +274,19 @@ export default function LoginPage() {
                 dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="amirancohen78@gmail.com"
+                placeholder="artist@example.com"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
               />
             </div>
+
             <div>
-              <label className="block text-xs text-zinc-400 mb-1">סיסמה</label>
+              <label className="block text-xs text-zinc-400 mb-1">
+                בחר סיסמה (לפחות 6 תווים)
+              </label>
               <input
                 type="password"
                 required
+                minLength={6}
                 dir="ltr"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -227,66 +294,161 @@ export default function LoginPage() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
               />
             </div>
+
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+              className="w-full py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>התחבר לדשבורד</span>
-            </button>
-          </form>
-        ) : !otpSent ? (
-          <form onSubmit={handleSendSms} className="space-y-4">
-            <div>
-              <label className="block text-xs text-zinc-400 mb-1">
-                מספר טלפון נייד
-              </label>
-              <input
-                type="tel"
-                required
-                dir="ltr"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="050-0000000"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>שלח קוד ב-SMS</span>
+              <span>צור חשבון אמן בחינם</span>
             </button>
           </form>
         ) : (
-          <form onSubmit={handleVerifySms} className="space-y-4">
-            <div>
-              <label className="block text-xs text-zinc-400 mb-1">
-                הזן את הקוד בן 6 הספרות שנשלח אליך
-              </label>
-              <input
-                type="text"
-                required
-                dir="ltr"
-                maxLength={6}
-                value={otpCode}
-                onChange={(e) => setOtpCode(e.target.value)}
-                placeholder="123456"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-center text-lg tracking-widest text-white"
-              />
-            </div>
+          <>
             <button
-              type="submit"
+              type="button"
+              onClick={handleBiometricLogin}
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+              className="w-full py-3 px-4 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-emerald-500/40 text-emerald-400 font-bold text-sm flex items-center justify-center gap-2.5 transition cursor-pointer disabled:opacity-50"
             >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              <span>אמת והיכנס</span>
+              <Fingerprint className="w-5 h-5" />
+              <span>כניסה מהירה עם טביעת אצבע / Face ID</span>
             </button>
-          </form>
+
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-zinc-800" />
+              <span className="flex-shrink mx-3 text-xs text-zinc-500">
+                או באמצעות
+              </span>
+              <div className="flex-grow border-t border-zinc-800" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-zinc-950 border border-zinc-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("password");
+                  setErrorMsg("");
+                }}
+                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                  mode === "password"
+                    ? "bg-emerald-500 text-zinc-950"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>מייל וסיסמה</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("sms");
+                  setErrorMsg("");
+                }}
+                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                  mode === "sms"
+                    ? "bg-emerald-500 text-zinc-950"
+                    : "text-zinc-400 hover:text-white"
+                }`}
+              >
+                <Phone className="w-3.5 h-3.5" />
+                <span>קוד אימות SMS</span>
+              </button>
+            </div>
+
+            {mode === "password" ? (
+              <form onSubmit={handlePasswordLogin} className="space-y-4">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    אימייל
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    dir="ltr"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="amirancohen78@gmail.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    סיסמה
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    dir="ltr"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>התחבר לדשבורד</span>
+                </button>
+              </form>
+            ) : !otpSent ? (
+              <form onSubmit={handleSendSms} className="space-y-4">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    מספר טלפון נייד
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    dir="ltr"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="050-0000000"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white text-left"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>שלח קוד ב-SMS</span>
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifySms} className="space-y-4">
+                <div>
+                  <label className="block text-xs text-zinc-400 mb-1">
+                    הזן את הקוד בן 6 הספרות שנשלח אליך
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    dir="ltr"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    placeholder="123456"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-center text-lg tracking-widest text-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                >
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>אמת והיכנס</span>
+                </button>
+              </form>
+            )}
+          </>
         )}
       </div>
     </main>
