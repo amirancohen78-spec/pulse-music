@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Music2 } from "lucide-react";
+import { Loader2, Music2, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getArtistTracks } from "@/lib/tracks";
 import { TrackAudioTags } from "@/lib/types";
@@ -96,7 +96,7 @@ export function ArtistTrackCatalog({
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-8 text-xs text-zinc-400">
+      <div className="flex items-center justify-center gap-2 rounded-3xl border border-zinc-800 bg-zinc-900/60 py-10 text-xs text-zinc-400">
         <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
         <span>טוען תיוג אקורדים וכלי נגינה...</span>
       </div>
@@ -106,12 +106,29 @@ export function ArtistTrackCatalog({
   if (tracks.length === 0) return null;
 
   return (
-    <section dir="rtl" className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Music2 className="h-5 w-5 text-emerald-400" />
-        <h2 className="text-lg font-black text-white">
-          תיוג אקורדים, קצב וכלי נגינה ({tracks.length})
-        </h2>
+    <section
+      dir="rtl"
+      className="relative overflow-hidden rounded-3xl border border-zinc-800/90 bg-gradient-to-b from-zinc-900/80 via-zinc-900/60 to-zinc-950/90 p-5 sm:p-7 shadow-2xl backdrop-blur-xl space-y-5"
+    >
+      {/* הילת אור עדינה בפינת הכרטיס */}
+      <div className="pointer-events-none absolute -top-24 -left-24 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
+
+      {/* כותרת ה-Card הראשי */}
+      <div className="relative flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+            <Music2 className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="inline-flex items-center gap-1 text-[11px] font-bold text-purple-300">
+              <Sparkles className="h-3 w-3" />
+              <span>PULSE MUSIC · ארכיון מוזיקלי</span>
+            </div>
+            <h2 className="text-lg sm:text-xl font-black text-white">
+              רפרטואר, אקורדים וכלי נגינה ({tracks.length})
+            </h2>
+          </div>
+        </div>
       </div>
 
       <ArtistTagStats tracks={tracks} />
