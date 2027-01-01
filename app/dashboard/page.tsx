@@ -41,6 +41,7 @@ import { TeaserVideoGenerator } from "@/components/TeaserVideoGenerator";
 import { CollabBoard } from "@/components/CollabBoard";
 import MixMelodyMakeoverStudio from "@/components/MixMelodyMakeoverStudio";
 import { TierGate } from "@/components/TierGate";
+import { TrackTagGeneratorForm } from "@/components/TrackTagGeneratorForm";
 
 interface Artist {
   id: string;
@@ -570,6 +571,11 @@ export default function DashboardPage() {
                     artistName={artist.artist_name}
                   />
                 </TierGate>
+                <TrackTagGeneratorForm
+                  artistId={artist.id}
+                  artistSlug={artist.artist_slug}
+                  onCreated={() => setRefreshTrigger((p) => p + 1)}
+                />
 
                 <AiStudioAnalyzer
                   artistId={artist.id}
