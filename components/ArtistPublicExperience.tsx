@@ -1,4 +1,5 @@
 "use client";
+
 import { TourDates } from "./TourDates";
 import { TrackGallery } from "./TrackGallery";
 import { VipFanPass } from "./VipFanPass";
@@ -38,7 +39,6 @@ interface ArtistPublicExperienceProps {
     hook_preview_url?: string | null;
     tour_shows?: React.ComponentProps<typeof TourDates>["shows"] | null;
   };
-
   artistName: string;
   artistBio: string;
   coverUrl: string | null;
@@ -97,10 +97,12 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        if (!artistRecord.user_id || data.user.id === artistRecord.user_id) {
-          setIsOwner(true);
-        }
+      if (
+        data?.user &&
+        artistRecord.user_id &&
+        data.user.id === artistRecord.user_id
+      ) {
+        setIsOwner(true);
       }
     });
   }, [artistRecord.user_id]);
@@ -144,13 +146,13 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
   ];
 
   const defaultCover = coverUrl || "https://unsplash.com";
+
   return (
     <div
       dir="rtl"
       style={{ background: theme.radialCss }}
       className="min-h-screen text-white pb-28"
     >
-      {/* סרגל ניהול מהיר לאמן/אדמין מחובר */}
       {isOwner && (
         <div className="bg-zinc-950/90 border-b border-zinc-800 px-4 py-2.5 sticky top-0 z-40 backdrop-blur-md">
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -169,7 +171,6 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
         </div>
       )}
 
-      {/* כותרת אמן ותמונת פרופיל */}
       <section className="mx-auto max-w-2xl space-y-4 px-6 pt-10 pb-6 text-center">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -195,7 +196,6 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
           </p>
         )}
 
-        {/* קישורים מהירים לרשתות */}
         <div className="flex flex-wrap justify-center gap-2 pt-2 text-xs">
           {(artistRecord.spotify_url || socials.spotify) && (
             <a
@@ -250,8 +250,6 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
           )}
         </div>
       </section>
-
-      {/* תפריט קטגוריות ממורכז וסימטרי */}
       <div className="max-w-2xl mx-auto px-4 mb-6">
         <nav className="flex flex-wrap justify-center gap-2 p-2 rounded-3xl bg-zinc-900/85 backdrop-blur-md border border-zinc-800 shadow-xl">
           {categories.map((cat) => {
@@ -276,9 +274,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
         </nav>
       </div>
 
-      {/* תוכן הקטגוריה הנבחרת — כולו ממורכז באותו ציר ובאותו רוחב */}
       <main className="max-w-2xl mx-auto px-4 space-y-6">
-        {/* קטגוריה 1: השקה והאזנה */}
         {activeCategory === "music" && (
           <>
             {artistRecord.hook_preview_url && (
@@ -299,27 +295,31 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
               isOwner={isOwner}
             />
 
-            <PreSaveCampaign
-              artistName={artistName}
-              trackTitle={artistRecord.presave_track_title || "הסינגל החדש"}
-              coverUrl={defaultCover}
-              releaseDate={
-                artistRecord.presave_release_date || "2027-01-15T20:00:00"
-              }
-              spotifyPreSaveUrl={
-                artistRecord.spotify_url || "https://spotify.com"
-              }
-              appleMusicPreSaveUrl={
-                artistRecord.apple_music_url || "https://apple.com"
-              }
-              onTrackEvent={trackEvent}
-              onFanSubscribe={async (contact, type) => {
-                trackEvent("fan_subscribe", {
-                  fan_contact: contact,
-                  contact_type: type,
-                });
-              }}
-            />
+            {(artistRecord.release_mode === "pre_save" ||
+              Boolean(artistRecord.presave_track_title) ||
+              Boolean(artistRecord.presave_release_date)) && (
+              <PreSaveCampaign
+                artistName={artistName}
+                trackTitle={artistRecord.presave_track_title || "הסינגל החדש"}
+                coverUrl={defaultCover}
+                releaseDate={
+                  artistRecord.presave_release_date || "2027-01-15T20:00:00"
+                }
+                spotifyPreSaveUrl={
+                  artistRecord.spotify_url || "https://spotify.com"
+                }
+                appleMusicPreSaveUrl={
+                  artistRecord.apple_music_url || "https://apple.com"
+                }
+                onTrackEvent={trackEvent}
+                onFanSubscribe={async (contact, type) => {
+                  trackEvent("fan_subscribe", {
+                    fan_contact: contact,
+                    contact_type: type,
+                  });
+                }}
+              />
+            )}
 
             {campaign && variants && variants.length > 0 && !campaignHidden && (
               <div
@@ -329,7 +329,7 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
                   <div className="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 text-xs">
                     <span className="font-bold text-zinc-300">
                       {campaignHidden
-                        ? "📦 קמפיין הצבעה זה בארכיון (מוסתר מהקהל)"
+                        ? "קמפיין הצבעה זה בארכיון (מוסתר מהקהל)"
                         : "ניהול קמפיין הצבעה"}
                     </span>
                     <div className="flex items-center gap-2">
@@ -369,7 +369,6 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
           </>
         )}
 
-        {/* קטגוריה 2: הופעות */}
         {activeCategory === "tour" && (
           <TourDates
             artistName={artistName}
@@ -378,24 +377,34 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
           />
         )}
 
-        {/* קטגוריה 3: מילים וסטורי */}
-        {activeCategory === "lyrics" && (
-          <LyricsStoryCard
-            artistName={artistName}
-            trackTitle={
-              artistRecord.lyrics_track_title ||
-              artistRecord.presave_track_title ||
-              "הסינגל החדש"
-            }
-            lyrics={
-              artistRecord.lyrics_text ||
-              `כל הלילה העיר הזאת לא נרדמת\nואני מחפש את השקט בתוך הרעש\nעוד צעד אחד קדימה אל האור\nהמנגינה הזאת תיקח אותנו רחוק`
-            }
-            onTrackEvent={trackEvent}
-          />
-        )}
+        {activeCategory === "lyrics" &&
+          (artistRecord.lyrics_text?.trim() ? (
+            <LyricsStoryCard
+              artistName={artistName}
+              trackTitle={
+                artistRecord.lyrics_track_title ||
+                artistRecord.presave_track_title ||
+                artistName
+              }
+              lyrics={artistRecord.lyrics_text}
+              onTrackEvent={trackEvent}
+            />
+          ) : (
+            <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-8 text-center space-y-3">
+              <p className="text-sm font-bold text-zinc-300">
+                טרם פורסמו מילות שירים בעמוד של {artistName}.
+              </p>
+              {isOwner && (
+                <Link
+                  href="/dashboard"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-black text-zinc-950 hover:bg-emerald-400 transition"
+                >
+                  <span>הוסף מילים וסטורי בדשבורד</span>
+                </Link>
+              )}
+            </div>
+          ))}
 
-        {/* קטגוריה 4: קהילה ושגרירים */}
         {activeCategory === "community" && (
           <>
             <VipFanPass
@@ -420,7 +429,6 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
           </>
         )}
 
-        {/* קטגוריה 5: תיק עיתונות דיגיטלי (EPK) */}
         {activeCategory === "epk" && (
           <ArtistEPK
             artistName={artistName}
@@ -450,7 +458,6 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
         )}
       </main>
 
-      {/* כפתור וואטסאפ צף למעריצים */}
       {(artistRecord.whatsapp_phone || artistRecord.whatsapp_community_url) && (
         <WhatsAppQuickButton
           artistName={artistName}
