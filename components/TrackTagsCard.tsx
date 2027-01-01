@@ -1,0 +1,215 @@
+"use client";
+
+import { useState } from "react";
+import {
+  CheckCircle2,
+  Clock,
+  Guitar,
+  Layers,
+  Music,
+  Pin,
+  Sparkles,
+} from "lucide-react";
+import { TrackAudioTags } from "@/lib/types";
+import { verifyAndPinTrackTags } from "@/app/actions/track-tags";
+
+interface TrackTagsCardProps {
+  track: TrackAudioTags;
+  canEdit?: boolean;
+  artistSlug?: string;
+  onVerified?: () => void;
+}
+
+export function TrackTagsCard({
+  track,
+  canEdit = false,
+  artistSlug,
+  onVerified,
+}: TrackTagsCardProps) {
+  const [verifying, setVerifying] = useState(false);
+  const [verified, setVerified] = useState(track.is_verified);
+
+  async function handleVerify() {
+    setVerifying(true);
+    try {
+      await verifyAndPinTrackTags(
+        track.id,
+        {
+          bpm: track.bpm,
+          musicalKey: track.musical_key,
+          timeSignature: track.time_signature,
+          leadInstruments: track.lead_instruments,
+          secondaryInstruments: track.secondary_instruments,
+          chordProgression: track.chord_progression,
+          sections: track.sections,
+        },
+        artistSlug,
+      );
+      setVerified(true);
+      onVerified?.();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "שגיאה באימות התגיות");
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  return (
+    <article
+      dir="rtl"
+      className="rounded-3xl border border-zinc-800/90 bg-zinc-900/75 backdrop-blur-md p-5 sm:p-6 shadow-xl space-y-5"
+    >
+      {/* כותרת השיר ותגית אימות */}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800/80 pb-4">
+        <div>
+          <h3 className="text-xl font-black text-white">{track.title}</h3>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+            {track.bpm && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-zinc-950 border border-zinc-800 px-2.5 py-0.5 font-bold text-emerald-400">
+                <Clock className="h-3 w-3" />
+                <span>{track.bpm} BPM</span>
+              </span>
+            )}
+            {track.musical_key && (
+              <span
+                dir="ltr"
+                className="inline-flex items-center gap-1 rounded-full bg-zinc-950 border border-zinc-800 px-2.5 py-0.5 font-bold text-purple-300"
+              >
+                <Music className="h-3 w-3" />
+                <span>Key: {track.musical_key}</span>
+              </span>
+            )}
+            <span
+              dir="ltr"
+              className="rounded-full bg-zinc-950 border border-zinc-800 px-2.5 py-0.5 font-semibold text-zinc-400"
+            >
+              {track.time_signature || "4/4"}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {verified ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3 py-1 text-xs font-extrabold text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>מאומת ונעוץ</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>תיוג AI אוטומטי</span>
+            </span>
+          )}
+
+          {canEdit && !verified && (
+            <button
+              type="button"
+              disabled={verifying}
+              onClick={() => void handleVerify()}
+              className="inline-flex items-center gap-1 rounded-full bg-emerald-500 hover:bg-emerald-400 px-3 py-1 text-xs font-black text-zinc-950 transition cursor-pointer disabled:opacity-50"
+            >
+              <Pin className="h-3 w-3" />
+              <span>{verifying ? "נועל..." : "אמת ונעץ"}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* כלים מובילים ושכבות משנה */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+            <Guitar className="h-3.5 w-3.5 text-emerald-400" />
+            <span>כלים מובילים (Lead)</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {track.lead_instruments.map((inst) => (
+              <span
+                key={inst}
+                className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300"
+              >
+                {inst}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
+            <Layers className="h-3.5 w-3.5 text-purple-400" />
+            <span>כלי ליווי ושכבות (Secondary)</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {track.secondary_instruments.map((inst) => (
+              <span
+                key={inst}
+                className="rounded-full border border-zinc-800 bg-zinc-950 px-3 py-1 text-xs font-medium text-zinc-300"
+              >
+                {inst}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* מהלך אקורדים מרכזי */}
+      {track.chord_progression.length > 0 && (
+        <div className="space-y-2">
+          <span className="block text-xs font-bold text-zinc-300">
+            אקורדים מרכזיים בשיר
+          </span>
+          <div className="flex flex-wrap gap-2" dir="ltr">
+            {track.chord_progression.map((chord) => (
+              <span
+                key={chord}
+                className="rounded-xl border border-purple-500/30 bg-purple-500/10 px-3 py-1 font-mono text-xs font-black text-purple-200"
+              >
+                {chord}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* פירוט לפי מקטעי השיר */}
+      {track.sections.length > 0 && (
+        <div className="space-y-2.5 border-t border-zinc-800/80 pt-4">
+          <span className="block text-xs font-bold text-zinc-300">
+            חלוקה לפי מקטעים ומהלכים
+          </span>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {track.sections.map((section, idx) => (
+              <div
+                key={`${section.name}-${idx}`}
+                className="rounded-2xl border border-zinc-800/80 bg-zinc-950/75 p-3.5 space-y-2"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-white">
+                    {section.name}
+                  </span>
+                  <span
+                    dir="ltr"
+                    className="rounded-lg bg-purple-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-purple-300"
+                  >
+                    {section.chords.join(" · ")}
+                  </span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-zinc-400">
+                  <strong className="text-zinc-300">מוביל:</strong>{" "}
+                  {section.leadInstruments.join(", ")}
+                  {section.secondaryInstruments.length > 0 && (
+                    <>
+                      {" · "}
+                      <strong className="text-zinc-300">רקע:</strong>{" "}
+                      {section.secondaryInstruments.join(", ")}
+                    </>
+                  )}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}

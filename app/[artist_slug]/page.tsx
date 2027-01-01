@@ -3,6 +3,7 @@ import { getArtistTheme } from "@/lib/themes";
 import type { Metadata } from "next";
 import { ArtistPublicExperience } from "@/components/ArtistPublicExperience";
 import ArtistCommunityTabs from "@/components/ArtistCommunityTabs";
+import { ArtistTrackCatalog } from "@/components/ArtistTrackCatalog";
 
 export const dynamic = "force-dynamic";
 
@@ -58,14 +59,12 @@ export default async function ArtistLandingPage({
   const resolvedSearch = await searchParams;
   const cleanSlug = decodeURIComponent(artist_slug).trim().toLowerCase();
 
-  // 1. שליפת פרופיל קיים
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")
     .ilike("artist_slug", cleanSlug)
     .maybeSingle();
 
-  // 2. שליפת נתוני האמן המלאים מטבלת artists (לפי slug או לפי user_id כגיבוי)
   let { data: artistRecord } = await supabase
     .from("artists")
     .select("*")
@@ -99,7 +98,6 @@ export default async function ArtistLandingPage({
   const socials = (profile?.social_links as Record<string, string>) || {};
   const theme = getArtistTheme(artistRecord.theme_color);
 
-  // 3. שליפת הקמפיין האחרון והשירים של האמן מתוך track_variants
   const { data: campaign } = profile?.id
     ? await supabase
         .from("campaigns")
@@ -134,7 +132,9 @@ export default async function ArtistLandingPage({
         rawSource={resolvedSearch.src ?? null}
         refBy={resolvedSearch.ref ?? null}
       />
-      <div className="max-w-3xl mx-auto px-4 pb-12">
+      <div className="max-w-3xl mx-auto px-4 pb-16 space-y-10">
+        <ArtistTrackCatalog artistId={artistRecord.id} artistSlug={cleanSlug} />
+
         <ArtistCommunityTabs
           artistSlug={cleanSlug}
           artistUserId={ownerId}
