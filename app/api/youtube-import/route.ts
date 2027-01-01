@@ -2,16 +2,19 @@ import { NextResponse } from "next/server";
 
 function extractYoutubeVideoId(rawUrl: string): string | null {
   try {
-    const normalized = rawUrl.trim().startsWith("http")
-      ? rawUrl.trim()
-      : `https://${rawUrl.trim()}`;
-    const parsed = new URL(normalized);
+    const trimmed = rawUrl.trim();
+    const withProtocol = trimmed.startsWith("http")
+      ? trimmed
+      : `https://${trimmed}`;
+    const parsed = new URL(withProtocol);
 
     if (parsed.hostname.includes("youtu.be")) {
-      return parsed.pathname.replace("/", "").split("/")[0] || null;
+      const seg = parsed.pathname.split("/").filter(Boolean)[0];
+      return seg || null;
     }
-    if (parsed.searchParams.get("v")) {
-      return parsed.searchParams.get("v");
+    const vParam = parsed.searchParams.get("v");
+    if (vParam) {
+      return vParam;
     }
     const parts = parsed.pathname.split("/").filter(Boolean);
     const markerIdx = parts.findIndex((p) => p === "shorts" || p === "embed");
@@ -35,42 +38,71 @@ export async function POST(req: Request) {
     }
 
     const videoId = extractYoutubeVideoId(url);
-    const cleanUrl = videoId ? `https://youtube.com{videoId}` : url.trim();
+    if (!videoId) {
+      return NextResponse.json(
+        { error: "לא זוהה מזהה סרטון תקין בקישור YouTube" },
+        { status: 400 },
+      );
+    }
 
-    const encodedUrl = encodeURIComponent(cleanUrl);
-    const endpoints = [
-      `https://youtube.com{encodedUrl}&format=json`,
-      `https://noembed.com{encodedUrl}`,
-    ];
+    const watchUrl = new URL("https://youtube.com");
+    watchUrl.searchParams.set("v", videoId);
 
-    for (const endpoint of endpoints) {
+    const ytOembed = new URL("https://youtube.com");
+    ytOembed.searchParams.set("url", watchUrl.toString());
+    ytOembed.searchParams.set("format", "json");
+
+    const noembedUrl = new URL("https://noembed.com");
+    noembedUrl.searchParams.set("url", watchUrl.toString());
+
+    const fallbackThumb = `https://ytimg.com{videoId}/hqdefault.jpg`;
+
+    for (const endpoint of [ytOembed.toString(), noembedUrl.toString()]) {
       try {
         const res = await fetch(endpoint, {
           headers: { "User-Agent": "Mozilla/5.0" },
         });
         if (res.ok) {
           const data = await res.json();
-          if (data && !data.error && (data.title || data.thumbnail_url)) {
-            const fallbackThumb = videoId
-              ? `https://ytimg.com{videoId}/hqdefault.jpg`
-              : null;
-
+          if (data && !data.error && data.title) {
             return NextResponse.json({
-              title: data.title || "",
+              title: data.title,
               author_name: data.author_name || "",
               thumbnail_url: data.thumbnail_url || fallbackThumb,
             });
           }
         }
       } catch {
-        // ממשיך לנקודת הקצה הבאה במקרה של כשל
+        // ממשיך לנקודת הקצה הבאה
       }
     }
 
-    return NextResponse.json(
-      { error: "לא ניתן היה לשאוב נתונים מהסרטון (ודא שהקישור תקין וציבורי)" },
-      { status: 400 },
-    );
+    // גיבוי נוסף: שליפת כותרת ישירות מתגית <title> של עמוד הסרטון
+    try {
+      const pageRes = await fetch(watchUrl.toString(), {
+        headers: { "User-Agent": "Mozilla/5.0" },
+      });
+      if (pageRes.ok) {
+        const html = await pageRes.text();
+        const match = html.match(/<title>(.*?)<\/title>/i);
+        const rawTitle = match?.[1]?.replace(/\s*-\s*YouTube\s*$/i, "").trim();
+        if (rawTitle) {
+          return NextResponse.json({
+            title: rawTitle,
+            author_name: "",
+            thumbnail_url: fallbackThumb,
+          });
+        }
+      }
+    } catch {
+      // מתעלם
+    }
+
+    return NextResponse.json({
+      title: "",
+      author_name: "",
+      thumbnail_url: fallbackThumb,
+    });
   } catch {
     return NextResponse.json(
       { error: "שגיאת שרת בשאיבת נתוני YouTube" },
