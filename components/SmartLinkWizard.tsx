@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  Copy,
   Disc3,
   Headphones,
   Image as ImageIcon,
@@ -66,9 +67,12 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
   const [previewPlaying, setPreviewPlaying] = useState(false);
 
   const [importingSpotify, setImportingSpotify] = useState(false);
+  const [importingYoutube, setImportingYoutube] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [publishedSuccess, setPublishedSuccess] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const snippetTimerRef = useRef<number | null>(null);
@@ -97,6 +101,33 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
     }
   }
 
+  async function handleYoutubeAutofill() {
+    if (!youtubeUrl.trim()) {
+      alert("הדבק תחילה קישור שיר או קליפ מ-YouTube");
+      return;
+    }
+    setImportingYoutube(true);
+    try {
+      const oembedEndpoint =
+        "https://" +
+        "https://youtube.com" +
+        encodeURIComponent(youtubeUrl.trim()) +
+        "&format=json";
+      const res = await fetch(oembedEndpoint);
+      if (!res.ok) {
+        alert("לא ניתן היה לשאוב נתונים מקישור ה-YouTube הזה");
+        return;
+      }
+      const data = await res.json();
+      if (data.title) setTrackTitle(data.title);
+      if (data.author_name && !artistName) setArtistName(data.author_name);
+      if (data.thumbnail_url) setCoverUrl(data.thumbnail_url);
+    } catch {
+      alert("שגיאה בחיבור ל-YouTube");
+    } finally {
+      setImportingYoutube(false);
+    }
+  }
   async function handleUploadImage(file: File, target: "cover" | "banner") {
     setUploadingImage(true);
     const ext = file.name.split(".").pop() || "jpg";
@@ -184,8 +215,13 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
       return;
     }
 
+    setPublishedSuccess(true);
     onPublished();
   }
+
+  const publicPageUrl =
+    "https://" + "pulse-il.vercel.app/" + artist.artist_slug;
+
   return (
     <section
       dir="rtl"
@@ -234,7 +270,6 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
         </div>
       </div>
 
-      {/* שלב 1: פרטי השיר וקישורי הזרמה */}
       {step === 1 && (
         <div className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -308,24 +343,37 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-zinc-400">
-                  YouTube URL
+                <label className="mb-1 block text-xs text-rose-400 font-bold">
+                  YouTube URL (כולל שאיבה אוטומטית)
                 </label>
-                <input
-                  type="url"
-                  dir="ltr"
-                  value={youtubeUrl}
-                  onChange={(e) => setYoutubeUrl(e.target.value)}
-                  placeholder="https://youtube.com..."
-                  className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-sm text-white text-left"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={youtubeUrl}
+                    onChange={(e) => setYoutubeUrl(e.target.value)}
+                    placeholder="https://youtube.com..."
+                    className="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 py-2 text-sm text-white text-left"
+                  />
+                  <button
+                    type="button"
+                    disabled={importingYoutube}
+                    onClick={() => void handleYoutubeAutofill()}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-rose-500/20 border border-rose-500/40 px-3 py-2 text-xs font-bold text-rose-300 hover:bg-rose-500/30 cursor-pointer"
+                  >
+                    {importingYoutube ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    <span>שאב</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       )}
-
-      {/* שלב 2: העלאת תמונת נושא (1:1) ורקע */}
       {step === 2 && (
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-4">
@@ -386,7 +434,7 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
           </div>
         </div>
       )}
-      {/* שלב 3: העלאת אודיו ובחירת 15 שניות הצצה */}
+
       {step === 3 && (
         <div className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-950/60 p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -465,8 +513,6 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
           )}
         </div>
       )}
-
-      {/* שלב 4: תצוגה מקדימה בנייד ושיגור */}
       {step === 4 && (
         <div className="grid items-center gap-6 md:grid-cols-12">
           <div className="flex justify-center md:col-span-5">
@@ -541,11 +587,47 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
               )}
               <span>{publishing ? "משגר לאוויר..." : "שגר ופרסם עכשיו"}</span>
             </button>
+
+            {publishedSuccess && (
+              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2.5">
+                <p className="text-xs font-extrabold text-emerald-300">
+                  העמוד שלך באוויר ומעודכן! העתק את הקישור ושתף בסטורי:
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <code
+                    dir="ltr"
+                    className="rounded-lg bg-zinc-950 px-3 py-1.5 text-xs text-zinc-200 border border-zinc-800"
+                  >
+                    {publicPageUrl}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(publicPageUrl);
+                      setCopiedLink(true);
+                      setTimeout(() => setCopiedLink(false), 2500);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-1.5 text-xs font-black text-zinc-950 hover:bg-emerald-400 cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>הקישור הועתק!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>העתק קישור לשיתוף</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* כפתורי ניווט בין השלבים */}
       <div className="flex items-center justify-between border-t border-zinc-800/80 pt-4">
         <button
           type="button"
