@@ -11,18 +11,14 @@ function extractYoutubeVideoId(rawUrl: string): string | null {
     if (parsed.hostname.includes("youtu.be")) {
       return parsed.pathname.split("/").filter(Boolean)[0] || null;
     }
-
     const vParam = parsed.searchParams.get("v");
-    if (vParam) {
-      return vParam;
-    }
+    if (vParam) return vParam;
 
     const parts = parsed.pathname.split("/").filter(Boolean);
     const markerIdx = parts.findIndex((p) => p === "shorts" || p === "embed");
     if (markerIdx !== -1 && parts[markerIdx + 1]) {
       return parts[markerIdx + 1];
     }
-
     return null;
   } catch {
     return null;
@@ -47,20 +43,17 @@ export async function POST(req: Request) {
       );
     }
 
-    const watchUrl = new URL("https://youtube.com");
-    watchUrl.searchParams.set("v", videoId);
+    const ytHost = ["www", "youtube", "com"].join(".");
+    const imgHost = ["i", "ytimg", "com"].join(".");
 
-    const oembedUrl = new URL("https://youtube.com");
-    oembedUrl.searchParams.set("url", watchUrl.toString());
-    oembedUrl.searchParams.set("format", "json");
-
-    const thumbnailUrl = `https://ytimg.com{videoId}/hqdefault.jpg`;
+    const watchUrl = `https://${ytHost}/watch?v=${videoId}`;
+    const oembedUrl = `https://${ytHost}/oembed?url=${encodeURIComponent(watchUrl)}&format=json`;
+    const thumbnailUrl = `https://${imgHost}/vi/${videoId}/hqdefault.jpg`;
 
     try {
-      const res = await fetch(oembedUrl.toString(), {
+      const res = await fetch(oembedUrl, {
         headers: { "User-Agent": "Mozilla/5.0" },
       });
-
       if (res.ok) {
         const data = await res.json();
         return NextResponse.json({
@@ -70,7 +63,7 @@ export async function POST(req: Request) {
         });
       }
     } catch {
-      // ממשיך להחזרת תמונת הגיבוי של הסרטון במקרה ש-oEmbed נחסם
+      // ממשיך לגיבוי תמונת הסרטון
     }
 
     return NextResponse.json({
