@@ -31,37 +31,41 @@ export async function POST(req: Request) {
     }
 
     const videoId = extractYoutubeVideoId(url);
-    const cleanUrl = videoId
-      ? "https://" + "https://youtube.com" + videoId
-      : url.trim();
+    const cleanUrl = videoId ? `https://youtube.com{videoId}` : url.trim();
 
-    const oembedUrl =
-      "https://" +
-      "https://youtube.com" +
-      encodeURIComponent(cleanUrl) +
-      "&format=json";
+    const endpoints = [
+      `https://youtube.com{encodeURIComponent(cleanUrl)}&format=json`,
+      `https://noembed.com{encodeURIComponent(cleanUrl)}`,
+    ];
 
-    const res = await fetch(oembedUrl, {
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
+    for (const endpoint of endpoints) {
+      try {
+        const res = await fetch(endpoint, {
+          headers: { "User-Agent": "Mozilla/5.0" },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.error && (data.title || data.thumbnail_url)) {
+            const fallbackThumb = videoId
+              ? `https://ytimg.com{videoId}/hqdefault.jpg`
+              : null;
 
-    if (!res.ok) {
-      return NextResponse.json(
-        { error: "לא ניתן היה לשאוב נתונים מהסרטון (ודא שהסרטון ציבורי)" },
-        { status: 400 },
-      );
+            return NextResponse.json({
+              title: data.title || "",
+              author_name: data.author_name || "",
+              thumbnail_url: data.thumbnail_url || fallbackThumb,
+            });
+          }
+        }
+      } catch {
+        // ממשיך לנקודת הקצה הבאה במקרה של כשל
+      }
     }
 
-    const data = await res.json();
-    const fallbackThumb = videoId
-      ? "https://" + "https://ytimg.com" + videoId + "/hqdefault.jpg"
-      : null;
-
-    return NextResponse.json({
-      title: data.title || "",
-      author_name: data.author_name || "",
-      thumbnail_url: data.thumbnail_url || fallbackThumb,
-    });
+    return NextResponse.json(
+      { error: "לא ניתן היה לשאוב נתונים מהסרטון (ודא שהקישור תקין וציבורי)" },
+      { status: 400 },
+    );
   } catch {
     return NextResponse.json(
       { error: "שגיאת שרת בשאיבת נתוני YouTube" },
