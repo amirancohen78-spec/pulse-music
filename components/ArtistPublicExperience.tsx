@@ -30,6 +30,29 @@ import {
 } from "lucide-react";
 
 type PublicCategory = "music" | "tour" | "lyrics" | "community" | "epk";
+function getYoutubeEmbedUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(
+      rawUrl.trim().startsWith("http")
+        ? rawUrl.trim()
+        : `https://${rawUrl.trim()}`,
+    );
+    let videoId: string | null = null;
+    if (parsed.hostname.includes("youtu.be")) {
+      videoId = parsed.pathname.split("/").filter(Boolean)[0] || null;
+    } else if (parsed.searchParams.get("v")) {
+      videoId = parsed.searchParams.get("v");
+    } else {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      const idx = parts.findIndex((p) => p === "shorts" || p === "embed");
+      if (idx !== -1 && parts[idx + 1]) videoId = parts[idx + 1];
+    }
+    return videoId ? `https://youtube.com{videoId}` : null;
+  } catch {
+    return null;
+  }
+}
 
 interface ArtistPublicExperienceProps {
   artistRecord: ArtistMarketingData & {
@@ -286,6 +309,20 @@ export const ArtistPublicExperience: React.FC<ArtistPublicExperienceProps> = ({
                 accentColor={theme.hex}
               />
             )}
+            {!artistRecord.hook_preview_url &&
+              getYoutubeEmbedUrl(artistRecord.youtube_url) && (
+                <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/80 shadow-xl">
+                  <div className="aspect-video w-full">
+                    <iframe
+                      src={getYoutubeEmbedUrl(artistRecord.youtube_url)!}
+                      title={artistRecord.presave_track_title || artistName}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="h-full w-full border-0"
+                    />
+                  </div>
+                </div>
+              )}
 
             <TrackGallery
               artistId={artistRecord.id}
