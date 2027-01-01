@@ -143,3 +143,17 @@ export async function verifyAndPinTrackTags(
   revalidatePath("/dashboard");
   return data;
 }
+export async function deleteTrackTags(trackId: string, artistSlug?: string) {
+  const { error } = await supabaseAdmin
+    .from("tracks")
+    .delete()
+    .eq("id", trackId);
+
+  if (error) {
+    throw new Error(`שגיאה במחיקת השיר: ${error.message}`);
+  }
+
+  if (artistSlug) revalidatePath(`/${artistSlug}`);
+  revalidatePath("/dashboard");
+  return { success: true };
+}

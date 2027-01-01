@@ -7,6 +7,9 @@ import { SupportWidget } from "@/components/SupportWidget";
 import Link from "next/link";
 import { SmartFeatureAssistant } from "@/components/SmartFeatureAssistant";
 
+// מתג הפעלה מהיר לרדיו — שנה ל-true כדי להחזיר את נגן הרדיו לאוויר
+const ENABLE_RADIO = false;
+
 const playpen = Playpen_Sans_Hebrew({
   weight: ["500", "700"],
   subsets: ["hebrew", "latin"],
@@ -97,7 +100,11 @@ export default function RootLayout({
       >
         <Navbar />
         <div className="flex-1">{children}</div>
-        <footer className="border-t border-zinc-800 bg-zinc-950 pt-6 pb-24 px-4 text-center text-sm text-zinc-400">
+        <footer
+          className={`border-t border-zinc-800 bg-zinc-950 pt-6 px-4 text-center text-sm text-zinc-400 ${
+            ENABLE_RADIO ? "pb-24" : "pb-10"
+          }`}
+        >
           <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
             <span>
               © {new Date().getFullYear()} Pulse Music. כל הזכויות שמורות.
@@ -110,7 +117,7 @@ export default function RootLayout({
             </Link>
           </div>
         </footer>
-        <PulseRadioPlayer />
+        {ENABLE_RADIO && <PulseRadioPlayer />}
         <SupportWidget />
         <SmartFeatureAssistant />
       </body>

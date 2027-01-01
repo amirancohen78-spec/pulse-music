@@ -11,9 +11,13 @@ import {
   Music,
   Pin,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { TrackAudioTags } from "@/lib/types";
-import { verifyAndPinTrackTags } from "@/app/actions/track-tags";
+import {
+  deleteTrackTags,
+  verifyAndPinTrackTags,
+} from "@/app/actions/track-tags";
 
 interface TrackTagsCardProps {
   track: TrackAudioTags;
@@ -31,6 +35,7 @@ export function TrackTagsCard({
   const [verifying, setVerifying] = useState(false);
   const [verified, setVerified] = useState(track.is_verified);
   const [showSections, setShowSections] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   async function handleVerify() {
     setVerifying(true);
@@ -57,12 +62,25 @@ export function TrackTagsCard({
     }
   }
 
+  async function handleDelete() {
+    if (!window.confirm(`למחוק את השיר "${track.title}" מקטלוג האקורדים?`)) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await deleteTrackTags(track.id, artistSlug);
+      onVerified?.();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "שגיאה במחיקת השיר");
+      setDeleting(false);
+    }
+  }
+
   return (
     <article
       dir="rtl"
       className="rounded-2xl border border-zinc-800/90 bg-zinc-950/75 p-4 sm:p-5 shadow-lg space-y-4 transition hover:border-zinc-700"
     >
-      {/* כותרת השיר ותגית אימות */}
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-800/80 pb-3.5">
         <div>
           <h3 className="text-lg sm:text-xl font-black text-white">
@@ -117,10 +135,20 @@ export function TrackTagsCard({
               <span>{verifying ? "נועל..." : "אמת ונעץ"}</span>
             </button>
           )}
+
+          {canEdit && (
+            <button
+              type="button"
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+              title="מחק שיר מהקטלוג"
+              className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 px-2.5 py-1 text-xs font-bold text-red-400 transition cursor-pointer disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
-
-      {/* כלים מובילים ושכבות משנה */}
       <div className="grid gap-3.5 sm:grid-cols-2">
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-zinc-300">
@@ -157,7 +185,6 @@ export function TrackTagsCard({
         </div>
       </div>
 
-      {/* מהלך אקורדים מרכזי + כפתור פתיחת מקטעים */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
         {track.chord_progression.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5" dir="ltr">
@@ -192,7 +219,6 @@ export function TrackTagsCard({
         )}
       </div>
 
-      {/* פירוט מקטעים נפתח (Accordion) */}
       {showSections && track.sections.length > 0 && (
         <div className="space-y-2.5 border-t border-zinc-800/80 pt-4">
           <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
