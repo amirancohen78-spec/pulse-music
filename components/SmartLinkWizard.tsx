@@ -108,26 +108,26 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
     }
     setImportingYoutube(true);
     try {
-      const oembedEndpoint =
-        "https://" +
-        "https://youtube.com" +
-        encodeURIComponent(youtubeUrl.trim()) +
-        "&format=json";
-      const res = await fetch(oembedEndpoint);
+      const res = await fetch("/api/youtube-import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: youtubeUrl.trim() }),
+      });
+      const data = await res.json();
       if (!res.ok) {
-        alert("לא ניתן היה לשאוב נתונים מקישור ה-YouTube הזה");
+        alert(data.error || "לא ניתן היה לשאוב נתונים מקישור ה-YouTube הזה");
         return;
       }
-      const data = await res.json();
       if (data.title) setTrackTitle(data.title);
       if (data.author_name && !artistName) setArtistName(data.author_name);
       if (data.thumbnail_url) setCoverUrl(data.thumbnail_url);
     } catch {
-      alert("שגיאה בחיבור ל-YouTube");
+      alert("שגיאה בחיבור לשרת השאיבה");
     } finally {
       setImportingYoutube(false);
     }
   }
+
   async function handleUploadImage(file: File, target: "cover" | "banner") {
     setUploadingImage(true);
     const ext = file.name.split(".").pop() || "jpg";
