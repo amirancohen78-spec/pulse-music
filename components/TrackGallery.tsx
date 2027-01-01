@@ -35,6 +35,31 @@ interface TrackGalleryProps {
   accentHex?: string;
   isOwner?: boolean;
 }
+function getYoutubeEmbedSrc(url?: string | null): string | null {
+  if (!url) return null;
+  try {
+    const trimmed = url.trim();
+    const withProto = trimmed.startsWith("http")
+      ? trimmed
+      : `https://${trimmed}`;
+    const parsed = new URL(withProto);
+    let vid: string | null = null;
+    if (parsed.hostname.includes("youtu.be")) {
+      vid = parsed.pathname.split("/").filter(Boolean)[0] || null;
+    } else if (parsed.searchParams.get("v")) {
+      vid = parsed.searchParams.get("v");
+    } else {
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      const idx = parts.findIndex((p) => p === "shorts" || p === "embed");
+      if (idx !== -1 && parts[idx + 1]) vid = parts[idx + 1];
+    }
+    if (!vid) return null;
+    const ytHost = ["www", "youtube", "com"].join(".");
+    return `https://${ytHost}/embed/${vid}?autoplay=1`;
+  } catch {
+    return null;
+  }
+}
 
 export const TrackGallery: React.FC<TrackGalleryProps> = ({
   artistId,
@@ -47,6 +72,7 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [studioTrack, setStudioTrack] = useState<GalleryTrack | null>(null);
+  const [playingYoutubeId, setPlayingYoutubeId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -162,6 +188,8 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
         {visibleTracks.map((track) => {
           const cover =
             track.cover_url || defaultCoverUrl || "https://unsplash.com";
+          const ytEmbed = getYoutubeEmbedSrc(track.audio_url);
+          const isPlayingYt = playingYoutubeId === track.id;
 
           return (
             <div
@@ -176,63 +204,54 @@ export const TrackGallery: React.FC<TrackGalleryProps> = ({
                 href={`/${artistSlug}/track/${track.id}`}
                 className="block flex-1"
               >
-                <div className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-950">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={cover}
-                    alt={track.title}
-                    className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-transparent to-transparent" />
-
+                {isPlayingYt && ytEmbed ? (
+                  <div className="aspect-[16/9] w-full bg-black">
+                    <iframe
+                      src={ytEmbed}
+                      title={track.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="h-full w-full border-0"
+                    />
+                  </div>
+                ) : (
                   <div
-                    style={{ backgroundColor: accentHex }}
-                    className="absolute bottom-3 right-3 w-10 h-10 rounded-full flex items-center justify-center text-zinc-950 shadow-lg group-hover:scale-110 transition"
+                    onClick={(e) => {
+                      if (ytEmbed) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setPlayingYoutubeId(track.id);
+                      }
+                    }}
+                    className="relative aspect-[16/9] w-full overflow-hidden bg-zinc-950 cursor-pointer"
                   >
-                    <Play className="w-4 h-4 fill-current ml-0.5" />
-                  </div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={cover}
+                      alt={track.title}
+                      className="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/75 via-transparent to-transparent" />
 
-                  <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-xs font-bold text-white flex items-center gap-1">
-                    <Heart className="w-3.5 h-3.5 text-rose-400 fill-current" />
-                    <span>{track.likes_count || 0}</span>
-                  </div>
-
-                  {track.is_archived && (
-                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-amber-500/90 text-zinc-950 text-[11px] font-extrabold">
-                      בארכיון (מוסתר מהקהל)
+                    <div
+                      style={{ backgroundColor: accentHex }}
+                      className="absolute bottom-3 right-3 w-10 h-10 rounded-full flex items-center justify-center text-zinc-950 shadow-lg group-hover:scale-110 transition"
+                    >
+                      <Play className="w-4 h-4 fill-current ml-0.5" />
                     </div>
-                  )}
-                </div>
 
-                <div className="p-4 space-y-1.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-base font-extrabold text-white group-hover:text-emerald-300 transition line-clamp-1">
-                      {track.title}
-                    </h3>
-                    <ArrowUpLeft className="w-4 h-4 text-zinc-500 group-hover:text-white shrink-0 mt-1" />
-                  </div>
-
-                  {(track.lyricist || track.composer) && (
-                    <p className="text-xs text-zinc-400 line-clamp-1">
-                      {track.lyricist ? `מילים: ${track.lyricist}` : ""}
-                      {track.lyricist && track.composer ? " • " : ""}
-                      {track.composer ? `לחן: ${track.composer}` : ""}
-                    </p>
-                  )}
-
-                  {track.instruments && track.instruments.length > 0 && (
-                    <div className="flex flex-wrap gap-1 pt-1">
-                      {track.instruments.slice(0, 3).map((inst, i) => (
-                        <span
-                          key={i}
-                          className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-400"
-                        >
-                          {inst}
-                        </span>
-                      ))}
+                    <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-md text-xs font-bold text-white flex items-center gap-1">
+                      <Heart className="w-3.5 h-3.5 text-rose-400 fill-current" />
+                      <span>{track.likes_count || 0}</span>
                     </div>
-                  )}
-                </div>
+
+                    {track.is_archived && (
+                      <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-amber-500/90 text-zinc-950 text-[11px] font-extrabold">
+                        בארכיון (מוסתר מהקהל)
+                      </div>
+                    )}
+                  </div>
+                )}
               </Link>
               <div className="px-4 pb-2.5 flex gap-2">
                 <button

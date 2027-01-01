@@ -190,32 +190,54 @@ export function SmartLinkWizard({ artist, onPublished }: SmartLinkWizardProps) {
 
   async function handleLaunchPage() {
     setPublishing(true);
-    const effectiveBanner =
-      bannerUrl.trim() ||
-      (autoBlurBg && coverUrl.trim() ? coverUrl.trim() : null);
 
-    const { error } = await supabase
+    const artistUpdates: Record<string, unknown> = {
+      artist_name: artistName.trim() || artist.artist_name,
+      spotify_url: spotifyUrl.trim() || artist.spotify_url || null,
+      apple_music_url: appleMusicUrl.trim() || artist.apple_music_url || null,
+      youtube_url: youtubeUrl.trim() || artist.youtube_url || null,
+      release_mode: "live",
+    };
+
+    // לעולם לא דורס תמונת פרופיל קיימת של האמן
+    if (!artist.cover_url && coverUrl.trim()) {
+      artistUpdates.cover_url = coverUrl.trim();
+    }
+
+    const { error: artistErr } = await supabase
       .from("artists")
-      .update({
-        artist_name: artistName.trim() || artist.artist_name,
-        presave_track_title: trackTitle.trim() || null,
-        spotify_url: spotifyUrl.trim() || null,
-        apple_music_url: appleMusicUrl.trim() || null,
-        youtube_url: youtubeUrl.trim() || null,
-        cover_url: coverUrl.trim() || null,
-        banner_url: effectiveBanner,
-        hook_preview_url: hookUrl.trim() || null,
-        release_mode: "live",
-      })
+      .update(artistUpdates)
       .eq("id", artist.id);
 
+    if (artistErr) {
+      setPublishing(false);
+      alert("שגיאה בעדכון פרטי האמן: " + artistErr.message);
+      return;
+    }
+
+    // שמירת השיר החדש כרשומה נפרדת בגלריית השירים (עם התמונה שלו)
+    const { error: trackErr } = await supabase.from("artist_tracks").insert({
+      artist_id: artist.id,
+      title: trackTitle.trim() || "סינגל חדש",
+      cover_url: coverUrl.trim() || null,
+      audio_url: hookUrl.trim() || youtubeUrl.trim() || spotifyUrl.trim() || "",
+      is_archived: false,
+    });
+
     setPublishing(false);
-    if (error) {
-      alert("שגיאה בפרסום עמוד הנחיתה: " + error.message);
+
+    if (trackErr) {
+      alert("שגיאה בהוספת השיר לגלריה: " + trackErr.message);
       return;
     }
 
     setPublishedSuccess(true);
+    setTrackTitle("");
+    setCoverUrl("");
+    setHookUrl("");
+    setYoutubeUrl("");
+    setSpotifyUrl("");
+    setAppleMusicUrl("");
     onPublished();
   }
 
