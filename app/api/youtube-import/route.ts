@@ -9,18 +9,20 @@ function extractYoutubeVideoId(rawUrl: string): string | null {
     const parsed = new URL(withProtocol);
 
     if (parsed.hostname.includes("youtu.be")) {
-      const seg = parsed.pathname.split("/").filter(Boolean)[0];
-      return seg || null;
+      return parsed.pathname.split("/").filter(Boolean)[0] || null;
     }
+
     const vParam = parsed.searchParams.get("v");
     if (vParam) {
       return vParam;
     }
+
     const parts = parsed.pathname.split("/").filter(Boolean);
     const markerIdx = parts.findIndex((p) => p === "shorts" || p === "embed");
     if (markerIdx !== -1 && parts[markerIdx + 1]) {
       return parts[markerIdx + 1];
     }
+
     return null;
   } catch {
     return null;
@@ -48,60 +50,33 @@ export async function POST(req: Request) {
     const watchUrl = new URL("https://youtube.com");
     watchUrl.searchParams.set("v", videoId);
 
-    const ytOembed = new URL("https://youtube.com");
-    ytOembed.searchParams.set("url", watchUrl.toString());
-    ytOembed.searchParams.set("format", "json");
+    const oembedUrl = new URL("https://youtube.com");
+    oembedUrl.searchParams.set("url", watchUrl.toString());
+    oembedUrl.searchParams.set("format", "json");
 
-    const noembedUrl = new URL("https://noembed.com");
-    noembedUrl.searchParams.set("url", watchUrl.toString());
+    const thumbnailUrl = `https://ytimg.com{videoId}/hqdefault.jpg`;
 
-    const fallbackThumb = `https://ytimg.com{videoId}/hqdefault.jpg`;
-
-    for (const endpoint of [ytOembed.toString(), noembedUrl.toString()]) {
-      try {
-        const res = await fetch(endpoint, {
-          headers: { "User-Agent": "Mozilla/5.0" },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && !data.error && data.title) {
-            return NextResponse.json({
-              title: data.title,
-              author_name: data.author_name || "",
-              thumbnail_url: data.thumbnail_url || fallbackThumb,
-            });
-          }
-        }
-      } catch {
-        // ממשיך לנקודת הקצה הבאה
-      }
-    }
-
-    // גיבוי נוסף: שליפת כותרת ישירות מתגית <title> של עמוד הסרטון
     try {
-      const pageRes = await fetch(watchUrl.toString(), {
+      const res = await fetch(oembedUrl.toString(), {
         headers: { "User-Agent": "Mozilla/5.0" },
       });
-      if (pageRes.ok) {
-        const html = await pageRes.text();
-        const match = html.match(/<title>(.*?)<\/title>/i);
-        const rawTitle = match?.[1]?.replace(/\s*-\s*YouTube\s*$/i, "").trim();
-        if (rawTitle) {
-          return NextResponse.json({
-            title: rawTitle,
-            author_name: "",
-            thumbnail_url: fallbackThumb,
-          });
-        }
+
+      if (res.ok) {
+        const data = await res.json();
+        return NextResponse.json({
+          title: data.title || "",
+          author_name: data.author_name || "",
+          thumbnail_url: data.thumbnail_url || thumbnailUrl,
+        });
       }
     } catch {
-      // מתעלם
+      // ממשיך להחזרת תמונת הגיבוי של הסרטון במקרה ש-oEmbed נחסם
     }
 
     return NextResponse.json({
       title: "",
       author_name: "",
-      thumbnail_url: fallbackThumb,
+      thumbnail_url: thumbnailUrl,
     });
   } catch {
     return NextResponse.json(
