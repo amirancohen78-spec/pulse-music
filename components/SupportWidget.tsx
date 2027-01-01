@@ -18,6 +18,12 @@ interface ChatMessage {
   escalated?: boolean;
 }
 
+const LOGGED_OUT_WELCOME =
+  "היי! אני עוזר ההרשמה והכניסה של Pulse Music. אשמח לעזור לך בכל שאלה טכנית לגבי יצירת חשבון, התחברות או איפוס סיסמה.";
+
+const LOGGED_IN_WELCOME =
+  "היי! אני מרכז התמיכה החכם של Pulse Music. אפשר לשאול אותי כל שאלה על עיצוב עמוד האמן, העלאת שירים ואקורדים, קודי QR, ארכיון, או לבקש עזרה בנושאי מנוי.";
+
 export const SupportWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
@@ -28,7 +34,7 @@ export const SupportWidget: React.FC = () => {
     {
       id: "welcome",
       sender: "ai",
-      text: "היי! 👋 אני מרכז התמיכה החכם של Pulse Music. אפשר לשאול אותי כל שאלה על עיצוב עמוד האמן, העלאת שירים ואקורדים, קודי QR, ארכיון, או לבקש עזרה בנושאי מנוי וביטול.",
+      text: LOGGED_OUT_WELCOME,
     },
   ]);
   const [input, setInput] = useState("");
@@ -37,9 +43,18 @@ export const SupportWidget: React.FC = () => {
 
   useEffect(() => {
     supabase.auth.getUser().then(async ({ data: { user } }) => {
-      if (!user) return;
+      if (!user) {
+        setUserId(null);
+        setUserEmail(null);
+        setMessages([
+          { id: "welcome", sender: "ai", text: LOGGED_OUT_WELCOME },
+        ]);
+        return;
+      }
+
       setUserId(user.id);
       setUserEmail(user.email || null);
+      setMessages([{ id: "welcome", sender: "ai", text: LOGGED_IN_WELCOME }]);
 
       const { data: artist } = await supabase
         .from("artists")
@@ -61,13 +76,16 @@ export const SupportWidget: React.FC = () => {
     const clean = textToSend.trim();
     if (!clean || sending) return;
 
+    const isGuest = !userId;
+    const effectiveEscalate = isGuest ? false : forceEscalate;
+
     const userMsg: ChatMessage = {
       id: `u_${Date.now()}`,
       sender: "user",
       text: clean,
     };
     setMessages((prev) => [...prev, userMsg]);
-    if (!forceEscalate) setInput("");
+    if (!effectiveEscalate) setInput("");
     setSending(true);
 
     try {
@@ -79,7 +97,8 @@ export const SupportWidget: React.FC = () => {
           userId,
           userEmail,
           artistName,
-          forceEscalate,
+          forceEscalate: effectiveEscalate,
+          guestMode: isGuest,
         }),
       });
       const data = await res.json();
@@ -87,9 +106,7 @@ export const SupportWidget: React.FC = () => {
       const aiMsg: ChatMessage = {
         id: `ai_${Date.now()}`,
         sender: "ai",
-        text:
-          data?.reply ||
-          "מצטער, נתקלתי בתקלה זמנית. נסה שוב או לחץ על העברה למנהל המערכת.",
+        text: data?.reply || "מצטער, נתקלתי בתקלה זמנית. נסה שוב בעוד רגע.",
         escalated: Boolean(data?.escalated),
       };
       setMessages((prev) => [...prev, aiMsg]);
@@ -106,9 +123,10 @@ export const SupportWidget: React.FC = () => {
       setSending(false);
     }
   };
+  const isLoggedIn = Boolean(userId);
+
   return (
     <div dir="rtl" className="fixed bottom-28 left-4 z-[9999]">
-      {/* כפתור פתיחת מרכז התמיכה */}
       {!isOpen && (
         <button
           type="button"
@@ -116,14 +134,14 @@ export const SupportWidget: React.FC = () => {
           className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-emerald-500/40 text-white shadow-2xl shadow-emerald-500/15 transition hover:scale-105 cursor-pointer"
         >
           <MessageSquareHeart className="w-5 h-5 text-emerald-400" />
-          <span className="text-xs font-extrabold">עזרה ותמיכה AI</span>
+          <span className="text-xs font-extrabold">
+            {isLoggedIn ? "עזרה ותמיכה AI" : "עזרה בהרשמה וכניסה"}
+          </span>
         </button>
       )}
 
-      {/* חלון הצ'אט */}
       {isOpen && (
         <div className="w-[330px] sm:w-[370px] rounded-3xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden flex flex-col max-h-[520px]">
-          {/* כותרת עליונה */}
           <div className="p-4 bg-gradient-to-l from-emerald-950/80 to-zinc-900 border-b border-zinc-800 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400">
@@ -131,10 +149,14 @@ export const SupportWidget: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-sm font-extrabold text-white">
-                  מרכז תמיכה והדרכה AI
+                  {isLoggedIn
+                    ? "מרכז תמיכה והדרכה AI"
+                    : "תמיכה בהרשמה והתחברות"}
                 </h3>
                 <span className="text-[11px] text-emerald-400 block">
-                  זמין 24/7 • מעביר פניות מנוי למנהל
+                  {isLoggedIn
+                    ? "זמין 24/7 • מעביר פניות מנוי למנהל"
+                    : "מענה טכני מיידי לפתיחת חשבון וכניסה"}
                 </span>
               </div>
             </div>
@@ -147,7 +169,6 @@ export const SupportWidget: React.FC = () => {
             </button>
           </div>
 
-          {/* גוף ההודעות */}
           <div className="flex-1 overflow-y-auto p-4 space-y-3 text-xs leading-relaxed">
             {messages.map((m) => (
               <div
@@ -178,38 +199,62 @@ export const SupportWidget: React.FC = () => {
             <div ref={bottomRef} />
           </div>
 
-          {/* שאלות מהירות + העברה למנהל */}
+          {/* שאלות מהירות מותאמות למצב התחברות */}
           <div className="px-3 py-2 bg-zinc-900/70 border-t border-zinc-800/80 flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => sendMessage("איך מעלים שיר ומוסיפים אקורדים?")}
-              className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 cursor-pointer"
-            >
-              העלאת שיר ואקורדים
-            </button>
-            <button
-              type="button"
-              onClick={() => sendMessage("איך יוצרים קישור מעקב וקוד QR?")}
-              className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 cursor-pointer"
-            >
-              קישורי מעקב ו-QR
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                sendMessage(
-                  "אשמח לעזרה בנושא מנוי / חיוב מול מנהל המערכת",
-                  true,
-                )
-              }
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-bold text-amber-300 cursor-pointer"
-            >
-              <UserCheck className="w-3 h-3" />
-              <span>פנייה למנהל בנושא מנוי</span>
-            </button>
+            {isLoggedIn ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => sendMessage("איך מעלים שיר ומוסיפים אקורדים?")}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 cursor-pointer"
+                >
+                  העלאת שיר ואקורדים
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendMessage("איך יוצרים קישור מעקב וקוד QR?")}
+                  className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 cursor-pointer"
+                >
+                  קישורי מעקב ו-QR
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    sendMessage(
+                      "אשמח לעזרה בנושא מנוי / חיוב מול מנהל המערכת",
+                      true,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-[11px] font-bold text-amber-300 cursor-pointer"
+                >
+                  <UserCheck className="w-3 h-3" />
+                  <span>פנייה למנהל בנושא מנוי</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    sendMessage("איך נרשמים ופותחים חשבון אמן חדש?")
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 cursor-pointer"
+                >
+                  איך נרשמים לאתר?
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    sendMessage("שכחתי את הסיסמה שלי, איך מאפסים?")
+                  }
+                  className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-[11px] text-zinc-300 cursor-pointer"
+                >
+                  שכחתי סיסמה
+                </button>
+              </>
+            )}
           </div>
 
-          {/* שורת הקלדה */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -221,7 +266,11 @@ export const SupportWidget: React.FC = () => {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="שאל כל שאלה או בקש עזרה..."
+              placeholder={
+                isLoggedIn
+                  ? "שאל כל שאלה או בקש עזרה..."
+                  : "שאל שאלה טכנית על הרשמה או התחברות..."
+              }
               className="flex-1 px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
             />
             <button

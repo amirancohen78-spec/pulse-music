@@ -168,10 +168,25 @@ export default function AdminDashboardPage() {
   }
 
   async function setUserPlanTier(userId: string, nextTier: PlanTier) {
-    await supabase
+    setNotice(null);
+    const { error } = await supabase
       .from("profiles")
       .update({ plan_tier: nextTier, plan: nextTier })
       .eq("id", userId);
+
+    if (error) {
+      alert("שגיאה בעדכון מסלול המנוי: " + error.message);
+      return;
+    }
+
+    setProfiles((prev) =>
+      prev.map((row) =>
+        row.id === userId
+          ? { ...row, plan_tier: nextTier, plan: nextTier }
+          : row,
+      ),
+    );
+    setNotice(`מסלול המשתמש עודכן בהצלחה ל-${nextTier.toUpperCase()} ✓`);
     await loadAllData();
   }
 

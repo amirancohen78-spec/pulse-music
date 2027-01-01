@@ -19,6 +19,7 @@ const BILLING_KEYWORDS = [
   "חשבונית",
   "מסלול",
   "pro",
+  "plus",
   "creator",
   "cancel",
   "refund",
@@ -27,6 +28,20 @@ const BILLING_KEYWORDS = [
   "אדמין",
   "מנהל",
 ];
+
+function getGuestFallbackGuide(question: string): string {
+  const q = question.toLowerCase();
+
+  if (q.includes("סיסמ") || q.includes("איפוס") || q.includes("שכחתי")) {
+    return `כך מאפסים סיסמה שנשכחה ב-Pulse Music:\n1. היכנסו לעמוד הכניסה (/login) ולחצו על הקישור "שכחתי סיסמה?" מתחת לשדה הסיסמה.\n2. הזינו את כתובת האימייל שאיתה נרשמתם ולחצו "שלח קישור לאיפוס סיסמה".\n3. פתחו את המייל שנשלח אליכם (מאת Pulse Music) ולחצו על הכפתור "הגדר סיסמה חדשה" לבחירת סיסמה מעודכנת.`;
+  }
+
+  if (q.includes("הרשמ") || q.includes("חשבון") || q.includes("להצטרף")) {
+    return `כך פותחים חשבון אמן חדש בחינם:\n1. לחצו בראש העמוד על הכפתור "התחברות / הרשמה" (או עברו לנתיב /login).\n2. בחרו בלשונית "הרשמה חדשה", הזינו שם אמן, כתובת אימייל וסיסמה (לפחות 6 תווים).\n3. לחצו "צור חשבון אמן בחינם" ותועברו מיד לדשבורד האישי שלכם!`;
+  }
+
+  return `אני עוזר ההרשמה והכניסה הטכני של Pulse Music.\nאשמח לעזור לך בכל שאלה לגבי:\n• פתיחת חשבון אמן חדש בעמוד /login\n• התחברות באמצעות אימייל וסיסמה, קוד SMS או זיהוי ביומטרי\n• איפוס סיסמה שנשכחה\n\nלגישה לכלי ההפקה, הרדיו ולוח הנגנים יש להתחבר תחילה לחשבון.`;
+}
 
 function getSmartFallbackGuide(question: string): string {
   const q = question.toLowerCase();
@@ -47,7 +62,7 @@ function getSmartFallbackGuide(question: string): string {
     q.includes("העלא") ||
     q.includes("גלרי")
   ) {
-    return `כך מעלים שיר ומוסיפים מילים, אקורדים וקרדיטים:\n1. היכנסו לדשבורד -> "עמוד אמן, הופעות ומדיות".\n2. גללו למטה ל-"ניהול גלריית שירים גמורים", בחרו קובץ MP3/WAV ולחצו "העלה לגלריה" (ה-AI יזהה כלים ואקורדים אוטומטית!).\n3. לחצו על כפתור "ערוך עמוד שיר" ליד השיר כדי להוסיף עטיפה, כותב, מלחין, מעבד, מילים מלאות ואקורדים.`;
+    return `כך מעלים שיר ומוסיפים מילים, אקורדים וקרדיטים:\n1. היכנסו לדשבורד -> "עמוד אמן, הופעות ומדיות".\n2. גללו למטה ל-"ניהול גלריית שירים גמורים", בחרו קובץ MP3/WAV ולחצו "העלה לגלריה".\n3. לחצו על כפתור "ערוך עמוד שיר" ליד השיר כדי להוסיף עטיפה, קרדיטים, מילים מלאות ואקורדים.`;
   }
 
   if (
@@ -69,59 +84,56 @@ function getSmartFallbackGuide(question: string): string {
     return `כך מעדכנים הופעות ותיק עיתונות (EPK):\n1. בדשבורד -> "עמוד אמן, הופעות ומדיות".\n2. בחרו בתת-הלשונית "לוח הופעות" להוספת תאריכים וקישורים לכרטיסים, או בתת-הלשונית "תיק עיתונות (EPK)" לעדכון קומוניקט ופרטי בוקינג.`;
   }
 
-  if (
-    q.includes("אפליקצ") ||
-    q.includes("נייד") ||
-    q.includes("טלפון") ||
-    q.includes("מסך הבית") ||
-    q.includes("pwa")
-  ) {
-    return `כך מתקינים את Pulse Music כאפליקציה בנייד:\n1. פתחו את האתר בדפדפן בטלפון (Chrome באנדרואיד או Safari באייפון).\n2. לחצו על תפריט הדפדפן (שלוש נקודות או כפתור השיתוף) ובחרו ב-"הוסף למסך הבית" (Add to Home Screen).`;
-  }
-
-  return `אשמח לעזור! הנה קיצור הדרך לכל הפעולות בדשבורד:\n• עיצוב עמוד אמן, הופעות ו-EPK: תחת "עמוד אמן, הופעות ומדיות".\n• העלאת שירים, מילים ואקורדים: גללו ל-"ניהול גלריית שירים גמורים" ולחצו "ערוך עמוד שיר".\n• קישורי מעקב וקודי QR: תחת "קישורים וקמפיינים".\n• אם תרצו עזרה בנושא מנוי או ביטול, כתבו לי כאן ואעביר מיד למנהל המערכת!`;
+  return `אשמח לעזור! הנה קיצור הדרך לכל הפעולות בדשבורד:\n• עיצוב עמוד אמן, הופעות ו-EPK: תחת "עמוד אמן, הופעות ומדיות".\n• אולפן AI, מלחין סקיצות ו-Makeover: תחת "אולפן AI ושיפור שירים".\n• קישורי מעקב וקודי QR: תחת "קישורים וקמפיינים".\n• אם תרצו עזרה בנושא מנוי או שדרוג, כתבו לי כאן ואעביר מיד למנהל המערכת!`;
 }
-
 export async function POST(req: Request) {
   try {
-    const { message, userId, userEmail, artistName, forceEscalate } =
+    const { message, userId, userEmail, artistName, forceEscalate, guestMode } =
       await req.json();
 
     if (!message || typeof message !== "string") {
       return NextResponse.json({ error: "חסרה הודעה" }, { status: 400 });
     }
 
+    const isGuest = !userId || Boolean(guestMode);
     const lower = message.toLowerCase();
-    const isBillingOrEscalation =
-      Boolean(forceEscalate) ||
-      BILLING_KEYWORDS.some((kw) => lower.includes(kw));
 
-    if (isBillingOrEscalation) {
-      await supabaseAdmin.from("support_tickets").insert({
-        user_id: userId || null,
-        user_email: userEmail || "אורח / לא צוין",
-        artist_name: artistName || "אמן במערכת",
-        category:
-          lower.includes("ביטול") || lower.includes("לבטל")
-            ? "cancellation"
-            : "subscription_or_admin",
-        message: message.trim(),
-        ai_summary: "הופנה אוטומטית על ידי עוזר התמיכה בנושא מנוי/ביטול",
-        status: "open",
-      });
+    if (!isGuest) {
+      const isBillingOrEscalation =
+        Boolean(forceEscalate) ||
+        BILLING_KEYWORDS.some((kw) => lower.includes(kw));
 
-      return NextResponse.json({
-        reply:
-          "זיהיתי שפנייתך קשורה לניהול מנוי, שדרוג או ביטול. פתחתי עבורך פנייה רשמית והעברתי אותה ישירות למנהל המערכת (Admin) לטיפול אישי ומהיר! 📩",
-        escalated: true,
-      });
+      if (isBillingOrEscalation) {
+        await supabaseAdmin.from("support_tickets").insert({
+          user_id: userId,
+          user_email: userEmail || "לא צוין",
+          artist_name: artistName || "אמן במערכת",
+          category:
+            lower.includes("ביטול") || lower.includes("לבטל")
+              ? "cancellation"
+              : "subscription_or_admin",
+          message: message.trim(),
+          ai_summary: "הופנה אוטומטית על ידי עוזר התמיכה בנושא מנוי/ביטול",
+          status: "open",
+        });
+
+        return NextResponse.json({
+          reply:
+            "זיהיתי שפנייתך קשורה לניהול מנוי, שדרוג או ביטול. פתחתי עבורך פנייה רשמית והעברתי אותה ישירות למנהל המערכת (Admin) לטיפול אישי ומהיר!",
+          escalated: true,
+        });
+      }
     }
 
-    const systemPrompt = `אתה מרכז התמיכה החכם והמדריך האישי של פלטפורמת Pulse Music למוזיקאים ואמנים. ענה בעברית ברורה, חמה ומסודרת שלב-אחר-שלב.`;
+    const systemPrompt = isGuest
+      ? `אתה עוזר תמיכה טכנית להרשמה והתחברות בלבד באתר Pulse Music.
+ענה בעברית קצרה וברורה אך ורק על נושאי הרשמה, פתיחת חשבון, התחברות (מייל, SMS, טביעת אצבע) ואיפוס סיסמה דרך עמוד /login.
+אסור לך בשום אופן לכתוב שירים, להלחין, לנתח מוזיקה, לחפש אמנים/נגנים או לענות על שאלות שאינן קשורות לכניסה והרשמה לאתר. אם המשתמש שואל על נושא אחר, הזמן אותו בנימוס להתחבר או להירשם בעמוד /login.`
+      : `אתה מרכז התמיכה החכם והמדריך האישי של פלטפורמת Pulse Music למוזיקאים ואמנים. ענה בעברית ברורה, חמה ומסודרת שלב-אחר-שלב.`;
 
     if (process.env.GEMINI_API_KEY) {
       try {
-        const geminiUrl = "https://googleapis.com" + process.env.GEMINI_API_KEY;
+        const geminiUrl = `https://googleapis.com{process.env.GEMINI_API_KEY}`;
         const geminiRes = await fetch(geminiUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -147,42 +159,15 @@ export async function POST(req: Request) {
       }
     }
 
-    if (process.env.OPENAI_API_KEY) {
-      try {
-        const openAiRes = await fetch("https://openai.com", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-          },
-          body: JSON.stringify({
-            model: "gpt-4o-mini",
-            messages: [
-              { role: "system", content: systemPrompt },
-              { role: "user", content: message },
-            ],
-          }),
-        });
-
-        if (openAiRes.ok) {
-          const data = await openAiRes.json();
-          const aiText = data?.choices?.[0]?.message?.content;
-          if (aiText) {
-            return NextResponse.json({ reply: aiText, escalated: false });
-          }
-        }
-      } catch {
-        // ממשיכים לגיבוי החכם
-      }
-    }
-
     return NextResponse.json({
-      reply: getSmartFallbackGuide(message),
+      reply: isGuest
+        ? getGuestFallbackGuide(message)
+        : getSmartFallbackGuide(message),
       escalated: false,
     });
   } catch {
     return NextResponse.json({
-      reply: getSmartFallbackGuide(""),
+      reply: getGuestFallbackGuide(""),
       escalated: false,
     });
   }
