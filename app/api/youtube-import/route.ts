@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 
 function extractYoutubeVideoId(rawUrl: string): string | null {
   try {
-    const parsed = new URL(rawUrl.trim());
+    const normalized = rawUrl.trim().startsWith("http")
+      ? rawUrl.trim()
+      : `https://${rawUrl.trim()}`;
+    const parsed = new URL(normalized);
+
     if (parsed.hostname.includes("youtu.be")) {
       return parsed.pathname.replace("/", "").split("/")[0] || null;
     }
@@ -33,9 +37,10 @@ export async function POST(req: Request) {
     const videoId = extractYoutubeVideoId(url);
     const cleanUrl = videoId ? `https://youtube.com{videoId}` : url.trim();
 
+    const encodedUrl = encodeURIComponent(cleanUrl);
     const endpoints = [
-      `https://youtube.com{encodeURIComponent(cleanUrl)}&format=json`,
-      `https://noembed.com{encodeURIComponent(cleanUrl)}`,
+      `https://youtube.com{encodedUrl}&format=json`,
+      `https://noembed.com{encodedUrl}`,
     ];
 
     for (const endpoint of endpoints) {
